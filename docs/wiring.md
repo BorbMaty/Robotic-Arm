@@ -89,8 +89,8 @@ shield's `-` terminal. No continuity between `+` and `-`.
    reads **5.0-5.2 V**. A new module often ships set to a higher voltage, and that would burn
    out the servo.
 2. Only then connect the MG996R: red to `OUT+`, brown to `OUT-`. The servo signal (orange)
-   goes to Uno B pin `D11` (the shield's Z+ endstop header; shield #2 has no Z axis). Leave
-   the servo unconnected in phase 1.
+   goes to Uno B pin `A3` (the shield's `CoolEn` header; D11 is the Z endstop, which J6 needs).
+   Leave the servo unconnected in phase 1.
 
 ## 5. CNC Shield V3 + A4988
 
@@ -103,14 +103,16 @@ shield's `-` terminal. No continuity between `+` and `-`.
 
 | Axis slot | STEP | DIR | Endstop | Used on Uno A | Used on Uno B |
 |-----------|------|-----|---------|---------------|---------------|
-| X         | D2   | D5  | D9      | base          | wrist pitch   |
-| Y         | D3   | D6  | D10     | shoulder      | wrist roll    |
-| Z         | D4   | D7  | D11     | elbow         | (servo signal on D11) |
+| X         | D2   | D5  | D9      | J1 base       | J4 forearm roll |
+| Y         | D3   | D6  | D10     | J2 shoulder   | J5 wrist pitch  |
+| Z         | D4   | D7  | D11     | J3 elbow      | J6 tool roll    |
+| -         | -    | -   | -       | -             | gripper servo signal on A3 (`CoolEn` header) |
 | all       | EN = D8, active LOW (shared by all drivers) | | | | |
 
 **Microstepping jumpers:** three jumpers under each driver (MS1, MS2, MS3). Put **all three
 on** for 1/16 step. That gives 200 x 16 = 3200 microsteps per motor revolution: smoother and
-quieter, and the Uno can still step fast enough. 5 drivers x 3 = 15 jumper caps.
+quieter, and fine for the phase-1 test. 6 drivers x 3 = 18 jumper caps. The high-ratio joints
+may later need 1/8 step to reach a usable speed (`docs/mechanics.md`, "Speed").
 
 **Driver insertion:** jumpers first, then the A4988, with the `EN` pin matching the `EN`
 silk mark. Stick the heatsink on the driver IC (the square black chip), not on the pins.

@@ -1,0 +1,113 @@
+# Mechanics: joint sizing (first pass)
+
+Sizing for the 6-DOF arm with a spherical wrist and a 3D-printed cycloidal drive at every
+joint. It gives the reduction ratio and motor for each joint. **Every mass is an estimate**
+and the motor torques are typical values, not measured: redo this table once the motors are
+bench-tested (phase 1) and the CAD gives real masses (phase 3).
+
+## Layout
+
+| Joint | Axis | Motor | Board slot |
+|-------|------|-------|------------|
+| J1 base | vertical (yaw) | C004 NEMA 17 | Uno A, X |
+| J2 shoulder | horizontal (pitch) | C005 NEMA 17 (assumed strongest) | Uno A, Y |
+| J3 elbow | horizontal (pitch) | C004 NEMA 17 | Uno A, Z |
+| J4 forearm roll | along the forearm | light motor (to buy) | Uno B, X |
+| J5 wrist pitch | perpendicular to J4 | light motor (to buy) | Uno B, Y |
+| J6 tool roll | perpendicular to J5 | light motor (to buy) | Uno B, Z |
+
+J4, J5 and J6 intersect in one point, the wrist centre. That splits inverse kinematics into
+position (J1-J3 place the wrist centre) and orientation (J4-J6), which has a closed-form
+solution (Pieper's method, Craig, *Introduction to Robotics*, ch. 4).
+
+Link lengths (parameters in the CAD skeleton):
+
+| Symbol | Value | Meaning |
+|--------|-------|---------|
+| `L2` | 0.13 m | shoulder axis to elbow axis |
+| `L3` | 0.12 m | elbow axis to wrist centre |
+| `L_tool` | 0.06 m | wrist centre to the gripper's grip point |
+| reach | 0.31 m | `L2 + L3 + L_tool`, arm straight out |
+
+Each link is ~13 cm long, so it prints in one piece on the 256 mm bed.
+
+## Assumptions
+
+| Item | Value | Note |
+|------|-------|------|
+| Payload | 0.25 kg | at the grip point |
+| Gripper + MG996R | 0.12 kg | servo 55 g + printed jaws |
+| Wrist cluster (J4-J6 motors + drives + housing) | 0.70 kg | lumped at the wrist centre. Conservative: the J4 motor really sits near the elbow |
+| Elbow joint (J3 motor + drive) | 0.45 kg | NEMA 17 ~0.30 kg + cycloid ~0.15 kg |
+| Upper arm, forearm links | 0.15 kg each | at mid-length |
+| NEMA 17 usable torque | 0.25 N*m | at moderate speed, ~60% of a typical 0.4 N*m holding torque. **Verify** |
+| Light wrist motor usable torque | 0.08 N*m | pancake NEMA 17 / NEMA 14 class. **Verify when choosing the part** |
+| Cycloid efficiency `eta` | 0.7 | estimate for a printed drive with steel pins. Measure on the prototype |
+| Safety factor `SF` | 2 | covers acceleration, friction and mass underestimates |
+
+## Torque per joint
+
+Static joint torque with the arm horizontal (worst case for gravity):
+`tau = g * sum(m_i * r_i)`, with `r_i` the horizontal distance from the joint axis to mass `i`
+(static force balance, Craig ch. 5). Required ratio: `N >= SF * tau / (eta * tau_motor)`.
+
+| Joint | sum(m*r), kg*m | Static `tau`, N*m | With SF, N*m | Motor N*m | Min. ratio | **Chosen** |
+|-------|----------------|-------------------|--------------|-----------|------------|------------|
+| J2 shoulder | 0.383 | 3.76 | 7.5 | 0.25 | 42.9 | **45:1** |
+| J3 elbow | 0.156 | 1.53 | 3.1 | 0.25 | 17.5 | **20:1** |
+| J1 base | (inertia, below) | - | 1.0 | 0.25 | 5.7 | **10:1** |
+| J4 forearm roll | 0.019 | 0.18 | 0.37 | 0.08 | 6.5 | **10:1** |
+| J5 wrist pitch | 0.019 | 0.18 | 0.37 | 0.08 | 6.5 | **10:1** |
+| J6 tool roll | 0.005 | 0.05 | 0.10 | 0.08 | 1.8 | **10:1** |
+
+Where the sums come from:
+- J2: payload 0.25 x 0.31 + gripper 0.12 x 0.28 + wrist 0.70 x 0.25 + elbow 0.45 x 0.13
+  + upper arm 0.15 x 0.065 + forearm 0.15 x 0.19.
+- J3: payload 0.25 x 0.18 + gripper 0.12 x 0.15 + wrist 0.70 x 0.12 + forearm 0.15 x 0.06.
+- J4/J5: payload 0.25 x 0.06 + gripper 0.12 x 0.03 (J4 is loaded like this when J5 is at 90 deg).
+- J6: payload centre of mass assumed 0.02 m off the roll axis.
+- J1 carries no gravity torque. Inertia about the base axis `I = sum(m*r^2) ~ 0.091 kg*m^2`;
+  accelerating at pi rad/s^2 (180 deg/s^2) takes `I * alpha ~ 0.29 N*m`. The 1.0 N*m budget adds
+  base-bearing friction and margin.
+
+Why 10:1 for J1, J4-J6 when less would do: a single cycloid stage below ~10:1 needs a large
+eccentricity and few, big lobes, which is harder to print well. 10:1 also gives 0.011 deg per
+1/16 microstep. One 10:1 design serves J4-J6 (three copies of the same parts).
+
+Shoulder: 45:1 is close to the limit of what one printed stage carries at ~7.5 N*m. It is the
+first prototype for that reason. If it slips or wears, add an extension spring between the
+base and the upper arm to cancel part of the gravity torque, before going to two stages.
+
+## Cycloid geometry (to detail in CAD)
+
+Single-stage cycloidal drive: a disc with `N` lobes rolls inside a ring of `N + 1` pins, driven
+by an eccentric on the motor shaft, and turns backwards once per `N` input turns, so the ratio
+is `N:1`. Output pins pass through holes in the disc. Two discs 180 deg out of phase cancel
+the vibration of the eccentric mass. Parameters per drive: lobe count `N`, ring-pin circle
+diameter, pin diameter, eccentricity `e`, output-pin count and diameter.
+
+Rough size check, shoulder: 46 ring pins on a ~100 mm circle gives a ~6.8 mm pin pitch, enough
+for 3 mm steel pins.
+
+## Speed
+
+Joint speed `omega = f_step / (200 * microstep * N)` turns/s (200 full steps per motor turn).
+The step rate `f_step` the Uno can produce per axis depends on the firmware: AccelStepper is
+documented at roughly 4 kHz on a 16 MHz Arduino; a timer-interrupt step generator (as in GRBL)
+reaches 10 kHz or more. Phase 2 has to measure this.
+
+| Joint | Ratio | 1/16 step, 4 kHz | 1/8 step, 4 kHz | 1/8 step, 10 kHz |
+|-------|-------|------------------|-----------------|------------------|
+| J2 shoulder | 45:1 | 10 deg/s | 20 deg/s | 50 deg/s |
+| J3 elbow | 20:1 | 23 deg/s | 45 deg/s | 113 deg/s |
+| J1, J4-J6 | 10:1 | 45 deg/s | 90 deg/s | 225 deg/s |
+
+Conclusion: high-ratio joints want **1/8 microstepping and a timer-based step generator**.
+The cycloid's reduction already makes 1/8 step smooth at the output.
+
+## Open points
+- Bench-test motor torque (C004, C005) and pick the wrist motor from a datasheet.
+- Weigh real parts after the first prints and redo the table.
+- Measure the shoulder prototype: efficiency, backlash, stiffness under 7.5 N*m.
+- Backdriving: when power is cut, the 45:1 shoulder may or may not hold the arm. Test it and
+  park the arm low until then (`docs/wiring.md` section 1).
