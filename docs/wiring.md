@@ -23,8 +23,8 @@ wiring the rest. Read the whole guide once before you start, and tick the checks
 230 VAC wall
   -> IEC C14 inlet, fuse + switch (C021)
   -> S-360-24 PSU (C001): L, N, PE in / 24 V out (V+, V-)
-       V+ --[inline fuse 5 A]--[E-stop, NC contact]--+--> CNC Shield #1 (Uno A) 12-36 V terminal
-                                                     +--> CNC Shield #2 (Uno B) 12-36 V terminal
+       V+ --[inline fuse 5 A]--+--> CNC Shield #1 (Uno A) 12-36 V terminal
+                               +--> CNC Shield #2 (Uno B) 12-36 V terminal
        V+ --[inline fuse 5 A]--> XL4015 IN  -> OUT 5.0 V -> MG996R servo (+5 V, GND)
        V+ --> 40 mm 24 V fan (C006) over the drivers
        V- --> common ground: both shields, XL4015 IN-, fan
@@ -33,10 +33,10 @@ wiring the rest. Read the whole guide once before you start, and tick the checks
 ```
 
 Why this layout:
-- **The E-stop cuts only the motor power (24 V to the shields).** The Unos stay alive on USB,
-  so they keep their position count and can report the stop. The motors lose torque at once,
-  so **make sure the arm can't fall on someone when the E-stop is pressed** (park it low
-  while testing).
+- **No separate E-stop (decided 2026-11-30): the inlet's mains switch is the power stop.**
+  Switching it off cuts the 24 V, and the motors go limp after a short delay while the
+  PSU's capacitors discharge. Keep the switch within reach at the front of the desk. A raised arm
+  drops when power is cut, so park it low while testing. The firmware has a software stop.
 - **The Pi doesn't share the servo's supply.** An MG996R stall pulls about 2.5 A in short
   bursts. On a shared 5 V rail those dips reset the Pi.
 - **Fuses on the 24 V branches** (5 A, automotive blade type): the PSU can deliver 15 A, which
@@ -71,17 +71,16 @@ that range. Switch off and unplug.
 
 ## 3. 24 V side
 
-Wires: at least **0.75 mm2 (18 AWG)** from the PSU to the fuses, E-stop and shields. Thin
+Wires: at least **0.75 mm2 (18 AWG)** from the PSU to the fuses and shields. Thin
 breadboard jumpers are not for 24 V power.
 
 1. PSU `V+` to two inline fuse holders (5 A each).
-2. Fuse 1 to the E-stop's **NC** (normally closed) contact, then to the `+` screw terminal of
-   both shields. Polarity is marked on the shield: **reversed polarity destroys the drivers.**
+2. Fuse 1 to the `+` screw terminal of both shields. Polarity is marked on the shield: **reversed polarity destroys the drivers.**
 3. Fuse 2 to XL4015 `IN+`. PSU `V-` to XL4015 `IN-` and to both shields' `-` terminals.
 4. Fan (C006, 24 V): red to `V+`, black to `V-`. Point it at the driver heatsinks.
 
-Check: with the E-stop released, there is continuity from PSU `V+` to the shield's `+` terminal.
-With the E-stop pressed, there is none.
+Check: continuity from PSU `V+` to the shield's `+` terminal, and from PSU `V-` to the
+shield's `-` terminal. No continuity between `+` and `-`.
 
 ## 4. XL4015 (5 V for the servo)
 
@@ -147,7 +146,7 @@ Pass criteria:
 - The motor turns both ways, smoothly, without skipping or buzzing.
 - After 5 min of jogging, the driver heatsink is warm but you can keep a finger on it.
   If it is too hot to touch, lower Vref or add the fan.
-- With the E-stop pressed, the motor goes limp. Release it and the motor works again.
+- With the mains switch off, the motor goes limp within about a second.
 
 ## Still to do (later phases)
 - Endstop microswitches: wire the `NC` contact between the endstop pin and GND, with the

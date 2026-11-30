@@ -40,7 +40,6 @@ From `parts_to_get.txt`, corrected after the phase-1 review:
 | 1 | Raspberry Pi 4 USB-C supply, 5 V 3 A | Pi power | **New** |
 | 1 | MG996R servo | Gripper | Same |
 | 5-6 | Limit microswitch (lever type) | Homing, 1 per joint + spare | **New** |
-| 1 | Latching mushroom E-stop, 1 NC contact | Cuts 24 V to the drivers | **New** |
 | 2 | Inline blade fuse holder + 5 A fuses | 24 V branch protection | **New** |
 | - | Wire, 0.75 mm2 (18 AWG), red + black, ~2 m each | 24 V power | **New** (if none at home) |
 | 5 | GT2 20T pulley, 5 mm bore | Motor side of the belt reductions | **New** |

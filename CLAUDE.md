@@ -12,7 +12,8 @@ Target ~250 g payload at ~40 cm reach. Mechanics designed from scratch (Inventor
 - Firmware: Arduino C++ via PlatformIO, on 2x Arduino Uno + CNC Shield V3 + A4988.
 
 ## Architecture notes
-- 24 V S-360-24 PSU -> E-stop -> both shields. XL4015 5 V buck for the MG996R gripper
+- 24 V S-360-24 PSU -> 5 A fuse -> both shields. No E-stop (Mara's decision): the inlet's
+  mains switch is the power stop, plus a software stop in firmware. XL4015 5 V buck for the MG996R gripper
   servo only; Pi has its own USB-C supply. Details: `docs/wiring.md`.
 - Uno A: base, shoulder, elbow (X/Y/Z). Uno B: wrist pitch, wrist roll (X/Y) + servo on D11.
 - `src/robotic_arm/` - host: kinematics, trajectory timing, serial link to both Unos.
