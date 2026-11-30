@@ -47,6 +47,9 @@ Why this layout:
 
 ## 2. Mains side (PSU input)
 
+**Use `docs/psu.md`**: it has the measured inlet map and the exact wiring. The steps below
+are the general version.
+
 Do this with the cord **unplugged**.
 
 1. **Check the PSU's 115/230 V selector** (a small slide switch on many S-360-24 units, near the

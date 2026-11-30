@@ -1,0 +1,54 @@
+# PSU and mains inlet
+
+Mains side of the arm: IEC inlet module (C021) to the S-360-24 PSU (C001).
+**Unplug the cord before touching anything on this page.** The switch alone does not make it
+safe: a Schuko plug can go in either way round, so neutral and live can swap.
+
+## Inlet module map (measured 2026-11-30)
+
+Front (where the cord goes): pin **A** = earth (top centre), pin **B** = left, pin **C** = right.
+Back: tab **E** = top centre, tab **D** = upper left, tab **F** = lower left, a long metal
+strap on the right (inside the fuse path), and the two switch tabs at the bottom.
+
+| Continuity | Meaning |
+|------------|---------|
+| A - E | Earth |
+| C - D | Neutral path, no fuse |
+| B - F | Live path, **through the fuse** (beep stops with the fuse drawer out) |
+| Switch tab - switch tab | Beep only with the switch on I. The switch has no internal connection to the rest of the module. |
+
+## Wiring
+
+```
+E (earth tab)  ----------------------------------> PSU earth terminal (green-yellow)
+D (plain tab)  ----------------------------------> PSU N
+F (fused tab)  --[red jumper C033]--> switch tab 1
+                                      switch tab 2 --------> PSU L
+```
+- Wire 0.75-1.0 mm2 stranded. Fully insulated female spade connectors on the module tabs.
+  Check the tab width: the switch tabs may be 4.8 mm, not 6.3 mm. Fork terminals on the PSU screws.
+- Crimp with a crimping tool (red insulated connectors = 0.5-1.5 mm2). Pull-test every wire.
+- No bare metal visible. Use heat-shrink where a connector's insulation doesn't cover the tab.
+- Fuse: 5x20 mm, 250 V, slow-blow (T), 4-5 A. Check the input current on the PSU label.
+
+## Checks before the first plug-in (cord unplugged)
+
+- [ ] pin A to PSU earth screw: beep
+- [ ] pin C to PSU N: beep
+- [ ] pin B to PSU L: beep **only** with switch on I and fuse in
+- [ ] pins B and C to pin A: **no** beep (otherwise there is a short to earth)
+- [ ] pin B to pin C, resistance mode, switch on I: **not** about 0 ohm
+- [ ] PSU 115/230 V selector (if it has one) on **230**
+- [ ] PSU terminal cover closed
+
+## First power-up
+
+1. Unplugged: screw two short test wires onto +V and -V, bring them out, close the cover.
+   You then measure on those wires and never put a probe near L and N.
+2. Nothing else connected to the 24 V side. No metal objects around the PSU.
+3. Plug into a socket protected by an RCD, switch on. The PSU's LED lights up.
+   **A burning smell, crackling or loud buzzing: pull the plug at once** (the plug, not the switch).
+4. DC volts across the test wires: **24.0 V +- 0.5 V**. Adjust with the ADJ pot if needed
+   (plastic screwdriver).
+5. Run 10 min, then switch off and unplug. The case may be warm, not too hot to hold.
+6. After switch-off, wait about 1 min before touching the wiring: the capacitors discharge slowly.
