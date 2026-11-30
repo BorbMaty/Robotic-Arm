@@ -1,6 +1,26 @@
 # Firmware
 
-Microcontroller code that drives the arm's motors (salvaged 3D-printer steppers/drivers).
+Arduino C++ for the two Arduino Unos with CNC Shield V3 + A4988 drivers, built with
+[PlatformIO](https://platformio.org) (a command-line build that runs the same way every time,
+on Windows and the Pi).
+MicroPython is not an option because it doesn't run on the Uno's ATmega328P.
 
-Platform not chosen yet (MicroPython, Arduino, or reflashed printer board such as Marlin/Klipper).
-Record the choice and the build/flash commands here once decided.
+- `joint_controller/` - currently the **phase-1 jog test** for one driver. Phase 2 turns it
+  into the multi-joint controller: homing, a serial protocol and soft limits.
+
+## Setup (once)
+```sh
+uv tool install platformio
+```
+
+## Jog test
+Wire one motor first, following `docs/wiring.md` (sections 1-7). Then:
+```sh
+cd firmware/joint_controller
+pio run -t upload          # build + flash the Uno on USB
+pio device monitor         # serial console, 115200 baud
+```
+In the monitor: `e` (enable), `+ 3200` (one revolution forward), `- 3200` (one back),
+`v 800` (slower), `a y` (test the Y slot), `d` (disable). Sending any line while the motor
+moves stops it, and that line then runs as the next command, so `d` stops the motor and also
+makes it go limp.
