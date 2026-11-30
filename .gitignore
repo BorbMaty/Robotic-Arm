@@ -1,0 +1,30 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets and service-account keys
+.env
+*.env
+*service-account*.json
+*credentials*.json
+
+# Large model / data files
+*.pt
+*.onnx
+*.h5
+*.ckpt
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+
+# Firmware build output (PlatformIO / Arduino)
+.pio/
+firmware/**/build/

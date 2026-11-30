@@ -1,0 +1,23 @@
+[project]
+name = "robotic-arm"
+version = "0.1.0"
+description = "Robotic arm built from a salvaged 3D printer: host-side control and kinematics."
+readme = "README.md"
+authors = [
+    { name = "BorbMaty", email = "borbath.matyas@student.ms.sapientia.ro" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+robotic-arm = "robotic_arm:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
