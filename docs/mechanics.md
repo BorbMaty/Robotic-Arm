@@ -24,6 +24,7 @@ Link lengths (parameters in the CAD skeleton):
 
 | Symbol | Value | Meaning |
 |--------|-------|---------|
+| `L1` | 0.10 m | base bottom to shoulder axis (no effect on torque) |
 | `L2` | 0.13 m | shoulder axis to elbow axis |
 | `L3` | 0.12 m | elbow axis to wrist centre |
 | `L_tool` | 0.06 m | wrist centre to the gripper's grip point |
