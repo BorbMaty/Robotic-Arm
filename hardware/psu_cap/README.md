@@ -53,6 +53,9 @@ the fit test below checks them.
   - Frame: X = 0 at the PSU terminal end (PSU along +X), Z = 0 at the PSU bottom, Y = 0 centred.
   - Every dimension is a named user parameter (Manage -> Parameters) and every sketch is
     fully constrained. The plate repeats the shared parameters; change both files together.
+  - `PSU_Cap.iam`: shell + plate + `PSU_S360_24_Dummy.ipt` (a plain box at the measured PSU
+    size). All three share the frame above, so they are grounded at the origin instead of
+    constrained. Interference check: none (2026-11-30).
 - [ ] Before printing the cap, check: fit-test result (inlet window, M4 positions); real XT60
   cutout and screw pitch (`xt60_*`, guessed); side vent positions (`vent_*`, guessed: the PSU's
   side vents were not measured); that the 115/230 V switch does not stick out past the case side;
