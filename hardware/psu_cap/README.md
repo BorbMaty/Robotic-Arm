@@ -41,7 +41,22 @@ the fit test below checks them.
   - Plate B 40 x 50.3 x 3: hole gauge, 2x Ø4.5 at (32.6, 11.3) and (32.6, 36.4) from the
     left/bottom corner (left edge = terminal end, bottom edge = PSU bottom).
 - [ ] **Next: Mara prints the fit test and reports the fit.** Adjust the clearance/positions from that.
-- [ ] Design the full cap (parametric: named parameters for every measured value).
+- [x] Full cap modelled (2026-11-30), **before** the fit test, so expect parameter tweaks:
+  - `PSU_Cap_Shell.ipt`: open-bottom shell, 99.5 x 119.5 x 53.2 mm. Print **top face down**,
+    no supports (the inlet window top bridges 46.7 mm). Top overlap 30 mm (vents), side walls
+    42 mm (to reach the M4 holes on the switch side, -Y). End wall: inlet window + 2x M3 ears,
+    XT60 cutout + 2 screw holes. 4 corner bosses with Ø2.5 pilots for M3 self-tapping screws.
+    5 vent slots per side over the PSU, 2 cable-tie anchors under the top (3.6 mm ties).
+  - `PSU_Cap_Plate.ipt`: 4 mm bottom plate, 4x M3 with Ø6.5 x 2 counterbores. Its part under
+    the PSU is the lip on the side without holes. The PSU sits on it, so it is raised 4 mm at
+    the cap end: shim the far end or mount the PSU on the plate.
+  - Frame: X = 0 at the PSU terminal end (PSU along +X), Z = 0 at the PSU bottom, Y = 0 centred.
+  - Every dimension is a named user parameter (Manage -> Parameters) and every sketch is
+    fully constrained. The plate repeats the shared parameters; change both files together.
+- [ ] Before printing the cap, check: fit-test result (inlet window, M4 positions); real XT60
+  cutout and screw pitch (`xt60_*`, guessed); side vent positions (`vent_*`, guessed: the PSU's
+  side vents were not measured); that the 115/230 V switch does not stick out past the case side;
+  nothing protruding from the PSU bottom under the plate.
 - [ ] Print, fit, then update `docs/psu.md` with the assembly order and the 24 V wiring inside the cap.
 
 ## Not yet bought
