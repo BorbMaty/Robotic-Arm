@@ -42,7 +42,11 @@ history). The cycloid stage is unchanged. The motor now sits off-axis behind the
 drives a hollow eccentric through a 1:1 gear pair, which leaves the axis free for a stalk that
 carries the AS5600 magnet from the output back to the encoder board under the back cover.
 
-`Cycloid_J2.iam`: the drive on its own. Every part is grounded (no mates), the same as before.
+`Cycloid_J2.iam`: the drive on its own. The printed parts are grounded at fixed positions, the
+same as before. Since 2026-12-11 the four placeholders are constrained to the geometry that
+places them, so they follow parameter changes: NEMA 17 to the motor plate's back face and
+Ø22.5 boss recess, stalk front end flush with the spigot face, magnet on the stalk's rear end,
+AS5600 board on the can's standoffs.
 
 **Frame (unchanged):** Z = joint axis, output towards +z, **z = 0 at the housing's back face**
 (the old motor face). The new gear stage, motor and can are at z < 0. The motor sits at
@@ -61,7 +65,7 @@ plus the Ø12 spigot to z = 34.
 | Gear on the motor, m1 z36, D-bore (flat in the tooth zone only) | `Cycloid_J2_GearMotor.ipt` | -17.5 to -1, at x = 36 | tooth face down |
 | Motor plate: cup with a 5 mm floor, NEMA 17 mount, stalk bushing, 6 bosses | `Cycloid_J2_MotorPlate.ipt` | -20 to 0 | floor down |
 | Can: shell + back cover, AS5600 standoffs, cable slot | `Cycloid_J2_Can.ipt` | -74 to -20 | floor (back cover) down |
-| Placeholders, not printed: 6802 x2, Ø4 stalk rod, magnet, AS5600 board, NEMA 17, dowel | `Cycloid_J2_Bearing6802/Stalk/Magnet/AS5600/Nema17.ipt`, `Dowel_3x16.ipt` | 1 to 6 and 19 to 24; -61 to 34; -63.5 to -61; -68.1 to -65; motor face -20, body to -68, shaft tip +4 | buy |
+| Placeholders, not printed: 6802 x2, Ø4 stalk rod, magnet, AS5600 board, NEMA 17, dowel | `Cycloid_J2_Bearing6802/Stalk/Magnet/AS5600/Nema17.ipt`, `Dowel_3x16.ipt` | 1 to 6 and 19 to 24; -61 to 34; -63.5 to -61; -68.1 to -65; motor face -20, body to -59.1, shaft tip +4 | buy |
 
 STLs (High resolution, git-ignored) are exported next to each printed part.
 
@@ -82,9 +86,9 @@ New in this redesign:
 | `m_gear`, `z_gear`, `alpha_gear`, `c_bl` | 1 mm, 36, 20 deg, 0.1 mm | gear module, teeth, pressure angle, tooth thinning per gear at the pitch circle |
 | `a_gear` | `m_gear * z_gear` = 36 mm | motor offset = centre distance = pitch diameter |
 | `w_gear`, `c_gear_ax` | 8, 1 mm | gear width and gap to the back plate (gears at z -9 to -1) |
-| `L_shaft`, `t_skin`, `c_tip` | 24, 1.5, 0.5 mm | motor shaft length (assumed), skin under the shaft-tip pocket, tip clearance; they set the motor face `z_mface` = -20 |
+| `L_shaft`, `t_skin`, `c_tip` | 24, 1.5, 0.5 mm | motor shaft length from the mounting face (C003, measured 2026-12-11, ±1 mm, not caliper-checked), skin under the shaft-tip pocket, tip clearance; they set the motor face `z_mface` = -20 |
 | `t_mp`, `c_hub` | 5, 0.5 mm | motor plate floor, gap from the gear hubs to the plate / motor boss |
-| `L_motor`, `c_mback`, `t_floor` | 48, 3, 3 mm | motor body length (**to verify**, C005), gap behind it, back-cover thickness; they set the can length |
+| `L_motor`, `c_mback`, `t_floor` | 39.1, 11.9, 3 mm | motor body length (C003 Shengyang 42BYGH439-B-20D, measured 2026-12-11), gap behind it, back-cover thickness; they set the can length. `c_mback` went from 3 to 11.9 mm with the shorter motor so the can floor stays at z -71: the encoder stack (`L_rod` 95, magnet, AS5600 at `h_so` 2.9 mm) sets the floor, not the motor. Can unchanged (54 mm, 120.5 cm³) |
 | `d_rod`, `c_press`, `c_slide` | 4, 0.1, 0.2 mm | stalk rod; press hole Ø3.9 in the flange, bushing Ø4.4 in the motor plate |
 | `d_spigot`, `h_spigot` | 12, 5 mm | spigot on the output face: extra rod grip and a centring spigot for the upper arm |
 | `L_rod` | 95 mm | stalk length (cut from bought rod); from the spigot face to the magnet |
@@ -178,6 +182,23 @@ Derived: the standoff height `h_so` (2.9 mm) follows from `L_rod`, `t_mag`, `gap
   like `sk_disc`).
 - All parts fit the 256 mm bed (largest: Ø144 mm; tallest: can, 54 mm).
 
+### Checks done (2026-12-11, motor C003)
+- Design checks: iLogic rule `J2_DesignChecks` in `Cycloid_J2.iam` (iLogic browser, Rules tab).
+  It writes `chk_h_so`, `chk_tip`, `chk_motor_back` (mm) and `chk_fail` (0 = pass) to the
+  assembly parameters. It shows an error dialog when `h_so`, the shaft-tip clearance or the
+  motor back gap is <= 0, or when a parameter copied into several parts (`t_back`, `t_skin`,
+  `c_tip`, `L_shaft`, `t_mp`, `L_motor`, `L_rod`, `t_mag`, `h_chip`, `t_pcb`) differs between
+  them. The tip check uses the placeholder's `L_shaft` (as measured) against `z_mface` (as
+  designed), so flex `Cycloid_J2_Nema17.ipt` `L_shaft` to test a shaft length.
+  Current: `h_so` 2.9, tip 0.5, motor back gap 11.9 mm, 0 failures.
+- Shaft range 23-25 mm (motor face at -20): gear-bore engagement 16.5 mm (-17.5 to -1) and
+  D-flat / tooth zone 8 mm, both full at 23, 24 and 25. Tip-to-pocket clearance 1.5 / 0.5 mm
+  at 23 / 24. At 25 the tip bottoms out: 9.31 mm³ interference with the housing (0.5 mm of
+  D-shaft), and the check fails.
+- Flexed: plate `L_shaft` 25 moves the motor to -21; `L_rod` 90 moves the stalk, magnet and
+  board 5 mm forward (`h_so` 7.9). Both reverted.
+- Interference analysis (71 occurrences): 55 hits, the same intended press fits as 2026-12-10.
+
 ### Hardware for one J2 drive
 
 | Qty | Part | Where | Status |
@@ -201,8 +222,12 @@ To buy for J2 (summary): 2x 6802, 1x Ø4 rod ≥ 100 mm, magnet if not supplied,
 3x M3 x 12, 6x extra M3 inserts, 2x M2 x 5 self-tapping, retaining compound.
 
 ### Open points (verify before printing)
-- `L_motor` (48 mm assumed) and `L_shaft` (24 mm, from the mounting face): measure C005. A
-  shorter body leaves a bigger gap behind the motor. A longer shaft hits the pocket floor.
+- Motor is C003 (2026-12-11): body 39.1 mm and shaft 24 mm measured. The shaft was measured
+  to ±1 mm only: **check it with calipers before printing**. A 25 mm shaft bottoms out in
+  the housing pocket by 0.5 mm (tip clearance is only 0.5 mm at 24). If it measures over
+  24.3 mm, raise `L_shaft` in every J2 part to the measured value (the motor plate, gear hubs
+  and eccentric rear end follow `z_mface`) and run `J2_DesignChecks`. Still open on C003: the
+  centring boss (Ø22 x 2 mm assumed) and the D-flat length (13 mm needed).
 - The motor's connector side: it sticks out ~5 mm from one face. Turn the motor so it faces
   -Y or +Y (towards open space), not +X (towards the can wall).
 - AS5600 board size, hole positions and chip height: measure the bought board and update
@@ -249,7 +274,8 @@ What the concept shows (to feed back into `docs/mechanics.md`):
   the side of the base axis at zero pose. Inverse kinematics must include this offset.
 
 ## Next
-- [ ] Measure C005 (body length, shaft length, connector side), the bought AS5600 board and
+- [x] C003 measured (2026-12-11): body 39.1 mm, shaft 24 mm (±1 mm).
+- [ ] Measure the C003 shaft with calipers, its centring boss and connector side, the bought AS5600 board and
   the 6802/6803 fits; print the fit tests and a gear pair; then print and test the J2 drive
   (load, backlash with the encoder, efficiency, pin seats).
 - [ ] Shoulder bracket (housing to base) and upper-arm mount (Ø12.4 spigot recess), then

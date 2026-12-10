@@ -35,3 +35,6 @@ firmware/**/build/
 
 # Inventor automatic backups
 OldVersions/
+
+# Local CAD backups made before risky edits (git history holds the real versions)
+hardware/**/backup_*/

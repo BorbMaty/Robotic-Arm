@@ -10,9 +10,9 @@ bench-tested (phase 1) and the CAD gives real masses (phase 3).
 | Joint | Axis | Motor | Board slot |
 |-------|------|-------|------------|
 | J1 base | vertical (yaw) | C004 NEMA 17 | Uno A, X |
-| J2 shoulder | horizontal (pitch) | C005 NEMA 17 (assumed strongest) | Uno A, Y |
+| J2 shoulder | horizontal (pitch) | C003 NEMA 17, 39.1 mm body (longest) | Uno A, Y |
 | J3 elbow | horizontal (pitch) | C004 NEMA 17 | Uno A, Z |
-| J4 forearm roll | along the forearm | light motor (to buy) | Uno B, X |
+| J4 forearm roll | along the forearm | C005 pancake, 22.2 mm body (if it passes M1), else to buy | Uno B, X |
 | J5 wrist pitch | perpendicular to J4 | light motor (to buy) | Uno B, Y |
 | J6 tool roll | perpendicular to J5 | light motor (to buy) | Uno B, Z |
 
@@ -136,7 +136,8 @@ Conclusion: high-ratio joints want **1/8 microstepping and a timer-based step ge
 The cycloid's reduction already makes 1/8 step smooth at the output.
 
 ## Open points
-- Bench-test motor torque (C004, C005) and pick the wrist motor from a datasheet.
+- Bench-test motor torque (C003, C004, C005; no datasheets exist) and pick the J5/J6 wrist
+  motors (+ J4 if C005 is too weak) from a datasheet.
 - Weigh real parts after the first prints and redo the table. The hollow-centre can adds
   ~222 cm³ of printed PETG per J2-size joint (motor plate + can) and moves the motor 36 mm
   off-axis: redo the J2/J3 sums and the tipping check with the real masses.

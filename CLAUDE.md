@@ -16,7 +16,7 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   mains switch is the power stop, plus a software stop in firmware. XL4015 5 V buck for the MG996R gripper
   servo only; Pi has its own USB-C supply. Details: `docs/wiring.md`.
 - Base (`hardware/base/`): printed box behind the arm holds the PSU, Pi, both Unos, XL4015,
-  driver fan, LCD power meter and the inlet; internal wall separates the mains bay. J1 tile
+  driver fan and the inlet (LCD power meter dropped 2026-12-11); internal wall separates the mains bay. J1 tile
   in front. One master part (`Base_Master.ipt`), printable halves are derived from it.
 - Uno A: J1 base, J2 shoulder, J3 elbow (X/Y/Z). Uno B: J4 forearm roll, J5 wrist pitch,
   J6 tool roll (X/Y/Z) + gripper servo on A3. J4-J6 axes intersect (spherical wrist), so the
@@ -28,6 +28,8 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   First-pass ratios: shoulder 45:1, elbow 20:1, base 10:1, wrist 20:1 (one design for J4-J6; signed-off
   tool length <= 150 mm from the wrist centre).
   Wrist motors are light (NEMA 17 pancake / NEMA 14). Sizing: `docs/mechanics.md`.
+  Motors (2026-12-11, by body length): J2 = C003 (39 mm), J1/J3 = C004 (33 mm),
+  J4 = C005 pancake (22 mm) if it passes the M1 torque test. No datasheets exist.
 - Parts: `Component_Inventory.xlsx` (on hand), `docs/bom.md` (roles + to buy).
 - Joint feedback: AS5600 absolute encoder at each joint output, read by the Pi via a TCA9548A
   mux (`docs/wiring.md` section 8). No limit switches or homing. Plan frozen 2026-12-10.

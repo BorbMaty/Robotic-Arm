@@ -23,8 +23,7 @@ wiring the rest. Read the whole guide once before you start, and tick the checks
 230 VAC wall
   -> IEC C14 inlet, fuse + switch (C021)
   -> S-360-24 PSU (C001): L, N, PE in / 24 V out (V+, V-)
-  -> LCD power meter (all 24 V current passes its shunt; shows V, A, W, Wh)
-     V+ and V- below are the meter's LOAD side, not the PSU terminals:
+     (no power meter: dropped 2026-12-11; use the multimeter for 24 V checks)
        V+ --[inline fuse 5 A]--+--> CNC Shield #1 (Uno A) 12-36 V terminal
                                +--> CNC Shield #2 (Uno B) 12-36 V terminal
                                +--> 40 mm 24 V fan (C006) over the drivers
@@ -83,21 +82,15 @@ terminals are on the mains side of the internal wall. Run the 24 V leads through
 at the top of that wall, and **unplug the cord before taking the lid off**: the lid is what
 covers the mains terminals.
 
-0. LCD power meter: wire it as its own diagram shows (on many of these meters the shunt is
-   in the `V-` lead). Every 24 V load, both fuse branches and the fan, must draw through the
-   shunt, otherwise the meter under-reads. Its display supply comes from the same 24 V.
-   From here on, `V+` and `V-` mean the meter's **load-side** terminals. Nothing except the
-   meter connects to the PSU terminals directly.
-1. `V+` to two inline fuse holders (5 A each).
+1. PSU `V+` to two inline fuse holders (5 A each). `V+` and `V-` below are the PSU terminals.
 2. Fuse 1 to the `+` screw terminal of both shields. Polarity is marked on the shield: **reversed polarity destroys the drivers.**
 3. Fuse 2 to XL4015 `IN+`. `V-` to XL4015 `IN-` and to both shields' `-` terminals.
 4. Fan (C006, 24 V): red to fuse 1 (after the fuse, with the shields), black to `V-`. Point it
    at the driver heatsinks.
 
 Check: continuity from `V+` through fuse 1 to the shield's `+` terminal, and from `V-` to the
-shield's `-` terminal. No continuity between `+` and `-`. Then power up with a known load
-(one motor holding) and check that the meter shows a current: if it reads 0 A, a load
-bypasses the shunt.
+shield's `-` terminal. No continuity between `+` and `-`. Then power up and measure with the
+multimeter (DC V): 24 V +- 0.5 V across each shield's terminals and at the XL4015 `IN`.
 
 ## 4. XL4015 (5 V for the servo)
 
@@ -142,10 +135,30 @@ The A4988 limits the motor current to `I_max = Vref / (8 * R_sense)` (Allegro A4
 
 1. Read **R_sense**: two small resistors next to the chip are marked `R100` (0.100 ohm),
    `R068` (0.068 ohm) or `R050` (0.050 ohm). Most clone boards are `R100`.
-2. Pick **I_max**: start at **0.8 A** for every motor. That is safely below the A4988's
-   ~1 A limit without a fan and enough for testing. Raise it towards 1.0-1.2 A only once
-   you know the motor's rated current (phase 0) and the fan is running.
-3. Compute `Vref = I_max * 8 * R_sense`. With R100 and 0.8 A: `0.8 * 8 * 0.1 =` **0.64 V**.
+2. Pick **I_max**: start at **0.7 A** for every motor. The rated current of our Shengyang
+   42BYGH motors is unknown (no datasheet; coil resistance not measured, 2026-12-11), so the
+   start value comes from how the donor printer drove them. The Magician Max firmware
+   (community Marlin 2.1 port of Mingda's vendor 1.6.7.7, `github.com/peekpt/Mingda-Magician-Max-Marlin-2.1`,
+   `Configuration_adv.h`) runs its TMC2208s at these RMS currents. They are the port's
+   values; the vendor binary that shipped on the printer was not checked and may differ:
+
+   | Printer axis | RMS current | Peak = RMS * 1.414 (what A4988 I_max sets) |
+   |--------------|-------------|--------------------------------------------|
+   | X            | 0.50 A      | 0.71 A |
+   | Y            | 0.70 A      | 0.99 A |
+   | Z, Z2        | 0.60 A      | 0.85 A |
+   | E0 extruder  | 0.50 A      | 0.71 A |
+
+   Every motor ran at >= 0.71 A peak, so 0.7 A is safe for all of them. C005 (the only
+   pancake, 22.2 mm) was the extruder motor: 0.71 A peak. Which pair (C003, C004) drove
+   X/Y and which drove Z is not recorded. Unlike the TMC2208s (hold current
+   = 50 %), the A4988 holds at full current, so a joint that holds still runs hotter than
+   the motor did in the printer. Raise it only if the M1 torque test needs more: steps of
+   0.1 A up to 1.2 A max (the A4988's practical limit, fan running). After 10 min of holding
+   you must be able to keep a hand on the motor for 5 s; if not, go back one step. This is
+   an open-air bench test: inside a closed PETG can the motor runs hotter, so the M2 test
+   checks the can temperature separately (PETG softens at ~75 C).
+3. Compute `Vref = I_max * 8 * R_sense`. With R100 and 0.7 A: `0.7 * 8 * 0.1 =` **0.56 V**.
 4. Measure: 24 V on, Uno on USB, **motor disconnected**. Black probe on shield GND, red probe
    on the driver's potentiometer (the metal top of the trim pot). Turn it slowly with a
    ceramic or plastic screwdriver until the meter shows the target Vref. Clockwise usually
