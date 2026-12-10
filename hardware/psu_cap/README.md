@@ -1,5 +1,9 @@
 # PSU end cap
 
+> **Superseded (2026-12-10):** the PSU now sits in the printed arm base, `hardware/base/`.
+> The fit-tested values below (inlet window, M3 ears, M4 hole positions) carry over there.
+> Kept for its measurements and tooling notes.
+
 Printed cap that covers the terminal end of the S-360-24 PSU (C001) and holds the mains
 inlet module (C021), the two 24 V fuses and the 24 V output connector. Status and handoff
 notes for whoever picks this up next (human or Claude session), as of 2026-11-30.
@@ -40,7 +44,8 @@ the fit test below checks them.
   - Plate A 80 x 45 x 3: inlet window 46.7 x 27.0 (+0.4 print clearance), 2x Ø3.4 at 54.4 mm.
   - Plate B 40 x 50.3 x 3: hole gauge, 2x Ø4.5 at (32.6, 11.3) and (32.6, 36.4) from the
     left/bottom corner (left edge = terminal end, bottom edge = PSU bottom).
-- [ ] **Next: Mara prints the fit test and reports the fit.** Adjust the clearance/positions from that.
+- [x] Fit test printed and passed (2026-12-10): inlet window, M3 ears and both M4 hole
+  positions fit as modelled, so the cap keeps these values.
 - [x] Full cap modelled (2026-11-30), **before** the fit test, so expect parameter tweaks:
   - `PSU_Cap_Shell.ipt`: open-bottom shell, 99.5 x 119.5 x 53.2 mm. Print **top face down**,
     no supports (the inlet window top bridges 46.7 mm). Top overlap 30 mm (vents), side walls
