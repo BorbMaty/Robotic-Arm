@@ -84,7 +84,7 @@ fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), 
 - [x] Meter dropped (2026-12-11): lid cutout removed from `sk_lid_cuts`, `meter_*` parameters
   deleted, meter box removed from the dummy. Lid_R +10 191 mm³ (= 79 x 43 x 3, as calculated),
   other bodies unchanged; interference none; `Base_Lid_R.stl` re-exported; drawings refreshed
-  (they were also stale from the meter move). Backups in `backup_pre_meter_drop/`.
+  (they were also stale from the meter move). Local backups (git-ignored) in `backup_pre_meter_drop/`.
 - [ ] Before printing, check (all guessed, all parameters):
   - PSU fan position (`fan_psu_y` = 35 mm from the far end, assumed): measure.
   - PSU side-vent positions (never measured): the exhaust channel assumes they are near the

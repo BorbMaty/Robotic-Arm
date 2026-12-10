@@ -139,7 +139,8 @@ The A4988 limits the motor current to `I_max = Vref / (8 * R_sense)` (Allegro A4
    42BYGH motors is unknown (no datasheet; coil resistance not measured, 2026-12-11), so the
    start value comes from how the donor printer drove them. The Magician Max firmware
    (community Marlin 2.1 port of Mingda's vendor 1.6.7.7, `github.com/peekpt/Mingda-Magician-Max-Marlin-2.1`,
-   `Configuration_adv.h`) runs its TMC2208s at these RMS currents:
+   `Configuration_adv.h`) runs its TMC2208s at these RMS currents. They are the port's
+   values; the vendor binary that shipped on the printer was not checked and may differ:
 
    | Printer axis | RMS current | Peak = RMS * 1.414 (what A4988 I_max sets) |
    |--------------|-------------|--------------------------------------------|
@@ -154,8 +155,9 @@ The A4988 limits the motor current to `I_max = Vref / (8 * R_sense)` (Allegro A4
    = 50 %), the A4988 holds at full current, so a joint that holds still runs hotter than
    the motor did in the printer. Raise it only if the M1 torque test needs more: steps of
    0.1 A up to 1.2 A max (the A4988's practical limit, fan running). After 10 min of holding
-   you must be able to keep a hand on the motor for 5 s; if not, go back one step. That also
-   keeps the motor well below PETG's softening point (~75 C) inside the printed cans.
+   you must be able to keep a hand on the motor for 5 s; if not, go back one step. This is
+   an open-air bench test: inside a closed PETG can the motor runs hotter, so the M2 test
+   checks the can temperature separately (PETG softens at ~75 C).
 3. Compute `Vref = I_max * 8 * R_sense`. With R100 and 0.7 A: `0.7 * 8 * 0.1 =` **0.56 V**.
 4. Measure: 24 V on, Uno on USB, **motor disconnected**. Black probe on shield GND, red probe
    on the driver's potentiometer (the metal top of the trim pot). Turn it slowly with a
