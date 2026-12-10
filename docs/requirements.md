@@ -45,9 +45,9 @@ already the weakest (J5), and a fixed camera needs one calibration instead of on
 - Poses stored on the Pi as a file of joint angles in a human-readable format.
 
 ## Constraints
-- Budget: raised on 2026-12-10 from ~300 lei; the new amount is not set yet. Rough total of
-  everything still needed was ~450-600 lei (unverified prices). Purchases still go in two
-  waves and reuse donor parts (`docs/bom.md`).
+- Budget: **800 lei** in total for bought parts (Mara, 2026-12-10; raised from ~300 lei).
+  Spent and remaining: `docs/bom.md` ("Ordered"). Purchases still go in two waves and reuse
+  donor parts.
 - Print volume 256 x 256 x 256 mm; printed parts <= ~240 mm.
 - Power: S-360-24 (24 V, 15 A), 5 A fuse per branch; MG996R on the XL4015 5 V; Pi on its own supply.
 - Control: Pi 4 host + 2x Uno with CNC Shield V3 + A4988 (kept from the earlier plan).

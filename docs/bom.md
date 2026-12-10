@@ -65,8 +65,8 @@ Still to buy. Ordered parts are in "Ordered" below; shops and prices in `parts_t
 | 2026-12-10 | I2C multiplexer, 8 ch, PCA9548 | 1 | shop 2 | 7.44 |
 | | shop 2 shipping | | | 18.65 |
 
-**Spent so far: 189.02 lei** (112.49 + 76.53, incl. VAT and shipping). Budget raised,
-new amount not set (`docs/requirements.md`).
+**Spent so far: 189.02 lei** (112.49 + 76.53, incl. VAT and shipping) of the 800 lei
+budget: **610.98 lei left**.
 
 Ardushop only has the CNC Shield V4, which is for the Nano and doesn't fit the Uno stacks
 in the base, so the V3 shields come from another shop. The multiplexer is a PCA9548, not

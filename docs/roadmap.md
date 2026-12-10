@@ -10,8 +10,7 @@ software, 5 integration).
   draft; joint sizing; J2 cycloid drive modelled and redesigned as a hollow-centre can;
   concept model; base enclosure modelled (`hardware/base/`), tipping checked; wave 1 partly
   ordered (189.02 lei, `docs/bom.md`).
-- Waiting on Mara: requirements sign-off (M0), the new budget amount, the inlet fuse rating
-  (C021).
+- Waiting on Mara: requirements sign-off (M0), the inlet fuse rating (C021).
 - Not done: nothing has moved yet. Motor torques, cycloid efficiency and printed backlash are
   all **assumed**, and every later design depends on them.
 
@@ -36,7 +35,7 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
   caps, CNC Shield V3 x2, XL4015, PCA9548 multiplexer (`docs/bom.md`, "Ordered").
   On hand, not needed: Pi supply, 2 USB A-B cables. Next: the LCD meter, which blocks the
   Lid_R print. Shops and prices: `parts_to_get.txt`.
-- [ ] Set the new budget in `docs/requirements.md`.
+- [x] Set the budget: 800 lei (`docs/requirements.md`).
 - Exit: requirements signed, wave 1 ordered.
 
 ### M1: bench electronics and motor torque (phase 1)
@@ -122,8 +121,8 @@ Starts after M2's exit. CAD by the `gazlowe-cad` agent.
 - Exit: the arm meets the targets in `docs/requirements.md`.
 
 ## Purchase waves
-Budget raised from ~300 lei on 2026-12-10, new amount not set (`docs/requirements.md`).
-Still two waves, because wave 2 depends on the J2 test.
+Budget 800 lei in total (`docs/requirements.md`), 189.02 spent on 2026-12-10. Still two
+waves, because wave 2 depends on the J2 test.
 
 | Wave | When | What (`docs/bom.md`) |
 |------|------|----------------------|
