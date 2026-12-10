@@ -33,59 +33,186 @@ Status and handoff notes, as of 2026-11-30.
 - Checked: zero pose gives elbow (130, 100), wrist (250, 100), tip (310, 100) mm; q2 = 45,
   q3 = -90 gives elbow (91.9, 191.9) mm as expected.
 
-## J2 shoulder cycloid drive (45:1), modelled 2026-11-30
+## J2 shoulder cycloid drive (45:1): hollow-centre can, redesigned 2026-12-10
 
-`Cycloid_J2.iam`: the drive on its own, in the joint frame (Z = joint axis, z = 0 at the
-motor face / housing bottom). Housing, cap and output are modelled in place and grounded at
-the origin; the other parts are grounded at the offsets below.
+Replaces the 2026-11-30 layout (eccentric on the motor shaft, motor on the axis; see git
+history). The cycloid stage is unchanged. The motor now sits off-axis behind the housing and
+drives a hollow eccentric through a 1:1 gear pair, which leaves the axis free for a stalk that
+carries the AS5600 magnet from the output back to the encoder board under the back cover.
 
-| Part | File | z range, mm | Print |
-|------|------|-------------|-------|
-| Housing: back plate, wall, 46 ring-pin seats, lower race half, NEMA 17 mount | `Cycloid_J2_Housing.ipt` | 0-24 | back plate down |
-| Race cap: upper race half, 6x M3 | `Cycloid_J2_Cap.ipt` | 24-29 | top face down (groove up) |
-| Output flange: inner race, 8 output-pin seats, 6x M3 inserts for the upper arm | `Cycloid_J2_Output.ipt` | 19-29 | either face down |
-| Cycloid disc x2 (second one turned 180 deg) | `Cycloid_J2_Disc.ipt` | 7.5-12.5, 13.5-18.5 | flat |
-| Double eccentric on the motor shaft | `Cycloid_J2_Eccentric.ipt` | 6.5-24 | collar down |
-| Dowel 3 x 16 (placeholder for interference checks) | `Dowel_3x16.ipt` | - | buy |
+`Cycloid_J2.iam`: the drive on its own. Every part is grounded (no mates), the same as before.
 
-Key parameters (each part repeats the ones it uses; change them in every file together,
-as with the PSU cap): `N_pins` 46, `R_ring` 60, `R_pin` 1.5, `E_ecc` 0.9, `c_mesh` 0.15,
+**Frame (unchanged):** Z = joint axis, output towards +z, **z = 0 at the housing's back face**
+(the old motor face). The new gear stage, motor and can are at z < 0. The motor sits at
++X (`a_gear` = 36 mm). The whole can runs from z = -74 (back cover) to z = 29 (output face),
+plus the Ø12 spigot to z = 34.
+
+| Part | File | z range, mm | Print (PETG) |
+|------|------|-------------|--------------|
+| Housing: back plate, wall, 46 ring-pin seats, lower race half, 6802 seat, shaft-tip pocket, 3 back inserts | `Cycloid_J2_Housing.ipt` | 0 to 24 | back plate down |
+| Race cap (unchanged) | `Cycloid_J2_Cap.ipt` | 24 to 29 | top face down |
+| Output flange: inner race, 8 output-pin seats, 6 arm inserts, 6802 seat, stalk press hole, Ø12 spigot | `Cycloid_J2_Output.ipt` | 19 to 34 | bottom face (z 19) down; the seat roof is a Ø20/Ø24 bridge |
+| Cycloid disc x2 (unchanged; second one turned 180 deg) | `Cycloid_J2_Disc.ipt` | 7.5 to 12.5, 13.5 to 18.5 | flat |
+| Hollow eccentric: Ø15 journals, 2 lobes, Ø8 bore, 2 dog slots at the rear | `Cycloid_J2_Eccentric.ipt` | -14.5 to 24 | standing, dog end down |
+| Spacer ring 15.2/17 x 1.5 (rear 6802 to disc-1 bearing) | `Cycloid_J2_Spacer.ipt` | 6 to 7.5 | flat |
+| Gear on the eccentric, m1 z36, 2 dog tabs | `Cycloid_J2_GearEcc.ipt` | -14.5 to -1 | tooth face (z -1) down |
+| Gear on the motor, m1 z36, D-bore (flat in the tooth zone only) | `Cycloid_J2_GearMotor.ipt` | -17.5 to -1, at x = 36 | tooth face down |
+| Motor plate: cup with a 5 mm floor, NEMA 17 mount, stalk bushing, 6 bosses | `Cycloid_J2_MotorPlate.ipt` | -20 to 0 | floor down |
+| Can: shell + back cover, AS5600 standoffs, cable slot | `Cycloid_J2_Can.ipt` | -74 to -20 | floor (back cover) down |
+| Placeholders, not printed: 6802 x2, Ø4 stalk rod, magnet, AS5600 board, NEMA 17, dowel | `Cycloid_J2_Bearing6802/Stalk/Magnet/AS5600/Nema17.ipt`, `Dowel_3x16.ipt` | 1 to 6 and 19 to 24; -61 to 34; -63.5 to -61; -68.1 to -65; motor face -20, body to -68, shaft tip +4 | buy |
+
+STLs (High resolution, git-ignored) are exported next to each printed part.
+
+### Parameters
+Each part repeats the parameters it uses (change them in every file together). The cycloid
+set is unchanged: `N_pins` 46, `R_ring` 60, `R_pin` 1.5, `E_ecc` 0.9, `c_mesh` 0.15,
 `R_out` 35, `n_out` 8, `R_ball` 62, `d_ball` 6, `z_ball` 24, `z_flange` 19, `R_house` 72.
 
-Design notes:
-- The disc's lobe profile is an equation curve (standard cycloid disc equations) in
-  `sk_disc`, computed for a pin radius of `R_pin + c_mesh`. That offset gives 0.15 mm mesh
-  clearance for print tolerance; with zero clearance the disc touches every pin.
-- The housing wall clears the pins (`R_ring + R_pin + c_wall` = 61.7 mm), not just the lobes
-  (which reach `R_ring + E_ecc` = 60.3 mm). The ring pins are held only by their 4 mm seats in
-  the back plate: watch them for loosening on the prototype.
-- Disc 2 is turned 180 deg: with 45 lobes that puts a valley at 180 deg, where the second
-  eccentric lobe pushes it.
-- Output bearing is printed: two race halves (housing + cap) and a groove in the flange,
-  filled with 6 mm steel balls. Balls go in with the flange in place, then the cap goes on.
-- Disc output holes are `d_outpin + 2 * E_ecc + c_fit` = 5.0 mm, so a 3 mm pin orbits inside.
+New in this redesign:
 
-Checks done:
-- Interference analysis of `Cycloid_J2.iam`: only the intended press fits (pins in Ø2.95 seats).
-- Every feature checked by its volume change against a hand calculation.
-- Disc profile vs the analytic curve: 0.01 mm in CAD; 0.015 mm in the STL exported at "High"
-  resolution. The default (Medium) STL export sags 0.077 mm, half the mesh clearance:
-  always export the disc at High.
-- All parts fit the 256 mm bed (largest: housing/cap, Ø144 mm).
-- Sketch status: all fully constrained, except `sk_disc` and `sk_dowel`, which Inventor reports
-  as under-constrained (equation curve; circle merged onto the projected origin). Their geometry
-  follows the parameters (checked by changing `R_ring` and `d_collar`).
+| Parameter | Value | Meaning |
+|-----------|-------|---------|
+| `d_brg2`, `D_brg2`, `B_brg2`, `da_brg2` | 15, 24, 5, 17 mm | 6802 bore, OD, width, inner-ring abutment (NSK 6802 datasheet) |
+| `d_lip` | 20 mm | lip bore behind the rear 6802 and relief above the front one (NSK Da max 22) |
+| `d_jour`, `d_bore` | 15, 8 mm | eccentric journal and bore (min. wall 3.5 mm at the journal, 3.6 mm at the lobes) |
+| `t_spacer` | 1.5 mm | spacer between the rear 6802 and the disc-1 6803 |
+| `w_dog`, `L_dog` | 4, 5 mm | dog slots in the eccentric; the gear's tabs are `w_dog - 2 * c_slide` wide |
+| `m_gear`, `z_gear`, `alpha_gear`, `c_bl` | 1 mm, 36, 20 deg, 0.1 mm | gear module, teeth, pressure angle, tooth thinning per gear at the pitch circle |
+| `a_gear` | `m_gear * z_gear` = 36 mm | motor offset = centre distance = pitch diameter |
+| `w_gear`, `c_gear_ax` | 8, 1 mm | gear width and gap to the back plate (gears at z -9 to -1) |
+| `L_shaft`, `t_skin`, `c_tip` | 24, 1.5, 0.5 mm | motor shaft length (assumed), skin under the shaft-tip pocket, tip clearance; they set the motor face `z_mface` = -20 |
+| `t_mp`, `c_hub` | 5, 0.5 mm | motor plate floor, gap from the gear hubs to the plate / motor boss |
+| `L_motor`, `c_mback`, `t_floor` | 48, 3, 3 mm | motor body length (**to verify**, C005), gap behind it, back-cover thickness; they set the can length |
+| `d_rod`, `c_press`, `c_slide` | 4, 0.1, 0.2 mm | stalk rod; press hole Ø3.9 in the flange, bushing Ø4.4 in the motor plate |
+| `d_spigot`, `h_spigot` | 12, 5 mm | spigot on the output face: extra rod grip and a centring spigot for the upper arm |
+| `L_rod` | 95 mm | stalk length (cut from bought rod); from the spigot face to the magnet |
+| `d_mag`, `t_mag`, `gap_enc` | 6, 2.5, 1.5 mm | magnet and magnet-to-chip gap |
+| `w_pcb`, `t_pcb`, `h_chip`, `pcb_hole_dx`, `pcb_hole_y` | 23, 1.6, 1.5, 18, 9 mm | AS5600 board placeholder, **all to verify** on the bought board |
+| `r_canbolt`, `ang_mpbolt`, `ang_canbolt` | 67 mm, 30 deg, 90 deg | 3 motor-plate bolts (30 + 120k deg) and 3 can bolts (90 + 120k deg) |
 
-Hardware for one J2 drive (add to `docs/bom.md` when the purchases are frozen):
+Derived: the standoff height `h_so` (2.9 mm) follows from `L_rod`, `t_mag`, `gap_enc`,
+`h_chip`, `t_pcb` and the floor position, so changing the rod or the board keeps the gap.
 
-| Qty | Part | Where |
-|-----|------|-------|
-| 2 | 6803 bearing (17 x 26 x 5) | eccentric lobes in the discs |
-| 61 | 6 mm steel ball | printed output race (full ring: 61 x 6 mm on a 389.6 mm circle) |
-| 54 | 3 x 16 mm steel dowel | 46 ring pins + 8 output pins |
-| 4 | M3 x 8 socket head | motor to housing, heads in the 3.5 mm counterbores |
-| 6 | M3 x 10 + 6 heat-set inserts | race cap to housing |
-| 6 | M3 heat-set inserts | upper arm to output flange |
+### Design notes
+- **Eccentric bearings:** the eccentric no longer rides on the motor shaft. It runs in two
+  6802s: one in the back plate (seated from the inside against a 1 mm lip) and one in the
+  output flange's centre (seated from below against the flange). The front one turns with the
+  output, so it only sees the eccentric's speed relative to the output (46/45 of input speed).
+  Same bearing both ends: one part number to buy.
+- **Axial location:** rear 6802 inner ring, spacer, disc-1 6803 inner ring, separator (on the
+  eccentric), disc-2 6803 inner ring, then 0.5 mm float to the front 6802 inner ring. The
+  eccentric can move 0.5 mm forward and is held backwards by the lip.
+- **Why the rear end has no collar:** both 6803s must slide on from the ends (disc 1 from the
+  rear, disc 2 from the front). A 17 mm bore offset by 0.9 mm only passes over a coaxial
+  diameter of at most 15.2 mm, so both ends are Ø15 journals and the collar became the loose
+  spacer. The old eccentric (Ø20 collar and Ø20 separator) could not be assembled with disc 1.
+- **Gear drive:** the gear slides onto the eccentric's rear end; two tabs in two slots carry the
+  torque. Its axial position: tabs on the slot bottoms (forward), motor plate 0.5 mm behind.
+  The motor gear's hub reaches down to 0.5 mm above the motor boss, so it cannot slide off
+  the shaft. Its D-flat is only in the 8 mm tooth zone, so a 13 mm shaft flat is enough.
+- **Involute teeth:** each tooth space is two involute equation curves (parameter `t` in deg,
+  from `u_min` = 1 deg to clear the base-circle cusp) + radial lines to the root circle + two
+  arcs, cut and patterned 36x. The motor gear's spaces are turned half a pitch (`ang_t0`) so a
+  tooth meets the eccentric gear's space at the line of centres. No root fillet. `r_f` < `r_b`
+  holds only for z < 42 at 20 deg: re-check if the tooth count goes up.
+- **Motor orientation:** square sides along X/Y (not diagonal), so the farthest corner is at
+  r = 60.9 mm, not 66. Wire connector side not modelled (see the checks below).
+- **Stalk:** Ø4 rod pressed into a Ø3.9 hole through the flange centre and the spigot
+  (9.5 mm grip), plus a drop of retaining compound. Press fit rather than a set screw because
+  the rod carries no torque (nothing touches it), and a radial set screw would need a boss
+  where the upper arm mounts. Its rear end runs in a Ø4.4 bushing hole in the motor plate,
+  which keeps the magnet centred within 0.2 mm (the 95 mm rod would otherwise amplify any
+  press-fit tilt). The rod turns at output speed, so the plastic bushing sees almost no wear.
+- **Can:** the motor plate cup closes the gear stage and carries the motor. The can (shell +
+  back cover in one print) closes the rest. Can bolts go down Ø6.5 counterbore tubes from the
+  back cover, so M3 x 12 screws work. You need a long 2.5 mm hex key (≥ 50 mm reach).
+- **Cable exit:** 8 x 14 mm slot in the back cover at x = -40 (opposite the motor) for the
+  motor and encoder wires. Placeholder until the shoulder bracket and J1 cable route exist.
+
+### Assembly order
+1. Housing: press the 46 ring pins, fit the heat-set inserts (6 cap from the front, 3 on the
+   back face), press the rear 6802 into the back-plate seat from the inside.
+2. Press a 6803 into each disc. Slide disc 1 onto lobe 1 from the **rear** end and disc 2
+   (turned 180 deg) onto lobe 2 from the **front** end. Put the spacer over the rear end.
+3. Push the eccentric's rear end through the rear 6802 from the inside, turning it until the
+   discs drop onto the ring pins.
+4. Output flange: press the 8 output pins, press the front 6802 into the centre seat from
+   below. Lower it onto the front journal and the discs. Fit the balls, then the race cap
+   (6x M3 x 10), as before.
+5. Press the stalk rod in from the front through the spigot. **Set its depth now:** the rod's
+   rear end must sit 41.0 mm behind the motor plate's back face once fitted, i.e. 61.0 mm
+   behind the housing's back face (z = -61).
+6. From the back: slide the eccentric gear over the rod onto the eccentric (tabs into slots).
+7. Motor gear onto the motor shaft (flat to flat, hub towards the motor). Motor onto the
+   motor plate with 4x M3 x 8 (heads on the gear side).
+8. Motor plate onto the housing: thread the rod through the centre bushing, mesh the gears,
+   shaft tip into its pocket. 3x M3 x 20 from the back into the housing inserts.
+9. Glue the magnet onto the rod end (diametric magnet, any rotation; the zero offset goes in
+   config).
+10. AS5600 board onto the can standoffs (2x M2 self-tapping), wires out through the slot.
+    Plug the motor cable, slide the can over the motor, 3x M3 x 12 into the motor-plate
+    inserts.
+
+### Checks done (2026-12-10)
+- Every new or changed feature checked by its volume change against a hand calculation
+  (within 0.01 mm³). Exceptions: the gear tooth pattern, at -1047.41 vs -1047.40 mm³ from a
+  numeric integral of the involute space; and the motor-gear hub extension, at +281.11 vs
+  +278.01 mm³, where the difference is the old full-length D-flat growing with the hub (since
+  replaced).
+- Interference analysis of `Cycloid_J2.iam` (71 occurrences): 55 hits, all intended press fits.
+  That's 46 ring pins in the housing, 8 output pins in the flange, and the stalk in its flange
+  hole (5.894 mm³ = π/4 (4² - 3.9²) x 9.5 mm).
+- Gear mesh: centre distance 36.000 mm = pitch diameter. The gears were turned 1:1 through a
+  full tooth pitch (0 to 10 deg in 11 steps): no interference, with a constant 0.094 mm flank gap
+  (= `c_bl` x cos 20 deg per side). Tip-to-root clearance 0.25 mm.
+- Magnet-to-chip gap 1.500 mm, lateral offset 0 (both on the axis by construction).
+- Motor corners at r 60.94 mm (inside the can's 69 mm inner wall and the 72 mm OD).
+- Rotation (minimum distances): stalk to eccentric bore 2.0, stalk to eccentric gear 2.0,
+  stalk to motor-plate bushing 0.2, eccentric to housing lip 2.5, eccentric to flange relief
+  0.5, eccentric to motor plate 0.5, gears to back plate 1.0, gear hubs to motor plate / motor
+  boss 0.5, motor gear bore to shaft 0.05, shaft tip to pocket 0.5, disc 2 to front 6802 0.5,
+  motor to can 3.0, AS5600 board to motor 3.35, magnet to motor 11.85 mm.
+- Sketches: all fully constrained except the two `sk_toothspace` sketches (equation curves,
+  like `sk_disc`).
+- All parts fit the 256 mm bed (largest: Ø144 mm; tallest: can, 54 mm).
+
+### Hardware for one J2 drive
+
+| Qty | Part | Where | Status |
+|-----|------|-------|--------|
+| 2 | 6803 bearing (17 x 26 x 5) | eccentric lobes in the discs | as before |
+| 61 | 6 mm steel ball | printed output race | as before |
+| 54 | 3 x 16 mm steel dowel | 46 ring pins + 8 output pins | as before |
+| 6 | M3 x 10 + 6 heat-set inserts | race cap to housing | as before |
+| 6 | M3 heat-set inserts | upper arm to output flange | as before |
+| 4 | M3 x 8 socket head | motor to motor plate (was: to housing) | as before |
+| 1 | AS5600 breakout + diametric magnet | encoder (purchase wave 1, `docs/wiring.md` 8) | as before |
+| 2 | **6802 bearing (15 x 24 x 5), 2RS or ZZ** | eccentric: back plate + output flange | **to buy** |
+| 1 | **Ø4 mm steel rod, ≥ 100 mm** (silver steel / precision shaft), cut to 95 mm | stalk | **to buy** |
+| 1 | **Diametric magnet Ø6 x 2.5 mm** (only if the breakout comes without one) | stalk end | **to buy?** |
+| 3 | **M3 x 20 socket head** + 3 heat-set inserts | motor plate to housing | **to buy** (or C014) |
+| 3 | **M3 x 12 socket head** + 3 heat-set inserts | can to motor plate | **to buy** (or C014) |
+| 2 | **M2 x 5 self-tapping** | AS5600 board to standoffs | **to buy** (or C014) |
+| - | Retaining compound / epoxy | stalk in flange, magnet on rod | **to buy** |
+
+To buy for J2 (summary): 2x 6802, 1x Ø4 rod ≥ 100 mm, magnet if not supplied, 3x M3 x 20,
+3x M3 x 12, 6x extra M3 inserts, 2x M2 x 5 self-tapping, retaining compound.
+
+### Open points (verify before printing)
+- `L_motor` (48 mm assumed) and `L_shaft` (24 mm, from the mounting face): measure C005. A
+  shorter body leaves a bigger gap behind the motor. A longer shaft hits the pocket floor.
+- The motor's connector side: it sticks out ~5 mm from one face. Turn the motor so it faces
+  -Y or +Y (towards open space), not +X (towards the can wall).
+- AS5600 board size, hole positions and chip height: measure the bought board and update
+  `w_pcb`, `pcb_hole_dx`, `pcb_hole_y`, `h_chip` in `Cycloid_J2_Can.ipt` and `Cycloid_J2_AS5600.ipt`.
+- Test prints (print a fit-test ring first): the 6802 seats (Ø24 nominal) and journals
+  (Ø15 nominal), the rod press fit (Ø3.9), the motor-gear D-bore, the gear's dog tabs.
+- Module-1 teeth are near the limit of a 0.4 mm nozzle (tip 0.65 mm thick): print a gear
+  pair first and check that it runs smoothly. Fallback: m 1.5, z 24 (same 36 mm centres).
+- Spacer wall 0.9 mm (OD limited to the 6802's 17 mm abutment, so it can't rub the seal).
+- Printed mass rises by ~222 cm³ (motor plate 101.7 + can 120.5 cm³, solid). Redo the
+  `docs/mechanics.md` mass sums.
+- The upper arm needs a Ø12.4 recess for the spigot.
 
 ## Concept model (placeholder, 2026-12-01)
 
@@ -117,12 +244,41 @@ What the concept shows (to feed back into `docs/mechanics.md`):
   the side of the base axis at zero pose. Inverse kinematics must include this offset.
 
 ## Next
-- [ ] Measure the real motor shaft length (assumed 24 mm, so the eccentric ends flush) and
-  the 6803 fit; print and test the J2 drive (load, backlash, efficiency, pin seats).
-- [ ] Shoulder bracket (housing to base) and upper-arm mount, then place the drive in `Arm.iam`.
+- [ ] Measure C005 (body length, shaft length, connector side), the bought AS5600 board and
+  the 6802/6803 fits; print the fit tests and a gear pair; then print and test the J2 drive
+  (load, backlash with the encoder, efficiency, pin seats).
+- [ ] Shoulder bracket (housing to base) and upper-arm mount (Ø12.4 spigot recess), then
+  place the drive in `Arm.iam`.
 - [ ] Work points/axes at each joint in the skeleton, once a module needs to constrain to one.
 
 ## Tooling notes
 Same Inventor MCP setup as `hardware/psu_cap/README.md` ("Tooling notes"). Additionally:
 `Sketch.ConstraintStatus` 51713 = fully constrained, 51714 = under-constrained (checked on
 Inventor 2027.1 against a free line).
+
+Learned on the J2 redesign (2026-12-10, Inventor 2027.1):
+- `DimensionOrientationEnum`: kHorizontalDim = 19201, kVerticalDim = 19202, kAlignedDim =
+  19203. Read enums from the type library instead of guessing
+  (`app._oleobj_.GetTypeInfo().GetContainingTypeLib()`). A wrong orientation gives
+  `kDriverLostHealth` (11780) on the sketch's feature, not an error.
+- `SketchLine.StartSketchPoint` / `EndSketchPoint` (and on equation curves and arcs) come back as
+  untyped COM objects: wrap them as
+  `Dispatch(obj._oleobj_.Invoke(obj._oleobj_.GetIDsOfNames("StartSketchPoint"), 0, DISPATCH_PROPERTYGET, 1))`.
+- `AddAsTwoPointCenteredRectangle` + `centrePoint.Merge(projectedOrigin)` gives a fully
+  constrained centred rectangle. `AddCoincident` between those two points fails.
+- Call `doc.Update()` after building a sketch and before `ExtrudeFeatures.Add`, or Add fails
+  (work-plane offsets set by expression are not applied until the update).
+- A join extrude with a through-all extent ends in `kDriverLostHealth`: use a distance.
+- `CircularPatternFeatures.Add` failed on several features. `CreateDefinition` + `ComputeType
+  = kIdenticalCompute` (47361) + `AddByDefinition` works.
+- Equation curves: inside trig functions a unitless `t` is in **degrees**, so linear terms need
+  `t * PI / 180 ul`. An involute starting exactly at t = 0 (cusp on the base circle) gives a
+  closed profile that will not extrude: start at t = 1 deg. `SetEquation` on a constrained
+  curve does not move its constrained points cleanly: rebuild the sketch instead.
+- `psi` is a unit (pounds per square inch), so it cannot be a parameter name.
+- STL translator option `Resolution`: 0 = High (0.003 mm sag on r 11), 1 = Medium (0.009),
+  2 = Low, 3 = very coarse, 4 = custom (the default). Set it through
+  `Invoke(..., DISPATCH_PROPERTYPUT, 0, "Resolution", 0)` on the NameValueMap.
+- `MeasureTools.GetMinimumDistance` returns a tuple `(distance_cm, context)`.
+- A document opened only as a reference (not visible) cannot `Activate()`; edit it without
+  activating.
