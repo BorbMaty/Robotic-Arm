@@ -1,0 +1,46 @@
+# CI: lint + tests for the host package, build for the Uno firmware.
+# Required by the `main` ruleset, so the job names below are the status check names.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Pinned to a commit: a moved tag can't change what runs here.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      # --frozen: use uv.lock as committed, fail instead of re-resolving.
+      - run: uv run --frozen ruff format --check .
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen pytest
+
+  firmware:
+    runs-on: ubuntu-latest
+    env:
+      PIO_DIR: firmware/joint_controller
+    steps:
+      - uses: actions/checkout@v5
+      # hashFiles only works after checkout, so the "no firmware on this branch yet" skip
+      # is per step: the job still reports success, which the required check needs.
+      - id: has
+        run: test -f "$PIO_DIR/platformio.ini" && echo "pio=1" >> "$GITHUB_OUTPUT" || echo "No firmware, skipping"
+      - if: steps.has.outputs.pio
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      # Toolchain + Arduino core download is the slow part; cache it.
+      - if: steps.has.outputs.pio
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware/**/platformio.ini') }}
+      - if: steps.has.outputs.pio
+        run: uvx --from platformio pio run -d "$PIO_DIR"
