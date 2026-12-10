@@ -12,10 +12,10 @@ Every joint is a printed cycloidal drive; sizing and motor choice in `docs/mecha
 | Main supply | S-360-24 PSU, 24 V 15 A | C001 | Check the 115/230 V selector (wiring.md section 2) |
 | Mains inlet | IEC C14 inlet, fuse + switch | C021 | Check fuse rating |
 | Mains / PSU leads | Red/black power leads, spade jumper | C028, C029, C033 | Reuse as wired in the printer |
-| J2 shoulder motor | NEMA 17, 42BYGH2303-B-22DP | C005 | Tentative: assumed strongest. Verify rated current and torque |
-| J1 base, J3 elbow motors | NEMA 17, 42BYGH1603-B-20DN x2 | C004 | Verify rated current and torque |
-| Spare motors | NEMA 17, 42BYGH439-B-20D x2 | C003 | Too heavy for the wrist now that motors sit at the joints. Part no. unclear on the label |
-| Stepper cables | 6-pin to 4-pin x2 | C031, C032 | Measure the length; may replace 2 of the bought cables |
+| J2 shoulder motor + spare | NEMA 17, 42BYGH439-B-20D x2, 39.1 mm body | C003 | Longest motor, so the strongest (2026-12-11). Torque to verify in M1 |
+| J1 base, J3 elbow motors | NEMA 17, 42BYGH1603-B-20DN x2, 33.1 mm body | C004 | Torque to verify in M1 |
+| J4 wrist motor (candidate) | NEMA 17 pancake, 42BYGH2303-B-22DP, 22.2 mm body | C005 | The printer's extruder motor (0.71 A peak there). Was the J2 motor until measured 2026-12-11. Use if M1 shows >= 0.08 N*m usable |
+| Stepper cables | 6-pin to 4-pin; 3 on hand: 55, 11, 7 cm (measured 2026-12-11) | C031, C032 (+1 not in the sheet) | 55 cm: one base-side joint (J1 or J2, check the run in CAD). 11 and 7 cm: too short for any joint run (drivers sit in the base) |
 | Driver cooling | 40 mm 24 V fan | C006 | One fan over both shields, powered behind fuse 1 |
 | Host computer | Raspberry Pi 4, 8 GB | C016 | Runs kinematics + serial link |
 | Pi power | Dedicated Pi USB-C supply | - | On hand (Mara, 2026-12-10). Not in the inventory sheet yet |
@@ -32,9 +32,9 @@ Still to buy. Ordered parts are in "Ordered" below; shops and prices in `parts_t
 
 | Qty    | Part                                                                                           | Why                                         | Change vs parts_to_get.txt                                                                                   |
 | ------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| 1-3    | Stepper cable 6-pin to 4-pin, 50 cm                                                            | Base, shoulder, elbow                       | Measure donor cables C031/C032 first                                                                         |
+| 2      | Stepper cable 6-pin to 4-pin, 50 cm or longer                                                  | Two of base, shoulder, elbow                | Donor cables measured: only the 55 cm one is usable. J3 likely needs longer (motor at the elbow): measure in CAD |
 | 3      | Stepper cable, 1 m                                                                             | Wrist motors                                | Changed: 3 wrist axes. Match the new motors' connector                                                       |
-| 3      | NEMA 17 pancake (~20-25 mm body) or NEMA 14                                                    | J4-J6 wrist motors                          | **New**: light motors, because they ride on the arm. Pick by usable torque >= 0.08 N*m (`docs/mechanics.md`) |
+| 2-3    | NEMA 17 pancake (~20-25 mm body) or NEMA 14                                                    | J5, J6 (+ J4 if C005 fails) wrist motors     | **New**: light motors, because they ride on the arm. Pick by usable torque >= 0.08 N*m (`docs/mechanics.md`) |
 | 1      | MG996R servo                                                                                   | Gripper                                     | Same                                                                                                         |
 | 6      | AS5600 magnetic encoder breakout + diametric magnet                                            | Absolute joint angle at each output         | **New** (2026-12-10). Replaces the 7 limit switches: no homing needed                                        |
 | ~6 m   | 6-core shielded alarm cable, 6x 0.22 mm2                                                       | Encoder wiring through the arm              | **New**. Changed 2026-12-10 from 4-core: three twisted pairs (SDA, SCL, 3.3 V each with GND), wiring.md section 8 |

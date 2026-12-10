@@ -30,8 +30,12 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 ### M0: sign-off and inventory (now)
 - [x] Sign off the three open points in `docs/requirements.md` (2026-12-10: payload 250 g
   object only, camera on a stand, tool <= 150 mm from the wrist centre; wrist goes to 20:1).
-- [ ] Read the labels of C003/C004/C005 (rated current), measure donor stepper cables
-  (C031/C032), sort the screws (C014) into M3/M4/M5.
+- [x] Motors C003/C004/C005 (2026-12-11): no datasheets online; body lengths 39.1 / 33.1 /
+  22.2 mm, so J2 moves to C003 and C005 (pancake, ex-extruder) becomes the J4 candidate
+  (`docs/bom.md`). Current from the printer firmware, `docs/wiring.md` section 6.
+- [ ] Measure the C003 shaft length (from the mounting face) for the J2 CAD.
+- [x] Measure donor stepper cables (2026-12-11): 55, 11, 7 cm; only the 55 cm one reaches a joint.
+- [ ] Sort the screws (C014) into M3/M4/M5.
 - [ ] Order **purchase wave 1** (below). Partly ordered 2026-12-10: A4988 x7, jumper
   caps, CNC Shield V3 x2, XL4015, PCA9548 multiplexer (`docs/bom.md`, "Ordered").
   On hand, not needed: Pi supply, 2 USB A-B cables. Next: the LCD meter, which blocks the
@@ -44,8 +48,9 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
   Vref per motor current).
 - [ ] 24 V side + XL4015, first power-up checks.
 - [ ] Jog every driver slot with the phase-1 firmware.
-- [ ] Measure usable torque of C004 and C005: a lever arm on the shaft lifting a known mass,
-  at the step rate the joints will use. Write the result into `docs/mechanics.md`.
+- [ ] Measure usable torque of C003, C004 and C005: a lever arm on the shaft lifting a known
+  mass, at the step rate the joints will use. Write the result into `docs/mechanics.md`.
+  C003 needs >= 0.25 N*m (J2 sizing), C005 >= 0.08 N*m (wrist).
 - [ ] Encoders on the bench: Pi + PCA9548 + one AS5600 with a magnet on a motor shaft;
   read the angle on all 6 channels. Check each board's pull-ups and tie DIR
   (`docs/wiring.md` section 8), and that one magnet turn sweeps 0-360 deg once.
@@ -105,7 +110,7 @@ Starts after M2's exit. CAD by the `gazlowe-cad` agent.
   on the tile.
 - [ ] J3 elbow drive (20:1), upper arm and forearm links.
 - [ ] Pick the wrist motors (usable torque >= 0.08 N*m at the 20:1 wrist ratio).
-  Decide whether J4 uses a spare C003. Measure the motor cable runs in CAD (the J3 motor
+  Decide whether J4 uses C005 (from its M1 torque). Measure the motor cable runs in CAD (the J3 motor
   sits at the elbow, past the J1 service loop: 50 cm is likely too short), then order
   **purchase wave 2**.
 - [ ] Wrist drive (one 20:1 design for J4-J6), tool flange, gripper (<= 120 g, grip point

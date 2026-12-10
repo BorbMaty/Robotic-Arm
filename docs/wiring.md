@@ -142,10 +142,28 @@ The A4988 limits the motor current to `I_max = Vref / (8 * R_sense)` (Allegro A4
 
 1. Read **R_sense**: two small resistors next to the chip are marked `R100` (0.100 ohm),
    `R068` (0.068 ohm) or `R050` (0.050 ohm). Most clone boards are `R100`.
-2. Pick **I_max**: start at **0.8 A** for every motor. That is safely below the A4988's
-   ~1 A limit without a fan and enough for testing. Raise it towards 1.0-1.2 A only once
-   you know the motor's rated current (phase 0) and the fan is running.
-3. Compute `Vref = I_max * 8 * R_sense`. With R100 and 0.8 A: `0.8 * 8 * 0.1 =` **0.64 V**.
+2. Pick **I_max**: start at **0.7 A** for every motor. The rated current of our Shengyang
+   42BYGH motors is unknown (no datasheet; coil resistance not measured, 2026-12-11), so the
+   start value comes from how the donor printer drove them. The Magician Max firmware
+   (community Marlin 2.1 port of Mingda's vendor 1.6.7.7, `github.com/peekpt/Mingda-Magician-Max-Marlin-2.1`,
+   `Configuration_adv.h`) runs its TMC2208s at these RMS currents:
+
+   | Printer axis | RMS current | Peak = RMS * 1.414 (what A4988 I_max sets) |
+   |--------------|-------------|--------------------------------------------|
+   | X            | 0.50 A      | 0.71 A |
+   | Y            | 0.70 A      | 0.99 A |
+   | Z, Z2        | 0.60 A      | 0.85 A |
+   | E0 extruder  | 0.50 A      | 0.71 A |
+
+   Every motor ran at >= 0.71 A peak, so 0.7 A is safe for all of them. C005 (the only
+   pancake, 22.2 mm) was the extruder motor: 0.71 A peak. Which pair (C003, C004) drove
+   X/Y and which drove Z is not recorded. Unlike the TMC2208s (hold current
+   = 50 %), the A4988 holds at full current, so a joint that holds still runs hotter than
+   the motor did in the printer. Raise it only if the M1 torque test needs more: steps of
+   0.1 A up to 1.2 A max (the A4988's practical limit, fan running). After 10 min of holding
+   you must be able to keep a hand on the motor for 5 s; if not, go back one step. That also
+   keeps the motor well below PETG's softening point (~75 C) inside the printed cans.
+3. Compute `Vref = I_max * 8 * R_sense`. With R100 and 0.7 A: `0.7 * 8 * 0.1 =` **0.56 V**.
 4. Measure: 24 V on, Uno on USB, **motor disconnected**. Black probe on shield GND, red probe
    on the driver's potentiometer (the metal top of the trim pot). Turn it slowly with a
    ceramic or plastic screwdriver until the meter shows the target Vref. Clockwise usually
