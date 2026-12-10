@@ -13,10 +13,15 @@ measurements, assuming ~3.4 mm M4 tapped holes.
 | Item | Value |
 |------|-------|
 | PSU (S-360-24) outer size | 214.3 x 113.7 x 50.3 mm |
-| Fan | 60 mm, on top at the far end (away from the terminals), temperature controlled |
-| Side face (with the 115/230 V switch) mounting holes | 2x M4, centres 11.3 mm and 36.4 mm from the bottom, 32.6 mm from the terminal end |
-| Other long side | no matching holes |
+| Fan | 60 mm fan, Ø57.6 mm opening, on top at the far end (away from the terminals), temperature controlled. Blows **into** the PSU. Centre 45.9 mm from the far end and 36.7 mm from the left long edge (2026-12-11) |
+| Side face (with the 115/230 V switch) mounting holes | 4x M4. Terminal-end pair: centres 11.3 mm and 36.4 mm from the bottom, 32.6 mm from the terminal end (fit-tested 2026-12-10). Far-end pair: mirror image, same heights, 32.6 mm from the far end (181.7 mm from the terminal end); fit-test plate B screwed into all four holes (2026-12-11) |
+| 115/230 V switch | on the 4-hole side face, recessed in a hole (does not stick out, so the pad cannot press it). Hidden once the PSU is bolted in: set it to 230 V before mounting |
+| Other long side | 2 screw holes (positions not measured) |
+| Bottom vent slots | two strips, 20 mm wide, along both long edges, from 30 mm to 182.8 mm from the terminal end (152.8 mm long). The PSU must not stand flat on a floor: it exhausts downward (measured 2026-12-11) |
 | Top vent slots | start ~35 mm from the terminal end (photo estimate): the cap's top must stop before them |
+
+Orientation: "left/right" looking at the terminal end with the PSU standing on its bottom; the
+4-hole switch face is on the right.
 | Terminal strip | open from above over the last ~20-25 mm (photo estimate) |
 | Inlet cutout (body) | 46.3 x 26.6 mm |
 | Inlet screw holes | 54.4 mm between centres (M3) |

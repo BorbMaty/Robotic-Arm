@@ -21,9 +21,9 @@ handoff notes, as of 2026-12-11.
 | `Base_Tray_L.ipt` / `Base_Tray_R.ipt` | Tray, derived from the master and cut at `seam_y` | floor down, no supports |
 | `Base_Lid_L.ipt` / `Base_Lid_R.ipt` | Lid, derived and cut the same way | top face down (baffle points up) |
 | `Base_J1_Tile.ipt` | J1 tile, derived | plate down |
-| `Base_Electronics_Dummy.ipt` | Plain boxes for the PSU, Pi, Uno stacks (+ right-angle USB plugs), driver fan, inlet, and a Ø150 J1 drive envelope. Literal sizes, not linked to the master. | - |
+| `Base_Electronics_Dummy.ipt` | Plain boxes for the PSU, Pi, Uno stacks (+ right-angle USB plugs), driver fan, inlet, and a Ø150 J1 drive envelope. The PSU box takes `psu_xb/xf/y0/y1/z0/h` from the master (parameters-only derive, 2026-12-11); the other boxes are still literal sizes. | - |
 | `Base.iam` | The five printed parts + the dummy, all grounded at the origin | - |
-| `drawings/Base_Drawings.idw` (+ `.pdf`) | 6 A3 sheets: assembly with parts list and fasteners, one sheet per printed part. Ordinate dimensions from each part's outer faces. Refreshed 2026-12-11 (no meter). **Draft until Mara approves.** | - |
+| `drawings/Base_Drawings.idw` (+ `.pdf`) | 6 A3 sheets: assembly with parts list and fasteners, one sheet per printed part. Ordinate dimensions from each part's outer faces. Refreshed 2026-12-11 (no meter; PSU on rails, M4 through the back wall). **Draft until Mara approves.** | - |
 
 STLs are exported next to each part (git-ignored). Why derived parts: the halves come from one
 parameter set, so they can't drift apart (the old cap and plate repeated their parameters by hand).
@@ -45,6 +45,7 @@ every file, so all parts are grounded at the origin instead of constrained.
         |  PSU fan (top, -Y end)      |    Pi 4              |                  |
  Y=-142 +-----------------------------+----------------------+------------------+
 ```
+- PSU on two printed rails, bottom at Z = `psu_z0` = 11 mm (8 mm air gap), top at 61.3 mm.
 - Box 235 (X) x 285 (Y) x 75 mm + 3 mm lid. Seam at `seam_y` = 84 mm: left halves 226.5 mm
   wide, right halves 58.5 mm (all parts fit the 256 mm bed; largest 235 x 226.5 mm).
 - The seam is bolted through flanges: a 10 mm floor flange (3x M3x16 + nut) and a rib in the
@@ -53,25 +54,43 @@ every file, so all parts are grounded at the origin instead of constrained.
   the tipping check (`docs/mechanics.md`, "Tipping"): SF 2.09 sideways, 2.35 forward.
 
 ## Mains bay and airflow
-- PSU along Y at the back, `psu_gap` = 7 mm from the back wall and the mains wall. The fan
-  (top, -Y end) draws through the lid grille. Air leaves through the PSU's side vents near
-  the terminals into those 7 mm channels and the mains bay, then out through the slots in the
-  back and +Y walls.
+- PSU along Y at the back, `psu_gap` = 7 mm from the back wall and the mains wall. Its 4-hole
+  switch face (115/230 V) faces the back wall (-X). It stands on two cross rails under its
+  vent-free ends (0-30 mm and 182.8-214.3 mm from the terminal end), `psu_air` = 8 mm high, so
+  the bottom vents breathe.
+- Airflow: the fan (top, centre 45.9 mm from the far end, 36.7 mm from the +X edge) draws
+  through the lid grille (9 slots 57.6 x 3 over the measured fan) and blows into the PSU. The
+  PSU exhausts downward into the 8 mm plenum between the rails. A skirt along the +X side of
+  the plenum (in the mains-wall channel, between the rails) closes it there, so the exhaust
+  leaves only to -X: into the back channel and out through 19 back-wall slots (3 x 45, Z 3-48,
+  pitch 7, Y from 4 mm past the far pad to 3.7 mm short of the mains boundary). The PSU's heat
+  does not go into the low-V bay. The old back and +Y wall slots in the mains bay stay.
 - Mains bay boundary: the mains wall (X = `mw_x0`, from Y = `mw_y0` = 37 mm to the +Y wall),
-  the M4 pad and the rib behind the PSU (both at Y = 37-40, closing the channels), and the
-  lid's baffle (same Y, from 1 mm above the PSU top up to the lid). So the low-V bay is
-  closed off from 230 V while the lid is on. **The lid is not a mains barrier when it is off:
-  unplug before opening.**
-- The PSU is held by 2x M4x12 through the mains wall + pad into its side holes (fit-tested
-  positions; max ~3 mm into the PSU case), plus locator ribs behind it.
-- 24 V leads cross to the low-V bay through a 15 x 15 mm notch at the top of the mains wall.
+  the mains rib (+X channel) and the terminal-end back pad (-X channel), both from Y = 37 mm
+  up to the PSU top, and the lid's baffle (Y = 37-40, from 1 mm above the PSU top up to the
+  lid). Under the PSU, the terminal-end rail spans both channels from Y = 45.8 mm (vent end)
+  to the terminal end. It overlaps the rib and the pad by 3.6 mm (`chk_seal_rib`,
+  `chk_seal_pad`), so the plenum has no path into the mains bay. The PSU's own bottom vents
+  between Y = 37 and 45.8 open into the plenum (low-V side). Only the PSU's metal case is there,
+  as along the rest of its length. So the low-V bay is closed off from 230 V while the lid is on.
+  **The lid is not a mains barrier when it is off: unplug before opening.**
+- The PSU is held by 4x M4x12 (no washer) from outside the back wall, through the wall (3 mm)
+  and two pads (7 x 12.4 mm, at the hole pairs, over the vent-free ends) into the switch-face
+  holes: 2 mm of thread into the PSU (`chk_m4_eng`, max 3 mm by `chk_m4_max`). The mains rib
+  on the +X side is a plain locator, 0.4 mm (`psu_clr`) clear of the PSU.
+- 24 V leads cross to the low-V bay through a 15 x 15 mm notch at the top of the mains wall
+  (Y 60-75, Z 60-75: `lead_*`), level with the raised PSU top.
 
 ## Parameters (Manage -> Parameters in `Base_Master.ipt`)
 Every sketch is fully constrained and every dimension is a parameter expression.
 Key ones: `box_x0/box_x1/box_hw/box_h`, `wall_t`, `floor_t`, `lid_t`, `psu_*` (measured PSU,
 fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), `pi_x0/pi_y0`,
-`uno_x0/unoA_y0/unoB_y0` (standard Uno R3 and Pi 4 hole patterns), `fan_psu_*`, `fan_drv_*`,
-`tile_*`, `j1_pcd/j1_n`.
+`uno_x0/unoA_y0/unoB_y0` (standard Uno R3 and Pi 4 hole patterns), `fan_psu_*` (follow the
+measured `psu_fan_d/dx/dy`), `fan_drv_*`, `tile_*`, `j1_pcd/j1_n`. PSU mounting (2026-12-11):
+`psu_air`, `psu_z0`, `psu_vent0/1`, `psu_clr`, `m4_len`, `exb_*` (back-wall exhaust), `lead_*`.
+Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with CHECK):
+`chk_head` (baffle >= 6 mm over the PSU), `chk_m4_eng`, `chk_m4_max`, `chk_seal_rib`,
+`chk_seal_pad`, `chk_exb`, `chk_air` (gap >= 6 mm).
 
 ## Status
 - [x] Tipping check (`docs/mechanics.md`).
@@ -85,17 +104,23 @@ fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), 
   deleted, meter box removed from the dummy. Lid_R +10 191 mm³ (= 79 x 43 x 3, as calculated),
   other bodies unchanged; interference none; `Base_Lid_R.stl` re-exported; drawings refreshed
   (they were also stale from the meter move). Local backups (git-ignored) in `backup_pre_meter_drop/`.
+- [x] PSU mounting reworked from Mara's measurements (2026-12-11): M4 moved from the mains
+  wall to the back wall (4 holes into the switch face), PSU raised 8 mm on rails with a
+  plenum to new back-wall exhaust slots, lid grille on the measured fan, baffle raised 8 mm,
+  24 V notch made parametric. Volumes vs hand calculation, per feature: Tray +65 367.3 mm³
+  (rib +418.0, holes +146.3, pads +1 577.3, rails +70 920.7, exhaust -7 695.0), Lid -4 580.4
+  (grille -1 515.6, baffle -3 064.8), Tile 0; all as calculated. Flexed `psu_air` 6/10 mm:
+  no sick features. Halves still split cleanly (all changes on the L halves, Y < 75.8),
+  interference none, STLs re-exported, drawings refreshed. Local backups in
+  `backup_pre_psu_rails/`.
 - [ ] Before printing, check (all guessed, all parameters):
-  - PSU fan position (`fan_psu_y` = 35 mm from the far end, assumed): measure.
-  - PSU side-vent positions (never measured): the exhaust channel assumes they are near the
-    terminal end.
   - Uno stack height (45 mm assumed, with A4988 heatsinks) vs the driver fan at 65-75 mm.
-  - **PSU 115/230 V switch:** `docs/psu.md` puts it on the side face with the M4 holes, the
-    face that bolts against the M4 pad. Check it isn't covered or pressed by the pad; if it
-    is, recess the pad. Pushed to 115 V, the PSU dies at the next power-up on 230 V.
+  - PSU 115/230 V switch faces the back wall once mounted: set it to **230 V before
+    mounting** (`docs/psu.md`).
   - USB B plugs of the 2 cables on hand: straight or angled, and which way they point.
 - [ ] Print `Base_Tray_R` first (the small one): checks the inlet window in the real wall and
-  the seam flange holes. Then `Base_Tray_L`: standoffs take the boards, PSU seats on the pad.
+  the seam flange holes. Then `Base_Tray_L`: standoffs take the boards, PSU sits on the
+  rails and its 4 holes line up with the back-wall holes.
 - [ ] J1 tile: the bolt circle is a placeholder until the J1 drive exists.
 
 ## Open questions
@@ -104,7 +129,7 @@ fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), 
   when designing the J1 drive.
 - No Ethernet/USB access to the Pi from outside (Wi-Fi assumed). Add a cutout if needed.
 - XL4015 and fuse holders have no mounts yet (sizes not measured): cable ties or tape for now.
-- Printed mass is ~1.2 kg if solid (986 cm³ of PETG); the tipping check assumed 0.56 kg.
+- Printed mass is ~1.35 kg if solid (1 061 cm³ of PETG after the PSU rails, 2026-12-11); the tipping check assumed 0.56 kg.
   More base mass only adds stability. Redo the check with weighed parts.
 
 ## Tooling notes (Inventor MCP, 2027.1)
@@ -117,6 +142,14 @@ See `hardware/psu_cap/README.md` for the base notes. Learned here:
 - Iterating `UserParameters` with a Python `for` loop missed items; use `.Item(name)`.
 - Expressions like `cos(0 * 360 deg / n)` fail to parse; write `cos(360 deg * k / n)`.
 - Inventor shows parameter values with a decimal comma (Hungarian locale); values are right.
+- In `execute_python`, `body` (like `doc`, `comp`) is re-bound before every call: a helper
+  function named `body` is silently replaced. Use another name.
+- `view.DrawingCurves()` on a part view needs its optional argument: call it through
+  `_oleobj_.Invoke(dispid, 0, DISPATCH_PROPERTYGET, 1, pythoncom.Empty)`. Ordinate members
+  are added with `OrdinateDimensionSet.AddMember(sheet.CreateGeometryIntent(curve))`; for a
+  circle that gives its centre.
+- A parameters-only link: `DerivedPartComponents.CreateDefinition(master)`, `ExcludeAll()`,
+  then `IncludeEntity = True` on the wanted `Parameters` items (used by the dummy).
 - Renaming bodies in a part whose bodies were all made with "new body" extrudes did not stick
   (`Base_Electronics_Dummy.ipt`: Solid1-7, Solid9, Solid10 = PSU, Pi4, UnoA, UnoA_USB, UnoB,
   UnoB_USB, DriverFan, Inlet, J1Drive; Solid8 was the meter, deleted 2026-12-11).
