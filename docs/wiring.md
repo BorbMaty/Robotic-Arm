@@ -23,6 +23,7 @@ wiring the rest. Read the whole guide once before you start, and tick the checks
 230 VAC wall
   -> IEC C14 inlet, fuse + switch (C021)
   -> S-360-24 PSU (C001): L, N, PE in / 24 V out (V+, V-)
+  -> LCD power meter (all 24 V current passes its shunt; shows V, A, W, Wh)
        V+ --[inline fuse 5 A]--+--> CNC Shield #1 (Uno A) 12-36 V terminal
                                +--> CNC Shield #2 (Uno B) 12-36 V terminal
        V+ --[inline fuse 5 A]--> XL4015 IN  -> OUT 5.0 V -> MG996R servo (+5 V, GND)
@@ -74,6 +75,14 @@ that range. Switch off and unplug.
 Wires: at least **0.75 mm2 (18 AWG)** from the PSU to the fuses and shields. Thin
 breadboard jumpers are not for 24 V power.
 
+Everything here sits inside the printed base (`hardware/base/README.md`). The PSU's `V+`/`V-`
+terminals are on the mains side of the internal wall. Run the 24 V leads through the notch
+at the top of that wall, and **unplug the cord before taking the lid off**: the lid is what
+covers the mains terminals.
+
+0. LCD power meter: wire it as its own diagram shows (on many of these meters the shunt is
+   in the `V-` lead). Every 24 V load, both fuse branches and the fan, must draw through the
+   shunt, otherwise the meter under-reads. Its display supply comes from the same 24 V.
 1. PSU `V+` to two inline fuse holders (5 A each).
 2. Fuse 1 to the `+` screw terminal of both shields. Polarity is marked on the shield: **reversed polarity destroys the drivers.**
 3. Fuse 2 to XL4015 `IN+`. PSU `V-` to XL4015 `IN-` and to both shields' `-` terminals.
@@ -150,8 +159,29 @@ Pass criteria:
   If it is too hot to touch, lower Vref or add the fan.
 - With the mains switch off, the motor goes limp within about a second.
 
+## 8. Joint encoders (I2C on the Pi)
+
+One AS5600 magnetic encoder per joint, at the joint **output**, read by the Pi. They are
+absolute within one turn, so the Pi knows every joint angle at power-on: **no limit switches
+and no homing run** (decided 2026-12-10). The joint ranges are all < 360 deg, so one turn
+is enough.
+
+```
+Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
+  -> TCA9548A I2C multiplexer (address 0x70, in the base)
+       channel 0..5 -> AS5600 on J1..J6 (each 3.3 V, GND, SDA, SCL)
+```
+- Why a multiplexer: every AS5600 has the same fixed address (0x36), so six on one bus
+  would collide. The TCA9548A switches one channel through at a time. Each channel is also a
+  separate wire run, so the long arm cables don't all load one bus.
+- Power them from **3.3 V**, not 5 V: the Pi's I2C pins are 3.3 V only, and 5 V pull-ups on
+  a breakout board would push 5 V into the Pi. Check the breakout's pull-ups before connecting.
+- Cable: 4 wires per encoder through the J1 service loop, SDA and SCL each twisted with GND.
+  Run the bus at 100 kHz or slower: I2C is meant for short traces, and the wrist cable is ~1 m.
+- Magnet: diametrically magnetised disc on the joint axis, sensor 0.5-3 mm from it
+  (check the breakout's datasheet).
+
+Check: `i2cdetect -y 1` shows 0x70; after selecting each channel, 0x36 appears.
+
 ## Still to do (later phases)
-- Endstop microswitches: wire the `NC` contact between the endstop pin and GND, with the
-  internal pull-up enabled in firmware. Then a broken wire reads the same as "switch hit",
-  so a fault stops the joint instead of letting it run into the frame. Details in phase 2.
 - Repeat section 6 and section 7 for every driver and motor.

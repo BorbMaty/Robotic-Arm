@@ -79,6 +79,31 @@ Shoulder: 45:1 is close to the limit of what one printed stage carries at ~7.5 N
 first prototype for that reason. If it slips or wears, add an extension spring between the
 base and the upper arm to cancel part of the gravity torque, before going to two stages.
 
+## Tipping (printed base, 2026-12-10)
+
+The base is printed and holds the electronics (`hardware/base/`): a J1 tile in front, the
+electronics box (PSU, Pi, both Unos) behind it. Origin on the J1 axis, X forward.
+Check: the arm stretched out horizontally with payload, static. It tips about the footprint
+edge nearest the load when `sum(m_i * d_i)` beyond the edge exceeds the restoring moment
+of everything behind it (moment balance about the tipping edge, Hibbeler, *Statics*, ch. 4).
+`SF = restoring / overturning`.
+
+| Mass | kg | Where |
+|------|----|-------|
+| Arm, moving (payload, gripper, wrist, elbow, links) | 1.82 | moment 0.420 kg*m about the J1 axis (J2 sums above, concept tool length: grip point 0.415 m out) |
+| J1 turret + drive + motor, J2 drive + motor | 1.15 | on the J1 axis |
+| Base: PSU 0.80, electronics + wiring 0.55, printed PETG ~0.56 | 1.91 | centre of mass 190 mm behind the J1 axis |
+
+| Footprint (tile width / box width) | J1 = 0 (forward) | J1 = 90 deg (sideways) |
+|-------------------------------------|------------------|------------------------|
+| 170 mm / 250 mm | 2.35 (edge 85 mm) | **1.30** (edge 93 mm) |
+| **240 mm / 285 mm (chosen)** | 2.35 | **2.09** (edge 125 mm) |
+
+Sideways is the worst case: the tile's front corners set the edge. The 240 mm tile (fits the
+bed) gives SF > 2 everywhere, so the base does not need to be clamped to the desk. The clamp
+tabs stay optional. Not included: acceleration loads from a hard J1 stop, and the mass
+estimates themselves. Redo with weighed parts.
+
 ## Cycloid geometry (to detail in CAD)
 
 Single-stage cycloidal drive: a disc with `N` lobes rolls inside a ring of `N + 1` pins, driven
@@ -108,7 +133,9 @@ The cycloid's reduction already makes 1/8 step smooth at the output.
 
 ## Open points
 - Bench-test motor torque (C004, C005) and pick the wrist motor from a datasheet.
-- Weigh real parts after the first prints and redo the table.
+- Weigh real parts after the first prints and redo the table. The hollow-centre can adds
+  ~222 cm³ of printed PETG per J2-size joint (motor plate + can) and moves the motor 36 mm
+  off-axis: redo the J2/J3 sums and the tipping check with the real masses.
 - Measure the shoulder prototype: efficiency, backlash, stiffness under 7.5 N*m.
 - Backdriving: when power is cut, the 45:1 shoulder may or may not hold the arm. Test it and
   park the arm low until then (`docs/wiring.md` section 1).
