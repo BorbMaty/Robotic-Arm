@@ -15,6 +15,9 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
 - 24 V S-360-24 PSU -> 5 A fuse -> both shields. No E-stop (Mara's decision): the inlet's
   mains switch is the power stop, plus a software stop in firmware. XL4015 5 V buck for the MG996R gripper
   servo only; Pi has its own USB-C supply. Details: `docs/wiring.md`.
+- Base (`hardware/base/`): printed box behind the arm holds the PSU, Pi, both Unos, XL4015,
+  driver fan, LCD power meter and the inlet; internal wall separates the mains bay. J1 tile
+  in front. One master part (`Base_Master.ipt`), printable halves are derived from it.
 - Uno A: J1 base, J2 shoulder, J3 elbow (X/Y/Z). Uno B: J4 forearm roll, J5 wrist pitch,
   J6 tool roll (X/Y/Z) + gripper servo on A3. J4-J6 axes intersect (spherical wrist), so the
   inverse kinematics has a closed-form solution.
@@ -22,10 +25,17 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   Boards are coordinated by sending equal-duration moves; step generation stays on the Unos.
 - `firmware/joint_controller/` - currently the phase-1 jog test; becomes the joint controller.
 - Every joint uses a 3D-printed single-stage cycloidal drive, motor at the joint (no belts).
-  First-pass ratios: shoulder 45:1, elbow 20:1, base 10:1, wrist 10:1 (one design for J4-J6).
+  First-pass ratios: shoulder 45:1, elbow 20:1, base 10:1, wrist 20:1 (one design for J4-J6; signed-off
+  tool length <= 150 mm from the wrist centre).
   Wrist motors are light (NEMA 17 pancake / NEMA 14). Sizing: `docs/mechanics.md`.
 - Parts: `Component_Inventory.xlsx` (on hand), `docs/bom.md` (roles + to buy).
-- Keep hardware calibration (steps/mm, joint limits, homing offsets) in config files,
+- Joint feedback: AS5600 absolute encoder at each joint output, read by the Pi via a TCA9548A
+  mux (`docs/wiring.md` section 8). No limit switches or homing. Plan frozen 2026-12-10.
+- Look: UR3-style, round joint "cans" + tubular links (Mara, 2026-12-10). Kinematics stay a
+  spherical wrist. Every can uses a hollow-centre drive: motor off-axis behind the back plate,
+  1:1 printed gear pair to a hollow eccentric, magnet on a stalk from the output through the
+  eccentric, AS5600 under the back cover.
+- Keep hardware calibration (steps/mm, joint limits, encoder zero offsets) in config files,
   not in code. SI units; non-SI values carry the unit in the name (`angle_deg`, `pitch_mm`).
 
 ## Commands

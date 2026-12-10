@@ -19,19 +19,21 @@ Status and handoff notes, as of 2026-11-30.
 | `L1` | 100 mm | base bottom to shoulder axis (guess until the J1/J2 modules exist) |
 | `L2` | 130 mm | shoulder axis to elbow axis |
 | `L3` | 120 mm | elbow axis to wrist centre |
-| `L_tool` | 60 mm | wrist centre to grip point |
+| `L_tool` | 150 mm | wrist centre to grip point (signed-off maximum, 2026-12-10; `docs/requirements.md`) |
 | `q2`, `q3`, `q5` | 0 deg | pose angles for checking reach and clearance |
 
 - Pose angles: `q2` is the upper arm from horizontal, `q3` the forearm relative to the upper
   arm, `q5` the tool relative to the forearm. Positive lifts the link (counter-clockwise seen
   from -Y). All zero = arm straight out horizontally, the worst case for gravity torque.
-  These are layout angles only; the firmware's joint zero and limits come from homing and
-  live in config files.
+  These are layout angles only; the firmware's joint zero comes from the joint encoders
+  (zero offsets) and the limits are soft limits, both in config files.
 - The angle dimensions are `90 deg + q2`, `90 deg - q3`, `90 deg - q5`, measured against the
   vertical base line and two 10 mm construction lines that sit perpendicular to the upper arm
   and forearm. Why: an angle dimension between two collinear lines (0 or 180 deg) does not solve.
-- Checked: zero pose gives elbow (130, 100), wrist (250, 100), tip (310, 100) mm; q2 = 45,
-  q3 = -90 gives elbow (91.9, 191.9) mm as expected.
+- Checked: zero pose gives elbow (130, 100), wrist (250, 100), tip (400, 100) mm; q2 = 45,
+  q3 = -90 gives elbow (91.9, 191.9) mm as expected. Re-checked 2026-12-10 with `L_tool` =
+  150 mm: sketch still fully constrained; at q2 = 45, q3 = -90, q5 = -45 the tip is at
+  (176.8, -42.9) mm, i.e. below the base's bottom face (layout only, no table modelled).
 
 ## J2 shoulder cycloid drive (45:1): hollow-centre can, redesigned 2026-12-10
 
@@ -238,8 +240,11 @@ What the concept shows (to feed back into `docs/mechanics.md`):
 - **Tool length:** J6 drive + motor (~80 mm) plus the gripper put the grip point ~165 mm past
   the wrist centre, not 60 mm. Redoing the `docs/mechanics.md` sums with only the payload
   (at 0.165 m) and gripper (at ~0.12 m) moved gives minimum ratios of ~47 for J2 (45 chosen),
-  ~22 for J3 (20 chosen) and ~20 for J5 (10 chosen). J5 is the real problem: shorten the
-  tool, raise J5 to ~20:1, or use a stronger J5 motor.
+  ~22 for J3 (20 chosen) and ~20 for J5 (10 chosen). **Resolved by the requirements sign-off
+  (2026-12-10):** the grip point is at most 150 mm from the wrist centre (`L_tool` = 150 mm in
+  the skeleton), the wrist J4-J6 go to 20:1 (one design), and J2 45:1 / J3 20:1 are kept at a
+  safety factor of ~1.9 until the M2 test measures the motor torque and drive efficiency.
+  The concept parts are not updated: their tool still reaches ~165 mm.
 - **Side offset:** drives mount on the side of each link, so the wrist centre sits ~71 mm to
   the side of the base axis at zero pose. Inverse kinematics must include this offset.
 

@@ -1,7 +1,7 @@
 # Requirements
 
-What the arm must do and the numbers every design step is sized against. **Draft
-(2026-12-10), waiting for Mara's sign-off.** Change a number here first, then redo the
+What the arm must do and the numbers every design step is sized against. **Signed off
+by Mara, 2026-12-10.** Change a number here first, then redo the
 sizing in `docs/mechanics.md`.
 
 ## Functions
@@ -21,9 +21,9 @@ already the weakest (J5), and a fixed camera needs one calibration instead of on
 | Item | Target | Why / note |
 |------|--------|------------|
 | Reach | >= 300 mm from the base axis to the grip point | Desk-sized workspace |
-| Payload | 250 g at the grip point, **tool included** | With the gripper (~120 g) that leaves ~130 g for the object |
-| Tool mass budget | <= 120 g per tool | The gripper sets the limit; lighter tools leave more payload |
-| Tool length | <= 100 mm from the tool flange to the grip point | Keeps the J5 torque down (concept: 165 mm from the wrist centre was too long) |
+| Payload | 250 g object at the grip point, **tool not included** | The tool (<= 120 g) comes on top; `docs/mechanics.md` sizes both |
+| Tool mass budget | <= 120 g per tool | The gripper sets the limit |
+| Tool length | <= 150 mm from the **wrist centre** to the grip point | The flange sits ~80 mm past the wrist centre (J6 drive + motor, concept model), so ~70 mm is left past the flange. Needs J4/J5 at 20:1 |
 | Repeatability | +-2 mm | Printed cycloid backlash dominates; measure on the J2 prototype |
 | Absolute accuracy | +-5 mm (+-3 mm with camera correction) | Needed for F4 picks |
 | Tool speed | 50 mm/s typical, 100 mm/s max | From the joint speeds in `docs/mechanics.md` (1/8 step, 4 kHz) |
@@ -45,17 +45,21 @@ already the weakest (J5), and a fixed camera needs one calibration instead of on
 - Poses stored on the Pi as a file of joint angles in a human-readable format.
 
 ## Constraints
-- Budget for parts still to buy: **~300 lei**. Rough total of everything still needed is
-  ~450-600 lei (unverified prices), so purchases go in two waves and reuse donor parts
-  (`docs/bom.md`).
+- Budget: **800 lei** in total for bought parts (Mara, 2026-12-10; raised from ~300 lei).
+  Spent and remaining: `docs/bom.md` ("Ordered"). Purchases still go in two waves and reuse
+  donor parts.
 - Print volume 256 x 256 x 256 mm; printed parts <= ~240 mm.
 - Power: S-360-24 (24 V, 15 A), 5 A fuse per branch; MG996R on the XL4015 5 V; Pi on its own supply.
 - Control: Pi 4 host + 2x Uno with CNC Shield V3 + A4988 (kept from the earlier plan).
 - No E-stop: the inlet's mains switch is the power stop, plus a software stop.
 - Joint feedback: an AS5600 absolute encoder at each joint output, read by the Pi through a
-  TCA9548A (`docs/wiring.md` section 8). No limit switches, no homing run.
+  TCA9548A-type multiplexer (a PCA9548 was bought; `docs/wiring.md` section 8). No limit
+  switches, no homing run.
 
-## Open for sign-off
-1. Payload 250 g **including** the tool (vs. 250 g object only, which needs ~40% more torque at J2/J5).
-2. Camera on a fixed stand (vs. on the wrist).
-3. Tool length <= 100 mm past the flange.
+## Sign-off decisions (Mara, 2026-12-10)
+1. Payload: 250 g object only, tool on top. This is what `docs/mechanics.md` already sized.
+2. Camera on a fixed stand, not on the wrist.
+3. Tool length <= 150 mm from the wrist centre (not 150 mm past the flange: that would put
+   the grip point ~230 mm out and need ~49:1 at J2, ~27:1 at J5). Consequences: J4-J6 go
+   to 20:1; J2 (45:1) and J3 (20:1) stay, with safety factor ~1.9 instead of 2 until the
+   M2 test measures the real motor torque and efficiency.

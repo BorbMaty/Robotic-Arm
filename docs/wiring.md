@@ -23,10 +23,12 @@ wiring the rest. Read the whole guide once before you start, and tick the checks
 230 VAC wall
   -> IEC C14 inlet, fuse + switch (C021)
   -> S-360-24 PSU (C001): L, N, PE in / 24 V out (V+, V-)
+  -> LCD power meter (all 24 V current passes its shunt; shows V, A, W, Wh)
+     V+ and V- below are the meter's LOAD side, not the PSU terminals:
        V+ --[inline fuse 5 A]--+--> CNC Shield #1 (Uno A) 12-36 V terminal
                                +--> CNC Shield #2 (Uno B) 12-36 V terminal
+                               +--> 40 mm 24 V fan (C006) over the drivers
        V+ --[inline fuse 5 A]--> XL4015 IN  -> OUT 5.0 V -> MG996R servo (+5 V, GND)
-       V+ --> 40 mm 24 V fan (C006) over the drivers
        V- --> common ground: both shields, XL4015 IN-, fan
   Raspberry Pi 4: own USB-C 5 V 3 A supply. USB cables to Uno A and Uno B
   (they power the Unos' logic and carry serial).
@@ -40,7 +42,9 @@ Why this layout:
 - **The Pi doesn't share the servo's supply.** An MG996R stall pulls about 2.5 A in short
   bursts. On a shared 5 V rail those dips reset the Pi.
 - **Fuses on the 24 V branches** (5 A, automotive blade type): the PSU can deliver 15 A, which
-  is enough to burn a thin wire before the PSU's own protection reacts.
+  is enough to burn a thin wire before the PSU's own protection reacts. The inlet fuse doesn't
+  help here: a 15 A short at 24 V draws only ~2 A from the mains. Every 24 V load sits behind a
+  fuse, the fan included (on fuse 1, decided 2026-12-10), because its thin leads burn first.
 - **One common ground:** the servo signal from Uno B means nothing unless the servo's GND
   is tied to the Uno's GND. Here the XL4015's input and output ground are joined, and the
   shields tie the Uno GND to PSU V-.
@@ -74,13 +78,26 @@ that range. Switch off and unplug.
 Wires: at least **0.75 mm2 (18 AWG)** from the PSU to the fuses and shields. Thin
 breadboard jumpers are not for 24 V power.
 
-1. PSU `V+` to two inline fuse holders (5 A each).
-2. Fuse 1 to the `+` screw terminal of both shields. Polarity is marked on the shield: **reversed polarity destroys the drivers.**
-3. Fuse 2 to XL4015 `IN+`. PSU `V-` to XL4015 `IN-` and to both shields' `-` terminals.
-4. Fan (C006, 24 V): red to `V+`, black to `V-`. Point it at the driver heatsinks.
+Everything here sits inside the printed base (`hardware/base/README.md`). The PSU's `V+`/`V-`
+terminals are on the mains side of the internal wall. Run the 24 V leads through the notch
+at the top of that wall, and **unplug the cord before taking the lid off**: the lid is what
+covers the mains terminals.
 
-Check: continuity from PSU `V+` to the shield's `+` terminal, and from PSU `V-` to the
-shield's `-` terminal. No continuity between `+` and `-`.
+0. LCD power meter: wire it as its own diagram shows (on many of these meters the shunt is
+   in the `V-` lead). Every 24 V load, both fuse branches and the fan, must draw through the
+   shunt, otherwise the meter under-reads. Its display supply comes from the same 24 V.
+   From here on, `V+` and `V-` mean the meter's **load-side** terminals. Nothing except the
+   meter connects to the PSU terminals directly.
+1. `V+` to two inline fuse holders (5 A each).
+2. Fuse 1 to the `+` screw terminal of both shields. Polarity is marked on the shield: **reversed polarity destroys the drivers.**
+3. Fuse 2 to XL4015 `IN+`. `V-` to XL4015 `IN-` and to both shields' `-` terminals.
+4. Fan (C006, 24 V): red to fuse 1 (after the fuse, with the shields), black to `V-`. Point it
+   at the driver heatsinks.
+
+Check: continuity from `V+` through fuse 1 to the shield's `+` terminal, and from `V-` to the
+shield's `-` terminal. No continuity between `+` and `-`. Then power up with a known load
+(one motor holding) and check that the meter shows a current: if it reads 0 A, a load
+bypasses the shunt.
 
 ## 4. XL4015 (5 V for the servo)
 
@@ -89,7 +106,8 @@ shield's `-` terminal. No continuity between `+` and `-`.
    reads **5.0-5.2 V**. A new module often ships set to a higher voltage, and that would burn
    out the servo.
 2. Only then connect the MG996R: red to `OUT+`, brown to `OUT-`. The servo signal (orange)
-   goes to Uno B pin `A3` (the shield's `CoolEn` header; D11 is the Z endstop, which J6 needs).
+   goes to Uno B pin `A3` (the shield's `CoolEn` header). D9-D11 stay free: there are no
+   endstops (the encoders replaced them).
    Leave the servo unconnected in phase 1.
 
 ## 5. CNC Shield V3 + A4988
@@ -150,8 +168,42 @@ Pass criteria:
   If it is too hot to touch, lower Vref or add the fan.
 - With the mains switch off, the motor goes limp within about a second.
 
+## 8. Joint encoders (I2C on the Pi)
+
+One AS5600 magnetic encoder per joint, at the joint **output**, read by the Pi. They are
+absolute within one turn, so the Pi knows every joint angle at power-on: **no limit switches
+and no homing run** (decided 2026-12-10). The joint ranges are all < 360 deg, so one turn
+is enough.
+
+```
+Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
+  -> TCA9548A I2C multiplexer (address 0x70, in the base)
+       channel 0..5 -> AS5600 on J1..J6 (each 3.3 V, GND, SDA, SCL)
+```
+- Why a multiplexer: every AS5600 has the same fixed address (0x36), so six on one bus
+  would collide. The TCA9548A switches one channel through at a time. Each channel is also a
+  separate wire run, so the long arm cables don't all load one bus.
+- Power them from **3.3 V**, not 5 V: the Pi's I2C pins are 3.3 V only, and 5 V pull-ups on
+  a breakout board would push 5 V into the Pi. Check the breakout's pull-ups before connecting.
+- Bought part: a **PCA9548** module. It is the same chip function as the TCA9548A (same
+  0x70 address, same channel-select byte), so everything here applies.
+- Cable: 6-core shielded alarm cable (6x 0.22 mm2) per encoder, through the J1 service loop,
+  as three twisted pairs: SDA + GND, SCL + GND, 3.3 V + GND. Why: a signal twisted with its
+  return picks up less noise from the motor wires running alongside. Shield to GND at the
+  base end only. Run the bus at 100 kHz or slower: I2C is meant for short traces, and the
+  wrist cable is ~1 m.
+- **Pull-ups per channel:** the multiplexer isolates each channel, so the Pi's own pull-ups
+  don't reach the encoders. Every channel needs pull-up resistors from SDA and SCL to 3.3 V,
+  either on the AS5600 board or added. Measure each board unpowered (SDA to VCC, SCL to VCC):
+  if there is no resistor or it is above ~10 kohm, add **4.7 kohm** at the encoder end.
+  With the ~1 m wrist cable, weak pull-ups make the edges too slow and reads fail.
+- **DIR pin:** tie it to GND (or to 3.3 V to reverse the count direction). Left floating on
+  many cheap boards, it makes the angle jump.
+- Magnet: diametrically magnetised disc on the joint axis, sensor 0.5-3 mm from it
+  (check the breakout's datasheet). Some shops call it "axial"; check it with the first
+  board: turning the magnet one full turn must sweep the angle once through 0-360 deg.
+
+Check: `i2cdetect -y 1` shows 0x70; after selecting each channel, 0x36 appears.
+
 ## Still to do (later phases)
-- Endstop microswitches: wire the `NC` contact between the endstop pin and GND, with the
-  internal pull-up enabled in firmware. Then a broken wire reads the same as "switch hit",
-  so a fault stops the joint instead of letting it run into the frame. Details in phase 2.
 - Repeat section 6 and section 7 for every driver and motor.
