@@ -16,7 +16,7 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   mains switch is the power stop, plus a software stop in firmware. XL4015 5 V buck for the MG996R gripper
   servo only; Pi has its own USB-C supply. Details: `docs/wiring.md`.
 - Base (`hardware/base/`): printed box behind the arm holds the PSU, Pi, both Unos, XL4015,
-  driver fan, LCD power meter and the inlet; internal wall separates the mains bay. J1 tile
+  driver fan and the inlet (LCD power meter dropped 2026-12-11); internal wall separates the mains bay. J1 tile
   in front. One master part (`Base_Master.ipt`), printable halves are derived from it.
 - Uno A: J1 base, J2 shoulder, J3 elbow (X/Y/Z). Uno B: J4 forearm roll, J5 wrist pitch,
   J6 tool roll (X/Y/Z) + gripper servo on A3. J4-J6 axes intersect (spherical wrist), so the

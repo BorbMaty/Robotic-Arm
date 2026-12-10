@@ -23,8 +23,7 @@ wiring the rest. Read the whole guide once before you start, and tick the checks
 230 VAC wall
   -> IEC C14 inlet, fuse + switch (C021)
   -> S-360-24 PSU (C001): L, N, PE in / 24 V out (V+, V-)
-  -> LCD power meter (all 24 V current passes its shunt; shows V, A, W, Wh)
-     V+ and V- below are the meter's LOAD side, not the PSU terminals:
+     (no power meter: dropped 2026-12-11; use the multimeter for 24 V checks)
        V+ --[inline fuse 5 A]--+--> CNC Shield #1 (Uno A) 12-36 V terminal
                                +--> CNC Shield #2 (Uno B) 12-36 V terminal
                                +--> 40 mm 24 V fan (C006) over the drivers
@@ -83,21 +82,15 @@ terminals are on the mains side of the internal wall. Run the 24 V leads through
 at the top of that wall, and **unplug the cord before taking the lid off**: the lid is what
 covers the mains terminals.
 
-0. LCD power meter: wire it as its own diagram shows (on many of these meters the shunt is
-   in the `V-` lead). Every 24 V load, both fuse branches and the fan, must draw through the
-   shunt, otherwise the meter under-reads. Its display supply comes from the same 24 V.
-   From here on, `V+` and `V-` mean the meter's **load-side** terminals. Nothing except the
-   meter connects to the PSU terminals directly.
-1. `V+` to two inline fuse holders (5 A each).
+1. PSU `V+` to two inline fuse holders (5 A each). `V+` and `V-` below are the PSU terminals.
 2. Fuse 1 to the `+` screw terminal of both shields. Polarity is marked on the shield: **reversed polarity destroys the drivers.**
 3. Fuse 2 to XL4015 `IN+`. `V-` to XL4015 `IN-` and to both shields' `-` terminals.
 4. Fan (C006, 24 V): red to fuse 1 (after the fuse, with the shields), black to `V-`. Point it
    at the driver heatsinks.
 
 Check: continuity from `V+` through fuse 1 to the shield's `+` terminal, and from `V-` to the
-shield's `-` terminal. No continuity between `+` and `-`. Then power up with a known load
-(one motor holding) and check that the meter shows a current: if it reads 0 A, a load
-bypasses the shunt.
+shield's `-` terminal. No continuity between `+` and `-`. Then power up and measure with the
+multimeter (DC V): 24 V +- 0.5 V across each shield's terminals and at the XL4015 `IN`.
 
 ## 4. XL4015 (5 V for the servo)
 

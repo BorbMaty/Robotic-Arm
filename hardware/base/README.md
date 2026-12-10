@@ -1,15 +1,16 @@
 # Arm base: electronics enclosure + J1 tile
 
 The arm's base is a printed box that holds all the electronics (PSU, Pi 4, both Uno + CNC
-shield stacks, XL4015, driver fan, LCD power meter) and the mains inlet, plus a tile in front
+shield stacks, XL4015, driver fan) and the mains inlet, plus a tile in front
 that carries the J1 drive. It replaces the PSU end cap (`hardware/psu_cap/`). Status and
-handoff notes, as of 2026-12-10.
+handoff notes, as of 2026-12-11.
 
 ## Decisions (made by Mara, 2026-12-10)
 - Fully enclosed PSU with the inlet, built into the arm base. Electronics box **behind** the arm.
 - **All printed** base (no bought plate).
 - An **internal wall** separates the mains bay (inlet, PSU terminals) from the low-voltage bay.
-- LCD power meter on the lid (off-the-shelf DC meter, no firmware).
+- ~~LCD power meter on the lid~~ **Dropped (Mara, 2026-12-11), no replacement.** The base holds
+  no meter; the lid is a plain 3 mm wall where the cutout was.
 - The PSU fan blows **into** the PSU (measured by Mara).
 - PETG; Inventor via the inventor MCP. No E-stop: the inlet's switch is the power stop.
 
@@ -20,9 +21,9 @@ handoff notes, as of 2026-12-10.
 | `Base_Tray_L.ipt` / `Base_Tray_R.ipt` | Tray, derived from the master and cut at `seam_y` | floor down, no supports |
 | `Base_Lid_L.ipt` / `Base_Lid_R.ipt` | Lid, derived and cut the same way | top face down (baffle points up) |
 | `Base_J1_Tile.ipt` | J1 tile, derived | plate down |
-| `Base_Electronics_Dummy.ipt` | Plain boxes for the PSU, Pi, Uno stacks (+ right-angle USB plugs), driver fan, meter, inlet, and a Ø150 J1 drive envelope. Literal sizes, not linked to the master. | - |
+| `Base_Electronics_Dummy.ipt` | Plain boxes for the PSU, Pi, Uno stacks (+ right-angle USB plugs), driver fan, inlet, and a Ø150 J1 drive envelope. Literal sizes, not linked to the master. | - |
 | `Base.iam` | The five printed parts + the dummy, all grounded at the origin | - |
-| `drawings/Base_Drawings.idw` (+ `.pdf`) | 6 A3 sheets: assembly with parts list and fasteners, one sheet per printed part. Ordinate dimensions from each part's outer faces. **Draft until Mara approves.** | - |
+| `drawings/Base_Drawings.idw` (+ `.pdf`) | 6 A3 sheets: assembly with parts list and fasteners, one sheet per printed part. Ordinate dimensions from each part's outer faces. Refreshed 2026-12-11 (no meter). **Draft until Mara approves.** | - |
 
 STLs are exported next to each part (git-ignored). Why derived parts: the halves come from one
 parameter set, so they can't drift apart (the old cap and plate repeated their parameters by hand).
@@ -35,7 +36,7 @@ every file, so all parts are grounded at the origin instead of constrained.
  top view, +Y up       back X=-335          X=-204           X=-100            X=+100
  Y=+142 +-----------------------------+-+--------------------+------------------+
         | mains bay: inlet on +Y wall |w| XL4015, fuses,     |                  |
-        | PSU terminals, exhaust      |a| meter under lid    |                  |
+        | PSU terminals, exhaust      |a|                    |                  |
  Y=+76  |- - - - - - - - - - - - - - -|l|                    |   J1 tile        |
         |                             |l|                    |   240 x 200 x 6  |
  Y=+37  |  PSU (214.3 mm along Y)     +-+--------------------|   J1 drive on    |
@@ -70,7 +71,7 @@ Every sketch is fully constrained and every dimension is a parameter expression.
 Key ones: `box_x0/box_x1/box_hw/box_h`, `wall_t`, `floor_t`, `lid_t`, `psu_*` (measured PSU,
 fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), `pi_x0/pi_y0`,
 `uno_x0/unoA_y0/unoB_y0` (standard Uno R3 and Pi 4 hole patterns), `fan_psu_*`, `fan_drv_*`,
-`meter_*`, `tile_*`, `j1_pcd/j1_n`.
+`tile_*`, `j1_pcd/j1_n`.
 
 ## Status
 - [x] Tipping check (`docs/mechanics.md`).
@@ -79,9 +80,12 @@ fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), 
   found the back lid boss 2 mm inside the PSU; fixed by `psu_gap` 5 -> 7 mm.
 - [x] Meter moved onto Lid_R (`meter_y` 61 -> 113.5 mm; it left a 1.5 mm strip at the seam)
   and the first +Y wall exhaust slots shifted 4 mm clear of the back lid boss (2026-12-10).
-  Volumes checked, interference none, STLs re-exported. **Drawings not refreshed yet.**
+  Volumes checked, interference none, STLs re-exported.
+- [x] Meter dropped (2026-12-11): lid cutout removed from `sk_lid_cuts`, `meter_*` parameters
+  deleted, meter box removed from the dummy. Lid_R +10 191 mm³ (= 79 x 43 x 3, as calculated),
+  other bodies unchanged; interference none; `Base_Lid_R.stl` re-exported; drawings refreshed
+  (they were also stale from the meter move). Backups in `backup_pre_meter_drop/`.
 - [ ] Before printing, check (all guessed, all parameters):
-  - LCD meter panel cutout (`meter_l` 79, `meter_w` 43): measure the bought meter.
   - PSU fan position (`fan_psu_y` = 35 mm from the far end, assumed): measure.
   - PSU side-vent positions (never measured): the exhaust channel assumes they are near the
     terminal end.
@@ -90,7 +94,6 @@ fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), 
     face that bolts against the M4 pad. Check it isn't covered or pressed by the pad; if it
     is, recess the pad. Pushed to 115 V, the PSU dies at the next power-up on 230 V.
   - USB B plugs of the 2 cables on hand: straight or angled, and which way they point.
-  - Refresh `Base_Drawings` after these changes (still from before the meter move).
 - [ ] Print `Base_Tray_R` first (the small one): checks the inlet window in the real wall and
   the seam flange holes. Then `Base_Tray_L`: standoffs take the boards, PSU seats on the pad.
 - [ ] J1 tile: the bolt circle is a placeholder until the J1 drive exists.
@@ -115,8 +118,8 @@ See `hardware/psu_cap/README.md` for the base notes. Learned here:
 - Expressions like `cos(0 * 360 deg / n)` fail to parse; write `cos(360 deg * k / n)`.
 - Inventor shows parameter values with a decimal comma (Hungarian locale); values are right.
 - Renaming bodies in a part whose bodies were all made with "new body" extrudes did not stick
-  (`Base_Electronics_Dummy.ipt`: Solid1-10 = PSU, Pi4, UnoA, UnoA_USB, UnoB, UnoB_USB,
-  DriverFan, Meter, Inlet, J1Drive).
+  (`Base_Electronics_Dummy.ipt`: Solid1-7, Solid9, Solid10 = PSU, Pi4, UnoA, UnoA_USB, UnoB,
+  UnoB_USB, DriverFan, Inlet, J1Drive; Solid8 was the meter, deleted 2026-12-11).
 
 Drawings (`Base_Drawings.idw`, by gazlowe, 2026-12-10):
 - The ISO title block has no material/scale/units fields: the set uses a custom title block

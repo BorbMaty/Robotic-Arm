@@ -38,8 +38,8 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - [ ] Sort the screws (C014) into M3/M4/M5.
 - [ ] Order **purchase wave 1** (below). Partly ordered 2026-12-10: A4988 x7, jumper
   caps, CNC Shield V3 x2, XL4015, PCA9548 multiplexer (`docs/bom.md`, "Ordered").
-  On hand, not needed: Pi supply, 2 USB A-B cables. Next: the LCD meter, which blocks the
-  Lid_R print. Shops and prices: `parts_to_get.txt`.
+  On hand, not needed: Pi supply, 2 USB A-B cables. LCD power meter dropped
+  2026-12-11 (no replacement; multimeter for checks). Shops and prices: `parts_to_get.txt`.
 - [x] Set the budget: 800 lei (`docs/requirements.md`).
 - Exit: requirements signed, wave 1 ordered.
 
@@ -54,8 +54,8 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - [ ] Encoders on the bench: Pi + PCA9548 + one AS5600 with a magnet on a motor shaft;
   read the angle on all 6 channels. Check each board's pull-ups and tie DIR
   (`docs/wiring.md` section 8), and that one magnet turn sweeps 0-360 deg once.
-- [ ] Power-up with one motor holding: the LCD meter must show a current (a load that
-  bypasses the shunt reads 0 A).
+- [ ] Power-up with one motor holding: multimeter shows 24 V +- 0.5 V at both shields and
+  the XL4015 input (`docs/wiring.md` section 3).
 - Exit: all 6 slots jog; measured torque for both motor types; encoder angle readable.
 
 ### M2: J2 shoulder prototype (phase 3, first joint)
@@ -75,12 +75,13 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - [ ] **PSU 115/230 V switch:** it is on the PSU side face that bolts against the M4 pad
   (`docs/psu.md`). Check it isn't covered or pressed by the pad; if it is, recess the pad
   before printing `Base_Tray_L`. Pushed to 115 V, the PSU dies at the next power-up.
-- [ ] Measure: LCD meter cutout, PSU fan position, PSU side vents, Uno stack height (with
+- [x] LCD meter dropped 2026-12-11: cutout removed from Lid_R.
+- [ ] Measure: PSU fan position, PSU side vents, Uno stack height (with
   the bought shields + A4988 heatsinks).
 - [ ] Check the USB B plugs on the 2 cables on hand: straight plugs need 90 deg adapters;
   angled ones must point the way `Base_Electronics_Dummy` assumes.
-- [ ] Update `Base_Master` with the measurements, then refresh `Base_Drawings` (still from
-  before the meter moved onto Lid_R).
+- [ ] Update `Base_Master` with the measurements, then refresh `Base_Drawings` (last
+  refreshed 2026-12-11, after the meter was dropped).
 - [ ] PETG on hand: ~1.2 kg if printed solid.
 - [ ] Print `Base_Tray_R` as a fit check, then the rest.
 - [ ] Move the electronics in; run the power-up checks again in the box.
@@ -133,7 +134,7 @@ waves, because wave 2 depends on the J2 test.
 
 | Wave | When | What (`docs/bom.md`) |
 |------|------|----------------------|
-| 1 | M0 | Ordered: A4988 x7, CNC Shield x2, jumper caps, XL4015, PCA9548. Still to buy: LCD meter, fuse holders + fuses, 18 AWG wire, 90 deg USB-B adapters (only if needed), AS5600 encoders x6 + 6-core encoder cable, J2 hardware (6803 x2, 6802 x2, 6 mm balls x61, 3x16 dowels x54, Ø4 rod), M3 heat-set inserts, base screws, PETG if short |
+| 1 | M0 | Ordered: A4988 x7, CNC Shield x2, jumper caps, XL4015, PCA9548. Still to buy: fuse holders + fuses, 18 AWG wire, 90 deg USB-B adapters (only if needed), AS5600 encoders x6 + 6-core encoder cable, J2 hardware (6803 x2, 6802 x2, 6 mm balls x61, 3x16 dowels x54, Ø4 rod), M3 heat-set inserts, base screws, PETG if short |
 | 2 | M6 | Wrist motors (2-3), stepper cables, 608ZZ bearings, base bearing / slewing ring, MG996R, cycloid hardware for J1, J3-J6 |
 
 Prices for the rest of wave 1 (web search, 2026-12-10, to verify): `parts_to_get.txt`.
