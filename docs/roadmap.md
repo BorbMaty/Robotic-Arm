@@ -10,7 +10,8 @@ software, 5 integration).
   draft; joint sizing; J2 cycloid drive modelled and redesigned as a hollow-centre can;
   concept model; base enclosure modelled (`hardware/base/`), tipping checked; wave 1 partly
   ordered (189.02 lei, `docs/bom.md`).
-- Waiting on Mara: requirements sign-off (M0), the inlet fuse rating (C021).
+- Requirements signed off 2026-12-10.
+- Waiting on Mara: the inlet fuse rating (C021).
 - Not done: nothing has moved yet. Motor torques, cycloid efficiency and printed backlash are
   all **assumed**, and every later design depends on them.
 
@@ -27,8 +28,8 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 ## Milestones
 
 ### M0: sign-off and inventory (now)
-- [ ] Sign off the three open points in `docs/requirements.md` (payload incl. tool, camera on
-  a stand, tool length <= 100 mm).
+- [x] Sign off the three open points in `docs/requirements.md` (2026-12-10: payload 250 g
+  object only, camera on a stand, tool <= 150 mm from the wrist centre; wrist goes to 20:1).
 - [ ] Read the labels of C003/C004/C005 (rated current), measure donor stepper cables
   (C031/C032), sort the screws (C014) into M3/M4/M5.
 - [ ] Order **purchase wave 1** (below). Partly ordered 2026-12-10: A4988 x7, jumper
@@ -103,11 +104,12 @@ Starts after M2's exit. CAD by the `gazlowe-cad` agent.
 - [ ] J1 base drive (10:1) + base bearing + J2-J6 cable service loop; final J1 bolt circle
   on the tile.
 - [ ] J3 elbow drive (20:1), upper arm and forearm links.
-- [ ] Pick the wrist motors (usable torque >= 0.08 N*m, or more if J5 needs ~20:1).
+- [ ] Pick the wrist motors (usable torque >= 0.08 N*m at the 20:1 wrist ratio).
   Decide whether J4 uses a spare C003. Measure the motor cable runs in CAD (the J3 motor
   sits at the elbow, past the J1 service loop: 50 cm is likely too short), then order
   **purchase wave 2**.
-- [ ] Wrist drive (one design for J4-J6), tool flange, gripper (<= 120 g, <= 100 mm).
+- [ ] Wrist drive (one 20:1 design for J4-J6), tool flange, gripper (<= 120 g, grip point
+  <= 150 mm from the wrist centre).
 - [ ] Every joint as a hollow-centre can like J2 (encoder inside); links as printed tubes
   (UR3-style). Cable route for 6 encoder cables (6-core each) + motor wires.
 - Exit: every joint moves by hand without binding; the arm's mass is within the

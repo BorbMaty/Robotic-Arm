@@ -25,7 +25,8 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   Boards are coordinated by sending equal-duration moves; step generation stays on the Unos.
 - `firmware/joint_controller/` - currently the phase-1 jog test; becomes the joint controller.
 - Every joint uses a 3D-printed single-stage cycloidal drive, motor at the joint (no belts).
-  First-pass ratios: shoulder 45:1, elbow 20:1, base 10:1, wrist 10:1 (one design for J4-J6).
+  First-pass ratios: shoulder 45:1, elbow 20:1, base 10:1, wrist 20:1 (one design for J4-J6; signed-off
+  tool length <= 150 mm from the wrist centre).
   Wrist motors are light (NEMA 17 pancake / NEMA 14). Sizing: `docs/mechanics.md`.
 - Parts: `Component_Inventory.xlsx` (on hand), `docs/bom.md` (roles + to buy).
 - Joint feedback: AS5600 absolute encoder at each joint output, read by the Pi via a TCA9548A
