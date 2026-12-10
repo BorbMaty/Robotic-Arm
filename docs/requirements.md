@@ -45,15 +45,16 @@ already the weakest (J5), and a fixed camera needs one calibration instead of on
 - Poses stored on the Pi as a file of joint angles in a human-readable format.
 
 ## Constraints
-- Budget for parts still to buy: **~300 lei**. Rough total of everything still needed is
-  ~450-600 lei (unverified prices), so purchases go in two waves and reuse donor parts
-  (`docs/bom.md`).
+- Budget: raised on 2026-12-10 from ~300 lei; the new amount is not set yet. Rough total of
+  everything still needed was ~450-600 lei (unverified prices). Purchases still go in two
+  waves and reuse donor parts (`docs/bom.md`).
 - Print volume 256 x 256 x 256 mm; printed parts <= ~240 mm.
 - Power: S-360-24 (24 V, 15 A), 5 A fuse per branch; MG996R on the XL4015 5 V; Pi on its own supply.
 - Control: Pi 4 host + 2x Uno with CNC Shield V3 + A4988 (kept from the earlier plan).
 - No E-stop: the inlet's mains switch is the power stop, plus a software stop.
 - Joint feedback: an AS5600 absolute encoder at each joint output, read by the Pi through a
-  TCA9548A (`docs/wiring.md` section 8). No limit switches, no homing run.
+  TCA9548A-type multiplexer (a PCA9548 was bought; `docs/wiring.md` section 8). No limit
+  switches, no homing run.
 
 ## Open for sign-off
 1. Payload 250 g **including** the tool (vs. 250 g object only, which needs ~40% more torque at J2/J5).

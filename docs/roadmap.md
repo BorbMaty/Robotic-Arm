@@ -7,8 +7,11 @@ software, 5 integration).
 
 ## Where we are
 - Done: mains side wired and documented (`docs/psu.md`); phase-1 jog firmware; requirements
-  draft; joint sizing; J2 cycloid drive modelled; concept model; base enclosure modelled
-  (`hardware/base/`), tipping checked.
+  draft; joint sizing; J2 cycloid drive modelled and redesigned as a hollow-centre can;
+  concept model; base enclosure modelled (`hardware/base/`), tipping checked; wave 1 partly
+  ordered (189.02 lei, `docs/bom.md`).
+- Waiting on Mara: requirements sign-off (M0), the new budget amount, the inlet fuse rating
+  (C021).
 - Not done: nothing has moved yet. Motor torques, cycloid efficiency and printed backlash are
   all **assumed**, and every later design depends on them.
 
@@ -29,7 +32,11 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
   a stand, tool length <= 100 mm).
 - [ ] Read the labels of C003/C004/C005 (rated current), measure donor stepper cables
   (C031/C032), sort the screws (C014) into M3/M4/M5.
-- [ ] Order **purchase wave 1** (below).
+- [ ] Order **purchase wave 1** (below). Partly ordered 2026-12-10: A4988 x7, jumper
+  caps, CNC Shield V3 x2, XL4015, PCA9548 multiplexer (`docs/bom.md`, "Ordered").
+  On hand, not needed: Pi supply, 2 USB A-B cables. Next: the LCD meter, which blocks the
+  Lid_R print. Shops and prices: `parts_to_get.txt`.
+- [ ] Set the new budget in `docs/requirements.md`.
 - Exit: requirements signed, wave 1 ordered.
 
 ### M1: bench electronics and motor torque (phase 1)
@@ -39,13 +46,16 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - [ ] Jog every driver slot with the phase-1 firmware.
 - [ ] Measure usable torque of C004 and C005: a lever arm on the shaft lifting a known mass,
   at the step rate the joints will use. Write the result into `docs/mechanics.md`.
-- [ ] Encoders on the bench: Pi + TCA9548A + one AS5600 with a magnet on a motor shaft;
-  read the angle on all 6 channels.
+- [ ] Encoders on the bench: Pi + PCA9548 + one AS5600 with a magnet on a motor shaft;
+  read the angle on all 6 channels. Check each board's pull-ups and tie DIR
+  (`docs/wiring.md` section 8), and that one magnet turn sweeps 0-360 deg once.
+- [ ] Power-up with one motor holding: the LCD meter must show a current (a load that
+  bypasses the shunt reads 0 A).
 - Exit: all 6 slots jog; measured torque for both motor types; encoder angle readable.
 
 ### M2: J2 shoulder prototype (phase 3, first joint)
 - [ ] Measure the real motor shaft length and the 6803 fit; adjust `Cycloid_J2`.
-- [ ] Redesign J2 as a hollow-centre can (chosen 2026-12-10, replaces the outboard cheek):
+- [x] Redesign J2 as a hollow-centre can (chosen 2026-12-10, replaces the outboard cheek):
   motor off-axis behind the back plate, 1:1 printed gear pair to a hollow eccentric, magnet
   on a stalk fixed to the output, AS5600 under the back cover. Cycloid disc and ring pins
   stay. This is the pattern for every joint (UR3-style look).
@@ -57,7 +67,16 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - Exit: J2 carries 7.5 N*m, or a decision: spring balance, stronger motor, or two stages.
 
 ### M3: base enclosure print (parallel)
-- [ ] Measure: LCD meter cutout, PSU fan position, PSU side vents, Uno stack height.
+- [ ] **PSU 115/230 V switch:** it is on the PSU side face that bolts against the M4 pad
+  (`docs/psu.md`). Check it isn't covered or pressed by the pad; if it is, recess the pad
+  before printing `Base_Tray_L`. Pushed to 115 V, the PSU dies at the next power-up.
+- [ ] Measure: LCD meter cutout, PSU fan position, PSU side vents, Uno stack height (with
+  the bought shields + A4988 heatsinks).
+- [ ] Check the USB B plugs on the 2 cables on hand: straight plugs need 90 deg adapters;
+  angled ones must point the way `Base_Electronics_Dummy` assumes.
+- [ ] Update `Base_Master` with the measurements, then refresh `Base_Drawings` (still from
+  before the meter moved onto Lid_R).
+- [ ] PETG on hand: ~1.2 kg if printed solid.
 - [ ] Print `Base_Tray_R` as a fit check, then the rest.
 - [ ] Move the electronics in; run the power-up checks again in the box.
 - Exit: electronics run closed in the base; the drivers stay cool during a 10 min jog.
@@ -74,7 +93,7 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - [ ] Forward + inverse kinematics (Pieper, with the ~71 mm side offset), pytest against
   known poses.
 - [ ] Trajectory timing (equal-duration moves split across the two Unos).
-- [ ] Encoder reader (I2C via the TCA9548A) + check after each move that the joints arrived
+- [ ] Encoder reader (I2C via the PCA9548 multiplexer) + check after each move that the joints arrived
   (catches missed steps).
 - [ ] Serial link + config files (steps/rad, limits, encoder zero offsets, tool length/mass).
 - [ ] Simulated arm (FK plot) so this runs before the hardware exists.
@@ -86,10 +105,12 @@ Starts after M2's exit. CAD by the `gazlowe-cad` agent.
   on the tile.
 - [ ] J3 elbow drive (20:1), upper arm and forearm links.
 - [ ] Pick the wrist motors (usable torque >= 0.08 N*m, or more if J5 needs ~20:1).
-  Decide whether J4 uses a spare C003. Order **purchase wave 2**.
+  Decide whether J4 uses a spare C003. Measure the motor cable runs in CAD (the J3 motor
+  sits at the elbow, past the J1 service loop: 50 cm is likely too short), then order
+  **purchase wave 2**.
 - [ ] Wrist drive (one design for J4-J6), tool flange, gripper (<= 120 g, <= 100 mm).
 - [ ] Every joint as a hollow-centre can like J2 (encoder inside); links as printed tubes
-  (UR3-style). Cable route for 6x 4 encoder wires + motor wires.
+  (UR3-style). Cable route for 6 encoder cables (6-core each) + motor wires.
 - Exit: every joint moves by hand without binding; the arm's mass is within the
   `docs/mechanics.md` estimates.
 
@@ -101,12 +122,13 @@ Starts after M2's exit. CAD by the `gazlowe-cad` agent.
 - Exit: the arm meets the targets in `docs/requirements.md`.
 
 ## Purchase waves
-Budget for parts still to buy: ~300 lei (`docs/requirements.md`), so two waves.
+Budget raised from ~300 lei on 2026-12-10, new amount not set (`docs/requirements.md`).
+Still two waves, because wave 2 depends on the J2 test.
 
 | Wave | When | What (`docs/bom.md`) |
 |------|------|----------------------|
-| 1 | M0 | A4988 x7, CNC Shield x2, jumper caps, XL4015, Pi USB-C supply, fuse holders + fuses, 18 AWG wire, LCD meter, right-angle USB A-B cables x2, AS5600 encoders x6 + TCA9548A + encoder cable, J2 hardware (6803 x2, 6802 x2, 6 mm balls x61, 3x16 dowels x54, Ø4 rod), M3 heat-set inserts, base screws |
+| 1 | M0 | Ordered: A4988 x7, CNC Shield x2, jumper caps, XL4015, PCA9548. Still to buy: LCD meter, fuse holders + fuses, 18 AWG wire, 90 deg USB-B adapters (only if needed), AS5600 encoders x6 + 6-core encoder cable, J2 hardware (6803 x2, 6802 x2, 6 mm balls x61, 3x16 dowels x54, Ø4 rod), M3 heat-set inserts, base screws, PETG if short |
 | 2 | M6 | Wrist motors (2-3), stepper cables, 608ZZ bearings, base bearing / slewing ring, MG996R, cycloid hardware for J1, J3-J6 |
 
-Prices are still unknown for most items: fill them in when ordering, and check wave 1
-against the budget before paying.
+Prices for the rest of wave 1 (web search, 2026-12-10, to verify): `parts_to_get.txt`.
+Record each order in `docs/bom.md` ("Ordered").

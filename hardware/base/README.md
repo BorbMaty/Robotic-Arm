@@ -86,7 +86,11 @@ fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), 
   - PSU side-vent positions (never measured): the exhaust channel assumes they are near the
     terminal end.
   - Uno stack height (45 mm assumed, with A4988 heatsinks) vs the driver fan at 65-75 mm.
-  - Whether the PSU's 115/230 V switch sticks out of its front side (it faces the M4 pad).
+  - **PSU 115/230 V switch:** `docs/psu.md` puts it on the side face with the M4 holes, the
+    face that bolts against the M4 pad. Check it isn't covered or pressed by the pad; if it
+    is, recess the pad. Pushed to 115 V, the PSU dies at the next power-up on 230 V.
+  - USB B plugs of the 2 cables on hand: straight or angled, and which way they point.
+  - Refresh `Base_Drawings` after these changes (still from before the meter move).
 - [ ] Print `Base_Tray_R` first (the small one): checks the inlet window in the real wall and
   the seam flange holes. Then `Base_Tray_L`: standoffs take the boards, PSU seats on the pad.
 - [ ] J1 tile: the bolt circle is a placeholder until the J1 drive exists.

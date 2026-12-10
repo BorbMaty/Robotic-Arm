@@ -25,8 +25,8 @@ Status and handoff notes, as of 2026-11-30.
 - Pose angles: `q2` is the upper arm from horizontal, `q3` the forearm relative to the upper
   arm, `q5` the tool relative to the forearm. Positive lifts the link (counter-clockwise seen
   from -Y). All zero = arm straight out horizontally, the worst case for gravity torque.
-  These are layout angles only; the firmware's joint zero and limits come from homing and
-  live in config files.
+  These are layout angles only; the firmware's joint zero comes from the joint encoders
+  (zero offsets) and the limits are soft limits, both in config files.
 - The angle dimensions are `90 deg + q2`, `90 deg - q3`, `90 deg - q5`, measured against the
   vertical base line and two 10 mm construction lines that sit perpendicular to the upper arm
   and forearm. Why: an angle dimension between two collinear lines (0 or 180 deg) does not solve.

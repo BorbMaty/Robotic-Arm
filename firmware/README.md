@@ -6,7 +6,8 @@ on Windows and the Pi).
 MicroPython is not an option because it doesn't run on the Uno's ATmega328P.
 
 - `joint_controller/` - currently the **phase-1 jog test** for one driver. Phase 2 turns it
-  into the multi-joint controller: homing, a serial protocol and soft limits.
+  into the multi-joint controller: a serial protocol, soft limits and start positions sent
+  by the Pi from the joint encoders (no homing, `docs/wiring.md` section 8).
 
 ## Setup (once)
 ```sh
