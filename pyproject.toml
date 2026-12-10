@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Robotic arm built from a salvaged 3D printer: host-side control and kinematics."
 readme = "README.md"
 authors = [
-    { name = "BorbMaty", email = "borbath.matyas@student.ms.sapientia.ro" }
+    { name = "BorbMaty", email = "184969342+BorbMaty@users.noreply.github.com" }
 ]
 requires-python = ">=3.12"
 dependencies = []
