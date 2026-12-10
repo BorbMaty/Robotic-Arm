@@ -1,8 +1,8 @@
 # robotic-arm - project context
 
 ## Purpose
-Design and build a 5-DOF robotic arm + gripper from a salvaged Magician Max 3D printer.
-Target ~250 g payload at ~40 cm reach. Mechanics designed from scratch (Inventor) and
+Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged Magician Max
+3D printer. Target ~250 g payload at ~30 cm reach. Mechanics designed from scratch (Inventor) and
 3D printed; Mara wires following `docs/wiring.md`. No deadline; work goes in phases
 (0 verify inventory, 1 bench electronics, 2 firmware, 3 mechanics, 4 host software,
 5 integration).
@@ -15,12 +15,15 @@ Target ~250 g payload at ~40 cm reach. Mechanics designed from scratch (Inventor
 - 24 V S-360-24 PSU -> 5 A fuse -> both shields. No E-stop (Mara's decision): the inlet's
   mains switch is the power stop, plus a software stop in firmware. XL4015 5 V buck for the MG996R gripper
   servo only; Pi has its own USB-C supply. Details: `docs/wiring.md`.
-- Uno A: base, shoulder, elbow (X/Y/Z). Uno B: wrist pitch, wrist roll (X/Y) + servo on D11.
+- Uno A: J1 base, J2 shoulder, J3 elbow (X/Y/Z). Uno B: J4 forearm roll, J5 wrist pitch,
+  J6 tool roll (X/Y/Z) + gripper servo on A3. J4-J6 axes intersect (spherical wrist), so the
+  inverse kinematics has a closed-form solution.
 - `src/robotic_arm/` - host: kinematics, trajectory timing, serial link to both Unos.
   Boards are coordinated by sending equal-duration moves; step generation stays on the Unos.
 - `firmware/joint_controller/` - currently the phase-1 jog test; becomes the joint controller.
-- Planned reductions (first pass, to verify in CAD): shoulder ~25:1, elbow ~10:1,
-  base ~10:1, wrist 3-5:1. Wrist motors sit near the elbow/base and drive the wrist by belt.
+- Every joint uses a 3D-printed single-stage cycloidal drive, motor at the joint (no belts).
+  First-pass ratios: shoulder 45:1, elbow 20:1, base 10:1, wrist 10:1 (one design for J4-J6).
+  Wrist motors are light (NEMA 17 pancake / NEMA 14). Sizing: `docs/mechanics.md`.
 - Parts: `Component_Inventory.xlsx` (on hand), `docs/bom.md` (roles + to buy).
 - Keep hardware calibration (steps/mm, joint limits, homing offsets) in config files,
   not in code. SI units; non-SI values carry the unit in the name (`angle_deg`, `pitch_mm`).
