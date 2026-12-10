@@ -28,3 +28,7 @@ wheels/
 # Firmware build output (PlatformIO / Arduino)
 .pio/
 firmware/**/build/
+
+# Printable exports (regenerate from the .ipt; attach to releases)
+*.stl
+*.3mf

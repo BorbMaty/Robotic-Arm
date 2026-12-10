@@ -4,6 +4,24 @@ Mains side of the arm: IEC inlet module (C021) to the S-360-24 PSU (C001).
 **Unplug the cord before touching anything on this page.** The switch alone does not make it
 safe: a Schuko plug can go in either way round, so neutral and live can swap.
 
+## Measurements for the end cap (2026-11-30)
+
+The cap covers the terminal end of the PSU and holds the inlet, the 24 V fuses and the
+output connector. Measured with calipers. Hole centres are derived from edge
+measurements, assuming ~3.4 mm M4 tapped holes.
+
+| Item | Value |
+|------|-------|
+| PSU (S-360-24) outer size | 214.3 x 113.7 x 50.3 mm |
+| Fan | 60 mm, on top at the far end (away from the terminals), temperature controlled |
+| Side face (with the 115/230 V switch) mounting holes | 2x M4, centres 11.3 mm and 36.4 mm from the bottom, 32.6 mm from the terminal end |
+| Other long side | no matching holes |
+| Top vent slots | start ~35 mm from the terminal end (photo estimate): the cap's top must stop before them |
+| Terminal strip | open from above over the last ~20-25 mm (photo estimate) |
+| Inlet cutout (body) | 46.3 x 26.6 mm |
+| Inlet screw holes | 54.4 mm between centres (M3) |
+| Inlet depth behind panel | 21.6 mm body; ~50 mm free space needed including the spade connectors |
+
 ## Inlet module map (measured 2026-11-30)
 
 Front (where the cord goes): pin **A** = earth (top centre), pin **B** = left, pin **C** = right.
