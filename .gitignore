@@ -38,3 +38,14 @@ OldVersions/
 
 # Local CAD backups made before risky edits (git history holds the real versions)
 hardware/**/backup_*/
+
+# Drawing PDFs: exported from the .idw, attached to releases
+hardware/**/drawings/*.pdf
+
+# LaTeX build output (rebuild with latexmk -pdf)
+docs/assembly/**/*.pdf
+docs/assembly/**/*.aux
+docs/assembly/**/*.fdb_latexmk
+docs/assembly/**/*.fls
+docs/assembly/**/*.log
+docs/assembly/**/*.out
