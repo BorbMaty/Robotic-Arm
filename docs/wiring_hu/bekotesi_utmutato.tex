@@ -1,0 +1,679 @@
+% Wiring guide (Hungarian translation of docs/wiring.md + the mains part of docs/psu.md).
+% Build: latexmk -pdf bekotesi_utmutato.tex   (all figures are TikZ, drawn in this file)
+% Source of truth: docs/wiring.md and docs/psu.md (English). Update this file in the same
+% change whenever those change, and bump \date.
+\documentclass[a4paper,11pt]{article}
+
+% T1 encoding: proper Hungarian long accents (ő, ű) and hyphenation.
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[magyar]{babel}
+\usepackage[margin=22mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[framemethod=default]{mdframed}
+\usepackage{siunitx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, decorations.pathmorphing}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\emergencystretch=2em  % lets long \texttt paths wrap instead of overflowing
+% Hungarian documents: decimal comma, thin space as thousands separator (docs-style.md).
+\sisetup{output-decimal-marker={,}, group-separator={\,}, per-mode=symbol,
+  uncertainty-mode=separate, range-phrase={--}, range-units=single,
+  product-units=single}
+
+% Boxed warning for steps where a mistake destroys a part or hurts someone.
+\newmdenv[linecolor=red!70!black, linewidth=1.2pt, backgroundcolor=red!4,
+  innertopmargin=6pt, innerbottommargin=6pt]{warnbox}
+\newcommand{\warn}[1]{\begin{warnbox}\textbf{Figyelem.} #1\end{warnbox}}
+% Check box at the end of each section: what to measure before going on.
+\newmdenv[linecolor=green!45!black, linewidth=1pt, backgroundcolor=green!4,
+  innertopmargin=6pt, innerbottommargin=6pt]{checkbox}
+\newcommand{\chk}{$\square$\ }
+
+% Shared TikZ styles for the diagrams: block = a module, wire colours by function.
+\tikzset{
+  block/.style={draw, thick, rounded corners=2pt, fill=gray!8, align=center,
+    minimum height=9mm, inner sep=4pt, font=\small},
+  mains/.style={draw=red!70!black, very thick},
+  plus/.style={draw=red!80!black, thick},
+  neg/.style={draw=black, thick},
+  pe/.style={draw=green!50!black, very thick, dashed},
+  sig/.style={draw=blue!60!black, thick},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  fuse/.style={draw, thick, fill=yellow!25, minimum width=11mm, minimum height=5mm,
+    font=\scriptsize, inner sep=1pt, align=center},
+}
+
+\title{Robotkar\\\large Bekötési útmutató}
+\author{robotic-arm projekt}
+\date{2026-12-11}
+
+\begin{document}
+\maketitle
+
+\section*{Összefoglaló}
+Az 1.\ fázis célja: biztonságosan feszültség alá helyezni az elektronikát és \textbf{egy}
+motort megforgatni egy meghajtóval, mielőtt a többit bekötjük. Olvasd végig egyszer az egész
+útmutatót, mielőtt nekikezdesz, és pipáld ki az ellenőrzéseket menet közben.
+
+Ez a \texttt{docs/wiring.md} és a \texttt{docs/psu.md} (angol) magyar fordítása. Ha
+eltérést találsz, az angol a mérvadó. Az ábrák vázlatok, nem méretarányosak: a csatlakozók
+feliratát mindig a saját paneleden ellenőrizd.
+
+\tableofcontents
+
+\section{Biztonsági szabályok (először ezt olvasd el)}
+\label{sec:safety}
+\warn{\textbf{A hálózati feszültség (230\,V AC) halálos lehet.} Az aljzathoz, a kapcsolóhoz
+és a tápegység L/N/PE kapcsaihoz csak akkor nyúlj, ha a tápkábel \textbf{ki van húzva} a
+konnektorból, nem elég kikapcsolni. Kihúzás után várj kb.\ 1 percet: a tápegység
+kondenzátorai még egy ideig töltve maradnak.}
+\begin{itemize}
+  \item A \textbf{védőföld (PE)} az aljzattól a tápegység földkapcsáig fusson, és minden
+    fém vázhoz. Soha ne hagyd ki: ez oldja ki a biztosítékot, ha egy fázisvezető a házhoz ér.
+  \item \textbf{Léptetőmotort soha ne dugj be és ne húzz ki, amíg a meghajtóján feszültség
+    van.} A motortekercs feszültségtüskéje azonnal tönkreteszi az A4988-at.
+  \item \textbf{Meghajtó iránya:} az A4988 \texttt{EN} lába a shield \texttt{EN} jelöléséhez
+    kerül. Fordítva bedugva a meghajtó (és talán a shield is) tönkremegy, amint feszültséget
+    kap.
+  \item Bekapcsolás előtt multiméterrel mérj, ne feltételezz. Minden ellenőrzésnél meg van
+    adva a várt érték.
+\end{itemize}
+
+\section{Tápellátás felépítése}
+\label{sec:topology}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Stealth]
+  % Mains chain
+  \node[block] (wall) at (0,0) {Fali aljzat\\230\,V AC};
+  \node[block] (inlet) at (3.6,0) {IEC C14 aljzat\\biztosíték + kapcsoló\\(C021)};
+  \node[block] (psu) at (8.6,0) {S-360-24 tápegység\\(C001)\\24\,V, 15\,A};
+  \draw[mains, ->] (wall) -- (inlet);
+  \draw[mains, ->] (inlet) -- node[lbl, above=2pt] {L, N, PE} (psu);
+  % Fuses
+  \node[fuse] (f1) at (5.8,-2.0) {bizt.\ 1\\5\,A};
+  \node[fuse] (f2) at (9.8,-2.0) {bizt.\ 2\\5\,A};
+  \draw[plus] (psu.south) |- (7.8,-1.2);
+  \draw[plus, ->] (7.8,-1.2) -| (f1.north);
+  \draw[plus, ->] (7.8,-1.2) -| (f2.north);
+  \fill[red!80!black] (7.8,-1.2) circle (1.5pt);
+  \node[lbl] at (8.6,-0.95) {V$+$};
+  % Loads on fuse 1
+  \node[block, minimum width=27mm] (shA) at (1.6,-4.2) {CNC Shield \#1\\+ Uno A\\(J1, J2, J3)};
+  \node[block, minimum width=27mm] (shB) at (4.8,-4.2) {CNC Shield \#2\\+ Uno B\\(J4, J5, J6)};
+  \node[block, minimum width=22mm] (fan) at (7.8,-4.2) {Ventilátor\\24\,V\\(C006)};
+  \draw[plus] (f1.south) -- (5.8,-3.0);
+  \draw[plus] (1.6,-3.0) -- (7.8,-3.0);
+  \fill[red!80!black] (5.8,-3.0) circle (1.5pt);
+  \foreach \n/\x in {shA/1.6, shB/4.8, fan/7.8} \draw[plus, ->] (\x,-3.0) -- (\n.north);
+  % Servo branch on fuse 2
+  \node[block] (xl) at (10.6,-4.2) {XL4015\\24\,V $\to$ 5,0\,V};
+  \node[block] (servo) at (10.6,-6.4) {MG996R\\megfogó szervó};
+  \draw[plus, ->] (f2.south) |- (10.6,-3.0) -- (xl.north);
+  \draw[plus, ->] (xl) -- node[lbl, right=2pt] {5,0\,V} (servo);
+  % Pi and USB
+  \node[block] (pi) at (3.2,-7.6) {Raspberry Pi 4};
+  \node[block] (pisup) at (0,-7.6) {USB-C táp\\5\,V, 3\,A};
+  \draw[plus, ->] (pisup) -- (pi);
+  \draw[sig, <->] (pi.north) ++(-0.6,0) -- node[lbl] {USB} (shA.south -| 2.6,0);
+  \draw[sig, <->] (pi.north) ++(0.6,0) -- node[lbl] {USB} (shB.south -| 3.8,0);
+  \draw[sig, ->] (shB.south) ++(0.9,0) |- node[lbl, pos=0.75] {szervójel (A3)} (servo.west);
+\end{tikzpicture}\par\smallskip
+{\scriptsize
+\textcolor{red!70!black}{\rule[2pt]{8mm}{2pt}} 230\,V \qquad
+\textcolor{red!80!black}{\rule[2pt]{8mm}{1.2pt}} $+$24\,V / $+$5\,V \qquad
+\textcolor{blue!60!black}{\rule[2pt]{8mm}{1.2pt}} jel / USB\\
+A V$-$ (közös föld) minden 24\,V-os fogyasztóhoz fut; az ábrán nincs berajzolva.}
+\caption{A tápellátás felépítése. A Pi saját tápról megy; az Unók logikáját az USB táplálja.}
+\label{fig:topology}
+\end{figure}
+
+Miért ez az elrendezés:
+\begin{itemize}
+  \item \textbf{Nincs külön vészleállító (döntés: 2026-11-30): az aljzat hálózati kapcsolója a
+    leállító.} Kikapcsolva megszűnik a 24\,V, és a motorok kis késéssel elengednek, ahogy
+    a tápegység kondenzátorai kisülnek. A kapcsoló legyen kéznél, az asztal elején. A
+    felemelt kar áramszünetkor leesik, ezért teszteléskor tartsd alacsonyan. A firmware-ben
+    van szoftveres leállítás.
+  \item \textbf{A Pi nem osztozik a szervó tápján.} Az MG996R megakadáskor rövid
+    impulzusokban kb.\ \qty{2.5}{\ampere}-t vesz fel; közös 5\,V-os sínen ezek a
+    feszültségletörések újraindítanák a Pi-t.
+  \item \textbf{Biztosítékok a 24\,V-os ágakon} (\qty{5}{\ampere}, autós késes): a tápegység
+    \qty{15}{\ampere}-t is le tud adni, ami elég egy vékony vezeték leégéséhez, mielőtt a
+    tápegység saját védelme reagálna. Az aljzat biztosítéka itt nem segít: 24\,V-on egy
+    \qty{15}{\ampere}-es zárlat a hálózatból csak kb.\ \qty{2}{\ampere}-t vesz fel. Minden
+    24\,V-os fogyasztó biztosíték mögött van, a ventilátor is (az 1.\ biztosítékon, döntés:
+    2026-12-10), mert annak a vékony vezetéke ég le először.
+  \item \textbf{Egy közös föld:} az Uno~B szervójele csak akkor értelmes, ha a szervó GND-je
+    össze van kötve az Uno GND-jével. Itt az XL4015 bemeneti és kimeneti földje közös, a
+    shieldek pedig összekötik az Uno GND-t a tápegység V$-$ kapcsával.
+\end{itemize}
+
+\section{Hálózati oldal (a tápegység bemenete)}
+\label{sec:mains}
+Mindent \textbf{kihúzott tápkábellel} csinálj. A kapcsoló önmagában nem tesz biztonságossá:
+a Schuko dugó bármelyik irányban bedugható, így a nulla és a fázis felcserélődhet.
+
+\subsection{Előkészítés}
+\begin{enumerate}
+  \item \textbf{A tápegység 115/230\,V-os kapcsolója} (a 4 furatos oldallapon, egy furatba
+    süllyesztve) \textbf{230}-on álljon. Beépítés után nem érhető el, ezért a tápegység
+    felszerelése előtt ellenőrizd. 115\,V-on a 230\,V-os konnektorba dugva a tápegység
+    tönkremegy.
+  \item Fotózd le az eredeti bekötést, mielőtt bármit megváltoztatsz. A donor vezetékeket
+    (C029 villás saruk, C033 késes áthidaló) oda használd fel, ahonnan származnak.
+  \item Biztosíték az aljzat fiókjában: \qtyproduct{5 x 20}{\milli\metre}, \qty{250}{\volt},
+    lomha (T), \qtyrange{3.15}{5}{\ampere} egy \qty{360}{\watt}-os tápegységhez 230\,V-on.
+    Ellenőrizd a bemeneti áramot a tápegység címkéjén, és írd be a talált értéket a
+    leltárba (C021).
+\end{enumerate}
+
+\subsection{Az aljzat kivezetései (mérve: 2026-11-30)}
+Elölről (ahova a kábel dugódik): \textbf{A} tű = föld (felül középen), \textbf{B} tű = bal,
+\textbf{C} tű = jobb. Hátul: \textbf{E} fül felül középen, \textbf{D} bal felül,
+\textbf{F} bal alul, jobb oldalon egy hosszú fémpánt (a biztosíték útjában), alul a kapcsoló
+két füle.
+
+\begin{table}[H]\centering
+\caption{Az aljzat szakadásvizsgálata (multiméter csipogó állásban).}
+\label{tab:inlet}
+\begin{tabularx}{\textwidth}{lX}
+  \toprule
+  Folytonosság & Jelentés \\
+  \midrule
+  A -- E & Föld \\
+  C -- D & Nulla ág, biztosíték nélkül \\
+  B -- F & Fázis ág, \textbf{a biztosítékon át} (biztosítékfiók kihúzva nem csipog) \\
+  Kapcsolófül -- kapcsolófül & Csak I állásban csipog. A kapcsoló belül nincs összekötve
+    a modul többi részével. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Stealth, font=\small]
+  % Inlet module, back view
+  \draw[very thick, fill=gray!10] (0,0) rectangle (4.2,5.2);
+  \node[font=\footnotesize] at (2.1,-1.5) {IEC aljzat, hátulnézet};
+  \node[draw, fill=yellow!40, minimum width=6mm, minimum height=3mm] (E) at (2.1,4.6) {};
+  \node[font=\scriptsize, below=1pt of E] {E (föld)};
+  \node[draw, fill=yellow!40, minimum width=6mm, minimum height=3mm] (D) at (0.8,3.7) {};
+  \node[font=\scriptsize, right=2pt of D] {D (nulla)};
+  \node[draw, fill=yellow!40, minimum width=6mm, minimum height=3mm] (F) at (0.8,2.2) {};
+  \node[font=\scriptsize, right=2pt of F, align=left] {F (fázis,\\biztosítékon át)};
+  \draw[thick, fill=gray!40] (3.5,1.4) rectangle (3.75,4.0);
+  \node[font=\scriptsize, rotate=90] at (3.98,2.7) {fémpánt};
+  \node[draw, fill=yellow!40, minimum width=6mm, minimum height=3mm] (S1) at (1.5,0.55) {};
+  \node[draw, fill=yellow!40, minimum width=6mm, minimum height=3mm] (S2) at (2.7,0.55) {};
+  \node[font=\scriptsize] at (2.1,1.05) {kapcsoló\, 1 \quad 2};
+  % PSU mains terminals
+  \draw[very thick, fill=gray!8] (8.0,0.2) rectangle (10.4,5.0);
+  \node[font=\footnotesize, align=center] at (9.2,-0.4) {tápegység,\\hálózati kapcsok};
+  \node[draw, fill=white, minimum width=12mm] (PE) at (9.2,4.2) {\textbf{PE}};
+  \node[draw, fill=white, minimum width=12mm] (N) at (9.2,2.6) {\textbf{N}};
+  \node[draw, fill=white, minimum width=12mm] (L) at (9.2,1.0) {\textbf{L}};
+  % Wires
+  \draw[pe] (E.east) -- (6.2,4.6) |- (PE.west);
+  \node[lbl, text=green!40!black, anchor=south] at (5.2,4.65) {zöld-sárga};
+  \draw[draw=blue!70!black, very thick] (D.west) -- (-0.4,3.7) |- (6.8,5.7) |- (N.west);
+  \node[lbl, text=blue!70!black, anchor=south] at (3.4,5.75) {kék};
+  \draw[draw=red!80!black, very thick] (F.west) -- (-0.7,2.2) |- (1.5,-0.4) -- (S1.south);
+  \node[lbl, text=red!70!black, anchor=north] at (0.4,-0.45) {piros áthidaló (C033)};
+  \draw[draw=brown!70!black, very thick] (S2.south) -- (2.7,-0.9) -| (7.4,1.0) -- (L.west);
+  \node[lbl, text=brown!70!black, anchor=north] at (5.2,-0.95) {barna};
+\end{tikzpicture}
+\caption{Hálózati bekötés: E $\to$ PE, D $\to$ N, F $\to$ kapcsoló $\to$ L. A fázis így a
+  biztosítékon \emph{és} a kapcsolón is átmegy.}
+\label{fig:inlet}
+\end{figure}
+
+\subsection{Bekötés}
+\begin{itemize}
+  \item Vezeték: \qtyrange{0.75}{1.0}{\milli\metre\squared} sodrott. Az aljzat füleire
+    teljesen szigetelt késes csatlakozó. Ellenőrizd a fül szélességét: a kapcsoló fülei
+    lehetnek \qty{4.8}{\milli\metre}-esek, nem \qty{6.3}{\milli\metre}-esek. A tápegység
+    csavarjaira villás saru.
+  \item Krimpelőfogóval krimpelj (piros szigetelésű saru =
+    \qtyrange{0.5}{1.5}{\milli\metre\squared}). Minden vezetéket húzd meg próbaképp.
+  \item Csupasz fém sehol ne látsszon. Ahol a saru szigetelése nem takarja a fület, tegyél
+    rá zsugorcsövet.
+  \item Ha van, zárd le a tápegység kapocsfedelét.
+\end{itemize}
+
+\begin{checkbox}
+\textbf{Ellenőrzés az első bedugás előtt (kábel kihúzva):}\\
+\chk A tű -- tápegység földcsavar: csipog\\
+\chk C tű -- tápegység N: csipog\\
+\chk B tű -- tápegység L: \textbf{csak} I állású kapcsolóval és behelyezett biztosítékkal csipog\\
+\chk B és C tű -- A tű: \textbf{nem} csipog (különben zárlat van a föld felé)\\
+\chk B tű -- C tű, ellenállás állásban, kapcsoló I-en: \textbf{nem} kb.\ \qty{0}{\ohm}\\
+\chk Tápegység 115/230\,V kapcsoló \textbf{230}-on\\
+\chk Tápegység kapocsfedele zárva
+\end{checkbox}
+
+\subsection{Első bekapcsolás}
+\begin{enumerate}
+  \item Kihúzott állapotban csavarj két rövid mérővezetéket a $+$V és $-$V kapcsokra, vezesd
+    ki őket, és zárd le a fedelet. Így ezeken mérsz, és sosem kerül mérőcsúcs az L és N
+    közelébe.
+  \item A 24\,V-os oldalon semmi más ne legyen bekötve. A tápegység körül ne legyen fémtárgy.
+  \item Áram-védőkapcsolóval (FI relé) védett konnektorba dugd, kapcsold be. A tápegység
+    LED-je világít. \textbf{Égett szag, sercegés vagy hangos zúgás: azonnal húzd ki a dugót}
+    (a dugót, ne a kapcsolót).
+  \item Egyenfeszültség a mérővezetékek között: \textbf{\qty{24.0 \pm 0.5}{\volt}}. Ha kell,
+    az ADJ potméterrel állítsd (műanyag csavarhúzóval).
+  \item Hagyd járni \qty{10}{\minute}-ig, majd kapcsold ki és húzd ki. A ház lehet langyos,
+    de ne legyen túl forró a megfogáshoz.
+  \item Kikapcsolás után várj kb.\ 1 percet, mielőtt a vezetékekhez nyúlsz: a kondenzátorok
+    lassan sülnek ki.
+\end{enumerate}
+
+\section{24\,V-os oldal}
+\label{sec:24v}
+Vezeték: legalább \textbf{\qty{0.75}{\milli\metre\squared} (18 AWG)} a tápegységtől a
+biztosítékokig és a shieldekig. A vékony breadboard-vezetékek nem 24\,V-os tápra valók.
+
+Minden a nyomtatott alapdobozban van (\texttt{hardware/base/README.md}). A tápegység V$+$/V$-$
+kapcsai a belső fal hálózati oldalán vannak. A 24\,V-os vezetékeket a fal tetején lévő
+bevágáson vezesd át, és \textbf{a fedél levétele előtt húzd ki a tápkábelt}: a fedél takarja a
+hálózati kapcsokat.
+
+\begin{enumerate}
+  \item Tápegység V$+$ két beépíthető (inline) biztosítéktartóra (\qty{5}{\ampere}
+    mindkettő). A V$+$ és V$-$ itt a tápegység kapcsait jelenti.
+  \item 1.\ biztosíték mindkét shield $+$ csavaros kapcsára. A polaritás jelölve van a
+    shielden: \textbf{fordított polaritás tönkreteszi a meghajtókat.}
+  \item 2.\ biztosíték az XL4015 \texttt{IN+} kapcsára. V$-$ az XL4015 \texttt{IN-}
+    kapcsára és mindkét shield $-$ kapcsára.
+  \item Ventilátor (C006, 24\,V): piros az 1.\ biztosíték után (a shieldekkel együtt),
+    fekete a V$-$-ra. A meghajtók hűtőbordáira fújjon.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Stealth, font=\small]
+  \node[block, minimum height=40mm, minimum width=18mm] (psu) at (0,0) {};
+  \node[font=\footnotesize, anchor=south] at (psu.north) {tápegység};
+  \node[draw, fill=white, minimum width=10mm] (vp) at (0.2,1.0) {V$+$};
+  \node[draw, fill=white, minimum width=10mm] (vm) at (0.2,-1.0) {V$-$};
+
+  \node[fuse] (f1) at (3.2,1.9) {bizt.\ 1, 5\,A};
+  \node[fuse] (f2) at (3.2,0.4) {bizt.\ 2, 5\,A};
+  \draw[plus] (vp.east) -- (1.6,1.0) |- (f1.west);
+  \draw[plus] (1.6,1.0) |- (f2.west);
+  \fill[red!80!black] (1.6,1.0) circle (1.5pt);
+
+  \node[block, minimum width=26mm] (sA) at (8.0,2.9) {CNC Shield \#1 \quad $+$\ \ $-$};
+  \node[block, minimum width=26mm] (sB) at (8.0,1.5) {CNC Shield \#2 \quad $+$\ \ $-$};
+  \node[block, minimum width=26mm] (fan) at (8.0,0.1) {Ventilátor \quad piros\ \ fekete};
+  \node[block, minimum width=26mm] (xl) at (8.0,-1.3) {XL4015 \quad IN$+$\ \ IN$-$};
+
+  \draw[plus] (f1.east) -- (5.0,1.9) |- (sA.west);
+  \draw[plus] (5.0,1.9) |- (sB.west);
+  \draw[plus] (5.0,1.9) |- (fan.west);
+  \fill[red!80!black] (5.0,1.9) circle (1.5pt);
+  \draw[plus] (f2.east) -- (4.4,0.4) |- (xl.west);
+
+  \draw[neg] (vm.east) -- (1.2,-1.0) |- (1.2,-2.4) -- (10.4,-2.4);
+  \foreach \n in {sA, sB, fan, xl} {
+    \draw[neg] (\n.east) -- (10.4,0 |- \n.east);
+    \fill (10.4,0 |- \n.east) circle (1.5pt);
+  }
+  \draw[neg] (10.4,2.9) -- (10.4,-2.4);
+  \node[lbl, anchor=north] at (6.0,-2.4) {V$-$: közös föld (fekete)};
+  \node[lbl] at (2.4,2.5) {\qty{0.75}{\milli\metre\squared}};
+\end{tikzpicture}
+\caption{A 24\,V-os oldal. Piros: $+$24\,V a biztosítékok után; fekete: közös V$-$.}
+\label{fig:24v}
+\end{figure}
+
+\begin{checkbox}
+\textbf{Ellenőrzés:}\\
+\chk Kikapcsolva: folytonosság V$+$-tól az 1.\ biztosítékon át a shield $+$ kapcsáig, és
+  V$-$-tól a shield $-$ kapcsáig.\\
+\chk Kikapcsolva: $+$ és $-$ között \textbf{nincs} folytonosság.\\
+\chk Bekapcsolva, multiméter DC V állásban: \qty{24.0 \pm 0.5}{\volt} mindkét shield kapcsain
+  és az XL4015 \texttt{IN} kapcsain.
+\end{checkbox}
+
+\section{XL4015 (5\,V a szervónak)}
+\label{sec:xl4015}
+\begin{enumerate}
+  \item \textbf{Előbb a kimenetet állítsd be, csak utána köss rá bármit:} helyezd feszültség
+    alá a 24\,V-os oldalt úgy, hogy az XL4015 kimenetén semmi nincs, mérd az \texttt{OUT+} és
+    \texttt{OUT-} között, és tekerd a feszültség-potmétert, amíg
+    \textbf{\qtyrange{5.0}{5.2}{\volt}}-ot mutat. Az új modulok gyakran magasabb feszültségre
+    vannak gyárilag állítva, ami kiégetné a szervót.
+  \item Csak ezután kösd be az MG996R-t: piros az \texttt{OUT+}, barna az \texttt{OUT-}
+    kapcsára. A szervó jelvezetéke (narancs) az Uno~B \texttt{A3} lábára megy (a shield
+    \texttt{CoolEn} tüskesora). A D9--D11 szabad marad: nincsenek végálláskapcsolók (a
+    jeladók kiváltották őket).
+  \item Az 1.\ fázisban a szervót még ne kösd be.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Stealth, font=\small]
+  \node[block, minimum width=46mm, minimum height=22mm] (xl) at (0,0) {};
+  \node[font=\footnotesize] at (0,0.75) {XL4015};
+  \node[draw, fill=white, font=\scriptsize] (inp) at (-1.7,0.35) {IN$+$};
+  \node[draw, fill=white, font=\scriptsize] (inm) at (-1.7,-0.45) {IN$-$};
+  \node[draw, fill=white, font=\scriptsize] (outp) at (1.7,0.35) {OUT$+$};
+  \node[draw, fill=white, font=\scriptsize] (outm) at (1.7,-0.45) {OUT$-$};
+  \draw[thick, fill=blue!30] (0,-0.3) circle (2.5mm);
+  \draw[thick] (-0.15,-0.3) -- (0.15,-0.3);
+  \node[font=\scriptsize, anchor=north] at (0,-0.6) {feszültség-pot.};
+  \draw[plus] (inp.west) -- ++(-1.0,0) node[left, font=\scriptsize] {bizt.\ 2};
+  \draw[neg] (inm.west) -- ++(-1.0,0) node[left, font=\scriptsize] {V$-$};
+
+  % Multimeter on the output
+  \node[draw, thick, rounded corners, fill=yellow!15, minimum width=22mm, minimum height=14mm,
+    align=center] (dmm) at (5.2,0) {multiméter\\DC V\\\textbf{5,0--5,2\,V}};
+  \draw[plus] (outp.east) -- (3.3,0.35) -- (dmm.west |- 0,0.35);
+  \draw[neg] (outm.east) -- (3.3,-0.45) -- (dmm.west |- 0,-0.45);
+  \node[font=\scriptsize, align=center, anchor=north] at (5.2,-0.8)
+    {1.\ lépés: \emph{csak} a multiméter\\2.\ lépés: szervó (piros $+$, barna $-$)};
+\end{tikzpicture}
+\caption{Az XL4015 kimenetét terhelés nélkül kell 5,0--5,2\,V-ra állítani, mielőtt a szervót
+  rákötöd.}
+\label{fig:xl4015}
+\end{figure}
+
+\section{CNC Shield V3 + A4988}
+\label{sec:shield}
+\textbf{Mielőtt bármit feszültség alá helyezel, ellenőrizd a shieldet:}
+olvasd le a tápcsatlakozó melletti nagy elektrolitkondenzátorra írt feszültséget. Ha
+\textbf{25\,V}, cseréld \textbf{35\,V-os vagy nagyobb}, \qty{100}{\micro\farad}-os
+alkatrészre, mielőtt 24\,V-ot adsz rá. Egy 25\,V-os kondenzátor 24\,V-on túl közel jár a
+határához, és tönkremehet (felpúposodik vagy szétpattan).
+
+\begin{table}[H]\centering
+\caption{Lábkiosztás (a shield rögzíti, GRBL elrendezés).}
+\label{tab:pins}
+\begin{tabular}{llllll}
+  \toprule
+  Tengely-hely & STEP & DIR & Végállás & Uno A & Uno B \\
+  \midrule
+  X & D2 & D5 & D9  & J1 alap   & J4 alkar-forgatás \\
+  Y & D3 & D6 & D10 & J2 váll   & J5 csukló-billentés \\
+  Z & D4 & D7 & D11 & J3 könyök & J6 szerszám-forgatás \\
+  -- & -- & -- & -- & -- & megfogó szervó jel: A3 (\texttt{CoolEn}) \\
+  mind & \multicolumn{5}{l}{EN = D8, alacsony szinten aktív (minden meghajtóé közös)} \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Mikrolépés-jumperek:} minden meghajtó alatt három jumper van (MS1, MS2, MS3).
+\textbf{Mind a hármat tedd fel}: 1/16 lépés. Ez $200 \times 16 = \num{3200}$ mikrolépés
+motorfordulatonként: simább és csendesebb, és megfelel az 1.\ fázis tesztjéhez. 6 meghajtó
+$\times$ 3 = 18 jumper. A nagy áttételű csuklókhoz később 1/8 lépés kellhet a használható
+sebességhez (\texttt{docs/mechanics.md}, ,,Speed'').
+
+\textbf{Meghajtó behelyezése:} először a jumperek, utána az A4988, úgy, hogy az \texttt{EN}
+lába a shield \texttt{EN} feliratához essen. A hűtőbordát a meghajtó IC-re (a négyzet alakú
+fekete chipre) ragaszd, ne a lábakra.
+
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\small]
+  \draw[very thick, fill=blue!8, rounded corners=3pt] (0,0) rectangle (13.6,6.4);
+  % Power terminal and capacitor
+  \draw[thick, fill=green!30] (0.3,0.4) rectangle (2.1,1.3);
+  \node[font=\scriptsize] at (1.2,0.85) {$+$\qquad$-$};
+  \node[font=\scriptsize, anchor=south, align=center] at (1.2,1.35) {12--36\,V kapocs};
+  \draw[thick, fill=gray!40] (1.2,4.6) circle (5mm);
+  \node[font=\scriptsize, anchor=north, align=center] at (1.2,4.0) {100\,µF\\kondenzátor\\(min.\ 35\,V)};
+  % Driver slots
+  \foreach \x/\ax in {2.8/X, 6.3/Y, 9.8/Z} {
+    \draw[thick, fill=red!12] (\x,2.8) rectangle (\x+2.0,5.6);
+    \node at (\x+1.0,4.3) {A4988};
+    \draw[thick, fill=black!80] (\x+0.6,3.2) rectangle (\x+1.4,3.9);
+    \draw[thick, fill=gray!30] (\x+1.0,5.05) circle (2.2mm);
+    \node[font=\scriptsize\bfseries, fill=yellow!60, inner sep=1pt] at (\x+0.3,5.4) {EN};
+    \node[font=\bfseries] at (\x+1.0,6.0) {\ax};
+    \foreach \j in {0,1,2} \draw[fill=black] (\x+0.45+\j*0.55,2.1) rectangle (\x+0.75+\j*0.55,2.5);
+    \node[font=\tiny, anchor=north] at (\x+1.0,2.05) {MS1\ MS2\ MS3};
+    \draw[thick, fill=white] (\x+2.3,3.0) rectangle (\x+2.7,4.8);
+    \foreach \p in {0,1,2,3} \fill (\x+2.5,3.25+\p*0.45) circle (1.3pt);
+    \node[font=\tiny, anchor=north] at (\x+2.5,2.95) {motor};
+  }
+  \node[font=\scriptsize, anchor=west] at (2.8,0.8)
+    {Mikrolépés-jumperek a meghajtó \emph{alatt}; \texttt{EN} jelölés = az A4988 \texttt{EN} lába.};
+\end{tikzpicture}}
+\caption{A CNC Shield V3 felépítése vázlatosan (az A tengely-hely és a tüskesorok nincsenek berajzolva; \texttt{CoolEn} = A3, szervójel, csak Uno B). Az \texttt{EN} jelölés az A4988 \texttt{EN}
+  lábának helye; a jumperek a meghajtó \emph{alatt} vannak. A valódi panel feliratai a
+  mérvadók.}
+\label{fig:shield}
+\end{figure}
+
+\section{Áramkorlát (Vref) beállítása}
+\label{sec:vref}
+Az A4988 a motoráramot erre korlátozza (Allegro A4988 adatlap, \emph{Current Regulation}
+szakasz; a Pololu A4988 oldala ugyanezt adja):
+\begin{equation}
+  I_\text{max} = \frac{V_\text{ref}}{8 \cdot R_\text{sense}}
+  \quad\Longleftrightarrow\quad
+  V_\text{ref} = I_\text{max} \cdot 8 \cdot R_\text{sense}
+  \label{eq:vref}
+\end{equation}
+\begin{enumerate}
+  \item Olvasd le az \textbf{$R_\text{sense}$} értékét: a chip melletti két kis ellenállás
+    felirata \texttt{R100} (\qty{0.100}{\ohm}), \texttt{R068} (\qty{0.068}{\ohm}) vagy
+    \texttt{R050} (\qty{0.050}{\ohm}). A legtöbb klón panel \texttt{R100}.
+  \item Válaszd ki az \textbf{$I_\text{max}$}-ot: minden motorhoz kezdj
+    \textbf{\qty{0.7}{\ampere}}-rel. A Shengyang 42BYGH motorok névleges árama ismeretlen
+    (nincs adatlap; tekercsellenállás nem mérve, 2026-12-11), ezért a kezdőérték abból jön,
+    ahogy a donor nyomtató hajtotta őket (\ref{tab:printer}.~táblázat).
+  \item Számold ki: $V_\text{ref} = I_\text{max} \cdot 8 \cdot R_\text{sense}$. R100-zal és
+    \qty{0.7}{\ampere}-rel: $0{,}7 \cdot 8 \cdot 0{,}1 = $ \textbf{\qty{0.56}{\volt}}.
+  \item Mérés: 24\,V be, Uno USB-n, \textbf{motor kihúzva}. Fekete mérőcsúcs a shield GND-re,
+    piros a meghajtó potméterére (a trimmer fém tetejére). Kerámia vagy műanyag
+    csavarhúzóval lassan tekerd, amíg a műszer a cél-Vref-et mutatja. Óramutató irányba
+    általában nő.
+  \item Írd fel minden meghajtó Vref-ét egy ragasztószalagra a panelen.
+\end{enumerate}
+
+\begin{table}[H]\centering
+\caption{A Magician Max nyomtató firmware-ének motoráramai (közösségi Marlin 2.1 port,
+  \texttt{Configuration\_adv.h}). A port értékei; a nyomtatón gyárilag futó firmware nincs
+  ellenőrizve, eltérhet.}
+\label{tab:printer}
+\begin{tabular}{lS[table-format=1.2]S[table-format=1.2]}
+  \toprule
+  Nyomtató tengely & {RMS áram [\unit{\ampere}]} & {Csúcs = RMS $\cdot$ 1,414 [\unit{\ampere}]} \\
+  \midrule
+  X & 0.50 & 0.71 \\
+  Y & 0.70 & 0.99 \\
+  Z, Z2 & 0.60 & 0.85 \\
+  E0 extruder & 0.50 & 0.71 \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+Minden motor legalább \qty{0.71}{\ampere} csúcsárammal ment, tehát a \qty{0.7}{\ampere}
+mindegyiknek biztonságos. A C005 (az egyetlen lapos motor, \qty{22.2}{\milli\metre}) volt az
+extrudermotor: \qty{0.71}{\ampere} csúcs. Hogy a C003 és C004 pár közül melyik hajtotta az
+X/Y-t és melyik a Z-t, nincs feljegyezve. A TMC2208-cal ellentétben (tartóáram = 50\,\%) az
+A4988 teljes árammal tart, így egy álló csukló jobban melegszik, mint a motor a nyomtatóban.
+
+Áramot csak akkor emelj, ha az M1 nyomatékteszt többet kíván: \qty{0.1}{\ampere}-es
+lépésekben, legfeljebb \qty{1.2}{\ampere}-ig (az A4988 gyakorlati határa, járó
+ventilátorral). \qty{10}{\minute} tartás után a kezedet \qty{5}{\second}-ig a motoron kell
+tudnod tartani; ha nem, lépj vissza egyet. Ez nyitott, asztali teszt: zárt PETG
+csuklóházban a motor melegebb, ezért az M2 teszt külön méri a ház hőmérsékletét (a PETG
+kb.\ \qty{75}{\celsius}-on lágyul).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Stealth, font=\small]
+  \draw[very thick, fill=red!12] (0,0) rectangle (3.0,3.4);
+  \node at (1.5,2.0) {A4988};
+  \draw[thick, fill=black!80] (1.0,0.5) rectangle (2.0,1.3);
+  \node[font=\scriptsize, white] at (1.5,0.9) {IC};
+  \draw[thick, fill=gray!30] (1.5,2.85) circle (3mm);
+  \draw[thick] (1.33,2.85) -- (1.67,2.85);
+  \node[font=\scriptsize, anchor=east] at (1.15,2.85) {potméter};
+  \draw[thick, fill=gray!50] (0.25,0.25) rectangle (0.55,0.45);
+  \draw[thick, fill=gray!50] (2.45,0.25) rectangle (2.75,0.45);
+  \node[font=\tiny, anchor=north] at (0.4,0.2) {R100};
+  \node[font=\tiny, anchor=north] at (2.6,0.2) {R100};
+  \node[font=\scriptsize] at (1.5,-0.7) {(shield GND)};
+  \fill (1.5,-0.4) circle (2pt);
+
+  \node[draw, thick, rounded corners, fill=yellow!15, minimum width=26mm, minimum height=18mm,
+    align=center] (dmm) at (7.0,1.5) {multiméter\\DC V, 2\,V tart.\\\textbf{0,56\,V}};
+  \draw[draw=red!80!black, very thick] (1.5,2.85) .. controls (3.5,4.0) and (5.0,2.5) ..
+    (dmm.west |- 0,1.8) node[pos=0.35, above, font=\scriptsize] {piros};
+  \draw[very thick] (1.5,-0.4) .. controls (3.5,-0.6) and (5.0,1.2) ..
+    (dmm.west |- 0,1.2) node[pos=0.4, below, font=\scriptsize] {fekete};
+  \node[font=\scriptsize, align=center] at (7.0,-0.4) {motor \textbf{kihúzva},\\24\,V be, USB be};
+\end{tikzpicture}
+\caption{Vref mérése: piros csúcs a potméteren, fekete a GND-n. A 0,56\,V
+  R100-as panelre és \qty{0.7}{\ampere}-re vonatkozik (\ref{eq:vref}.~egyenlet).}
+\label{fig:vref}
+\end{figure}
+
+\section{Egy motor bekötése (1.\ fázis teszt)}
+\label{sec:motor}
+\begin{enumerate}
+  \item Minden kikapcsolva (24\,V ki \textbf{és} USB kihúzva).
+  \item Keresd meg a motor tekercspárjait: mérj ellenállást a motorvezetékek között. Az a két
+    vezeték, amelyek között néhány ohmot mérsz, egy tekercs; ha nincs folytonosság, különböző
+    tekercsek. A shield 4 tűs csatlakozója \texttt{1A 1B 2A 2B} sorrendű (1.\ tekercs, 2.\
+    tekercs). Ha a motor csak rezeg, de nem forog, az egyik tekercs vezetékei
+    középen fel vannak cserélve: cseréld meg \textbf{egy} tekercs két vezetékét
+    (kikapcsolva!).
+  \item Dugd a motort az 1.\ shield \textbf{X} helyére.
+  \item USB a számítógépbe, utána 24\,V be, majd futtasd a léptető tesztet
+    (\texttt{firmware/README.md}).
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Stealth, font=\small]
+  % Motor with two coils
+  \draw[very thick, fill=gray!15] (0,0) rectangle (3.2,3.0);
+  \node[font=\footnotesize, anchor=north] at (1.6,-0.05) {léptetőmotor};
+  \draw[thick, decorate, decoration={coil, aspect=0.5, segment length=2.2mm, amplitude=2mm}]
+    (0.6,2.2) -- (2.6,2.2);
+  \node[font=\scriptsize] at (1.6,1.55) {1.\ tekercs};
+  \draw[thick, decorate, decoration={coil, aspect=0.5, segment length=2.2mm, amplitude=2mm}]
+    (0.6,0.8) -- (2.6,0.8);
+  
+  % Leads to the 4-pin header
+  \node[draw, thick, fill=white, minimum width=8mm, minimum height=30mm] (hdr) at (6.2,1.5) {};
+  \foreach \y/\n in {2.55/1A, 1.85/1B, 1.15/2A, 0.45/2B} {
+    \fill (6.2,\y) circle (2pt);
+    \node[font=\scriptsize, anchor=west] at (6.7,\y) {\n};
+  }
+  \draw[thick, red!70!black] (0.6,2.2) -- (0.3,2.2) |- (4.0,3.3) |- (6.2,2.55);
+  \draw[thick, blue!70!black] (2.6,2.2) -- (3.6,2.2) |- (6.2,1.85);
+  \draw[thick, green!50!black] (0.6,0.8) -- (0.3,0.8) |- (4.4,-0.3) |- (6.2,1.15);
+  \draw[thick, black] (2.6,0.8) -- (3.6,0.8) |- (6.2,0.45);
+  \node[font=\footnotesize, anchor=north] at (6.2,-0.1) {shield motor-tüskesor};
+  % Ohmmeter hints
+  \node[font=\scriptsize, align=left, anchor=west] at (8.0,2.2)
+    {ugyanazon tekercs két vége:\\néhány \unit{\ohm} $\Rightarrow$ 1A--1B vagy 2A--2B};
+  \node[font=\scriptsize, align=left, anchor=west] at (8.0,0.8)
+    {különböző tekercsek:\\nincs folytonosság};
+\end{tikzpicture}
+\caption{Tekercspárok azonosítása ellenállásméréssel. A vezetékszínek gyártónként mások, a
+  mérés dönt.}
+\label{fig:coils}
+\end{figure}
+
+\begin{checkbox}
+\textbf{Sikeres, ha:}\\
+\chk A motor mindkét irányba simán forog, lépésvesztés és zúgás nélkül.\\
+\chk \qty{5}{\minute} léptetés után a meghajtó hűtőbordája meleg, de az ujjadat rajta tudod
+  tartani. Ha túl forró, csökkentsd a Vref-et, vagy tedd fel a ventilátort.\\
+\chk A hálózati kapcsolót kikapcsolva a motor kb.\ 1 másodpercen belül elenged.
+\end{checkbox}
+
+\section{Csuklójeladók (I\texorpdfstring{\textsuperscript{2}}{2}C a Pi-n)}
+\label{sec:encoders}
+Csuklónként egy AS5600 mágneses jeladó a csukló \textbf{kimenetén}, a Pi olvassa. Egy
+fordulaton belül abszolút, így a Pi bekapcsoláskor tudja minden csukló szögét:
+\textbf{nincs végálláskapcsoló és nincs referenciafelvétel (homing)} (döntés: 2026-12-10).
+A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elég.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[>=Stealth, font=\small, node distance=6mm]
+  \node[block, minimum height=30mm, minimum width=26mm, align=left] (pi) at (0,0)
+    {\textbf{Raspberry Pi 4}\\[2pt]
+     \scriptsize 1.\ tű: 3,3\,V\\ \scriptsize 3.\ tű: SDA (GPIO2)\\
+     \scriptsize 5.\ tű: SCL (GPIO3)\\ \scriptsize 6.\ tű: GND};
+  \node[block, minimum height=46mm, minimum width=26mm, align=center] (mux) at (5.0,0)
+    {\textbf{PCA9548}\\(= TCA9548A)\\cím: 0x70\\[2pt]\scriptsize 0.--5.\ csatorna};
+  \draw[sig, <->] (pi.east) -- node[lbl, above] {3,3\,V, GND} node[lbl, below] {SDA, SCL} (mux.west);
+
+  \foreach \i/\y in {0/2.0, 1/1.2, 2/0.4, 3/-0.4, 4/-1.2, 5/-2.0} {
+    \pgfmathtruncatemacro{\j}{\i+1}
+    \node[draw, thick, fill=orange!15, font=\scriptsize, minimum width=22mm, anchor=west]
+      (enc\i) at (9.4,\y) {AS5600 -- J\j\ (0x36)};
+    \draw[sig, ->] (mux.east |- 0,\y) -- node[lbl, above, font=\tiny] {ch\i} (enc\i.west);
+  }
+  % Pull-up detail
+  \node[draw, dashed, rounded corners, align=left, font=\scriptsize, anchor=north west,
+    text width=145mm] at (-1.3,-2.7)
+    {Minden csatornán: SDA és SCL felhúzó ellenállás 3,3\,V-ra (ha a panelen nincs, vagy
+     $>\qty{10}{\kilo\ohm}$: \qty{4.7}{\kilo\ohm} a jeladó oldalán).\\
+     DIR láb GND-re (vagy 3,3\,V-ra a számlálási irány megfordításához). Lebegve hagyva a szög ugrál.};
+\end{tikzpicture}
+\caption{A jeladók bekötése. Mind a hat AS5600 címe 0x36, ezért kell a multiplexer.}
+\label{fig:encoders}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Miért multiplexer:} minden AS5600 címe ugyanaz, fix 0x36, így hat egy buszon
+    ütközne. A TCA9548A egyszerre egy csatornát kapcsol át. Minden csatorna külön
+    vezetékszakasz is, így a hosszú karvezetékek nem terhelik együtt egy buszt.
+  \item \textbf{3,3\,V-ról tápláld őket, ne 5\,V-ról:} a Pi I\textsuperscript{2}C lábai csak
+    3,3\,V-osak, és egy breakout panelen lévő 5\,V-os felhúzó ellenállás 5\,V-ot vinne a
+    Pi-be. Bekötés előtt ellenőrizd a breakout felhúzó ellenállásait.
+  \item \textbf{Megvásárolt alkatrész:} \textbf{PCA9548} modul. Funkcióban ugyanaz a chip,
+    mint a TCA9548A (ugyanaz a 0x70 cím, ugyanaz a csatornaválasztó bájt), így minden itt
+    leírt érvényes rá.
+  \item \textbf{Kábel:} jeladónként 6 eres árnyékolt riasztókábel
+    (\qtyproduct{6 x 0.22}{\milli\metre\squared}), a J1 szervizhurkon át, három csavart érpárként:
+    SDA + GND, SCL + GND, 3,3\,V + GND. Miért: a visszavezetőjével összecsavart jel kevesebb
+    zajt szed fel a mellette futó motorvezetékekből. Az árnyékolás csak az alap felőli végen
+    menjen GND-re. A buszt \qty{100}{\kilo\hertz}-en vagy lassabban járasd: az
+    I\textsuperscript{2}C rövid nyomtatott vezetékekre készült, a csuklókábel pedig
+    kb.\ \qty{1}{\metre}.
+  \item \textbf{Felhúzó ellenállás csatornánként:} a multiplexer elszigeteli a
+    csatornákat, így a Pi saját felhúzó ellenállásai nem érnek el a jeladókig. Minden
+    csatornán kell felhúzó ellenállás SDA-ról és SCL-ről 3,3\,V-ra, az AS5600 panelen vagy
+    külön. Mérd meg minden panelt feszültségmentesen (SDA -- VCC, SCL -- VCC): ha nincs
+    ellenállás, vagy \qty{10}{\kilo\ohm} fölött van, tegyél be \textbf{\qty{4.7}{\kilo\ohm}}-ot
+    a jeladó oldalán. A kb.\ \qty{1}{\metre}-es csuklókábellel a gyenge felhúzás túl lassú
+    éleket ad, és az olvasás hibázik.
+  \item \textbf{DIR láb:} kösd GND-re (vagy 3,3\,V-ra a számlálási irány megfordításához).
+    Sok olcsó panelen lebegve hagyva a szög ugrál.
+  \item \textbf{Mágnes:} átmérő mentén mágnesezett korong a csukló tengelyén, a szenzortól
+    \qtyrange{0.5}{3}{\milli\metre}-re (nézd meg a breakout adatlapját). Egyes boltok
+    ,,axiálisnak'' hívják; az első panellel ellenőrizd: a mágnes egy teljes fordulata
+    pontosan egyszer viszi végig a szöget \ang{0}--\ang{360} között.
+\end{itemize}
+
+\begin{checkbox}
+\textbf{Ellenőrzés:}\\
+\chk \texttt{i2cdetect -y 1} kiírja a 0x70-et.\\
+\chk Minden csatorna kiválasztása után megjelenik a 0x36.
+\end{checkbox}
+
+\section{Még hátravan (későbbi fázisok)}
+\begin{itemize}
+  \item A \ref{sec:vref}.\ és \ref{sec:motor}.\ szakaszt ismételd meg minden meghajtóra és
+    motorra.
+\end{itemize}
+
+\end{document}
