@@ -1,0 +1,406 @@
+% M1 motor torque test guide (Hungarian), roadmap milestone M1.
+% Build: latexmk -pdf m1_nyomatek_teszt.tex   (drum renders in img/, from hardware/test_rig/)
+% Source of truth for wiring and current settings: docs/wiring.md (English).
+\documentclass[a4paper,11pt]{article}
+
+% T1 encoding: proper Hungarian long accents (ő, ű) and hyphenation.
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[magyar]{babel}
+\usepackage[margin=22mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[framemethod=default]{mdframed}
+\usepackage{siunitx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, decorations.pathmorphing, patterns}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{img/}}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+% Hungarian documents: decimal comma, thin space as thousands separator (docs-style.md).
+\sisetup{output-decimal-marker={,}, group-separator={\,}, per-mode=symbol,
+  uncertainty-mode=separate, range-phrase={--}, range-units=single}
+\emergencystretch=2em  % lets long \texttt paths wrap instead of overflowing
+
+% Boxed warning for steps where a mistake destroys a part or hurts someone.
+\newmdenv[linecolor=red!70!black, linewidth=1.2pt, backgroundcolor=red!4,
+  innertopmargin=6pt, innerbottommargin=6pt]{warnbox}
+\newcommand{\warn}[1]{\begin{warnbox}\textbf{Figyelem.} #1\end{warnbox}}
+% Pass/fail box at the end of each part.
+\newmdenv[linecolor=green!45!black, linewidth=1pt, backgroundcolor=green!4,
+  innertopmargin=6pt, innerbottommargin=6pt]{passbox}
+% Checkbox for printed use at the bench.
+\newcommand{\chk}{$\square$\ }
+
+\title{Robotkar -- M1 mérföldkő\\\large Léptetőmotorok nyomatékmérése}
+\author{robotic-arm projekt}
+\date{2026-12-11}
+
+\begin{document}
+\maketitle
+
+\section*{Összefoglaló}
+A kar minden csuklóját két \emph{feltételezett} számra méreteztük: a motor használható
+nyomatékára (\qty{0.25}{\newton\metre}) és a nyomtatott cikloid hajtás hatásfokára. Ez a
+teszt az elsőt méri meg a három motortípuson (C003, C004, C005). A módszer: a motor tengelyén
+egy ismert sugarú dob van, a dobra tekert zsinóron ismert tömeg lóg, és a motor ezt emeli fel
+a csuklók sebességéhez közeli fordulatszámon. A legnagyobb tömeg, amit lépésvesztés nélkül
+felemel, adja a nyomatékot:
+\begin{equation}
+  T = m \cdot g \cdot r
+  \label{eq:torque}
+\end{equation}
+ahol $T$ a nyomaték [\unit{\newton\metre}], $m$ a lógó tömeg [\unit{\kilogram}],
+$g = \qty{9.81}{\metre\per\second\squared}$, $r$ a zsinór középvonalának sugara a dobon
+[\unit{\metre}] (egyszerű forgatónyomaték: erő szorozva erőkarral).
+
+Miért dob és nem emelőkar: emelőkarnál a nyomaték a kar szögével változik
+($T = m g L \cos\varphi$), a dobról viszont a zsinór mindig ugyanazon a sugáron fut le, így a
+nyomaték a teljes emelés alatt állandó.
+
+\subsection*{Célértékek}
+\begin{table}[H]\centering
+\caption{Szükséges nyomaték és a hozzá tartozó tömeg $r = \qty{20}{\milli\metre}$ sugarú dobon.}
+\label{tab:targets}
+\begin{tabular}{lllS[table-format=1.2]}
+  \toprule
+  Motor & Szerep & Kell legalább & {Tömeg [\unit{\kilogram}]} \\
+  \midrule
+  C003 (\qty{39.1}{\milli\metre} test) & J2 váll & \qty{0.25}{\newton\metre} & 1.27 \\
+  C004 (\qty{33.1}{\milli\metre} test) & J1 alap, J3 könyök & \qty{0.25}{\newton\metre} & 1.27 \\
+  C005 (\qty{22.2}{\milli\metre}, lapos) & J4 csukló (jelölt) & \qty{0.08}{\newton\metre} & 0.41 \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Biztonság}
+\warn{\textbf{Motort soha ne dugj be és ne húzz ki, amíg a meghajtón (A4988) feszültség van.}
+A tekercs feszültségtüskéje azonnal tönkreteszi a meghajtót. Előbb a 24\,V-ot kapcsold le
+\emph{és} az USB-t húzd ki.}
+\warn{A lógó tömeg leeshet: lépésvesztéskor vagy kikapcsoláskor a motor elengedi.
+Tegyél alá egy dobozt rongyokkal, a lábad ne legyen alatta, és a tömeg legfeljebb
+\qty{40}{\centi\metre}-re legyen a doboz felett.}
+\begin{itemize}
+  \item A 230\,V-os oldal (aljzat, tápegység) a \texttt{docs/wiring.md} 0.--3.\ szakasza
+    szerint legyen kész és ellenőrizve. Ez a teszt csak a 24\,V-os oldalon dolgozik.
+  \item A motor tartása közben melegszik: az A4988 állás közben is teljes árammal táplál.
+    \qty{1}{\ampere} felett járjon a ventilátor a meghajtók felett.
+  \item A dob túlnyúlik a tengely végén, a teher oldalirányban terheli a motor csapágyát:
+    a terhet ne rántsd és ne ejtsd a zsinórra, óvatosan akaszd rá.
+  \item A dob rögzítőcsavarja forog: a kezed és a hajad legyen távol, amíg a motor
+    engedélyezve van (\texttt{e} parancs).
+\end{itemize}
+
+\section{Amire szükség van}
+\begin{itemize}
+  \item Kész 24\,V-os oldal, egy CNC Shield V3 + Arduino Uno, egy A4988 (hűtőbordával) az
+    \textbf{X} helyen, rajta a fázis-1 léptető firmware (\texttt{firmware/README.md}).
+  \item Mérődob PETG-ből nyomtatva, fájl:
+    \nolinkurl{hardware/test_rig/Torque_Drum.stl}. Hozzá 1 db M3 $\times$ 6 hernyócsavar (ISO 4029 / DIN 916, az M3 $\times$ 8 is jó), 1 db M3 anya, \qty{1.5}{\milli\metre}-es imbuszkulcs.
+  \item Kb.\ \qty{1.5}{\metre} vékony, nem nyúló zsinór (fonott horgászzsinór vagy
+    kőműves zsinór, \qty{\approx 1}{\milli\metre}).
+  \item Teher: zacskó vagy vödör, benne vizes palackok, aprópénz vagy csavarok. Konyhai
+    mérleg a lemérésükhöz (\qty{1}{\gram} felbontás elég).
+  \item Pillanatszorító vagy asztalos szorító a motorhoz, egy darab rongy vagy
+    falap alá, hogy ne karcolja meg az asztalt.
+  \item Multiméter, tolómérő, alkoholos filc, ragasztószalag.
+  \item Számítógép a soros monitorhoz (\texttt{pio device monitor}, \num{115200} baud).
+\end{itemize}
+
+\section{Előkészítés}
+
+\subsection{Tengely és dob}
+\begin{enumerate}
+  \item Tolómérővel mérd meg a motor tengelyét: átmérő és a lapolás (D-flat) méretét. A dob
+    \qty{5.0}{\milli\metre}-es D-tengelyre készült. Ha a tengely nem
+    \qty{5.00 \pm 0.05}{\milli\metre}, szólj: a dob \texttt{d\_shaft} paraméterét
+    át kell írni és újra kell nyomtatni. C003-nál ezt egyúttal a tengelyhossz is
+    (M0 nyitott pont): ha \qty{24.3}{\milli\metre}-nél hosszabb, az a J2 tervét is érinti.
+  \item Tolómérővel mérd meg a dob hornyának fenék-átmérőjét ($d_\text{fenék}$) és a
+    zsinór vastagságát ($d_\text{zsinór}$). A tényleges sugár:
+    \begin{equation}
+      r = \frac{d_\text{fenék}}{2} + \frac{d_\text{zsinór}}{2}
+      \label{eq:radius}
+    \end{equation}
+    Ezt az értéket írd a jegyzőkönyvbe és ezzel számolj, ne a tervezett
+    \qty{20}{\milli\metre}-rel: \qty{0.5}{\milli\metre} eltérés már \qty{2.5}{\percent}
+    hiba a nyomatékban.
+  \item Tedd az M3 anyát (csúccsal lefelé) a dob agyán lévő anyacsapdába, és csavard bele
+    a hernyócsavart annyira, hogy még ne lógjon be a furatba. Csúsztasd a dobot az agyával a
+    motor felé a tengelyre úgy, hogy a furat lapja a tengely lapjára üljön, és a tengely
+    kb.\ \qty{14}{\milli\metre}-re legyen bent (az agy vége kb.\ \qty{10}{\milli\metre}-re a
+    motor homlokától). Húzd meg a hernyócsavart a lapoláson. Ha a furat szoros, a dob
+    \texttt{c\_shaft} paraméterét kell \qtyrange{0.3}{0.4}{\milli\metre}-re emelni.
+  \item Kösd a zsinórt a dob rögzítőfuratába, és alkoholos filccel húzz egy vonalat a
+    dob peremén lévő jelölővel szemben a motor testére (referenciajel).
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.45\textwidth]{rig.png}\hfill
+\includegraphics[width=0.45\textwidth]{drum.png}
+\caption{A mérődob a motoron (balra) és az agy oldaláról, az anyacsapdával, a hernyócsavar
+  furatával és a jelölő bevágással (jobbra). Modell: \texttt{hardware/test\_rig/}.}
+\label{fig:drum}
+\end{figure}
+
+\subsection{A motor rögzítése}
+A motor tengelye legyen vízszintes, és a dob nyúljon túl az asztal szélén, hogy a zsinór
+szabadon lógjon le (\ref{fig:setup}.~ábra). A szorító a motor testét fogja, egy rongy
+vagy falap közbetételével. A motortest ugyanakkora nyomatékot kap, mint a tengely, ezért ha
+nincs jól rögzítve, a motor elfordul ahelyett, hogy emelne.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[scale=1, >=Stealth, font=\small]
+  % Table top and edge
+  \fill[pattern=north east lines, pattern color=gray!60] (-5,0) rectangle (0.2,-0.35);
+  \draw[thick] (-5,0) -- (0.2,0) -- (0.2,-0.35) -- (-5,-0.35);
+  \draw[thick] (-0.3,-0.35) -- (-0.3,-3.6);
+  \node[anchor=north west, gray] at (-5,-0.4) {asztal};
+  % Motor body (side view) and clamp
+  \draw[thick, fill=gray!25] (-3.2,0) rectangle (-1.0,1.4);
+  \node at (-2.1,0.7) {motor};
+  \draw[very thick, gray!50!black] (-2.6,1.4) -- (-2.6,1.75) -- (-1.6,1.75) -- (-1.6,1.4);
+  \node[anchor=south] at (-2.1,1.75) {szorító};
+  % Shaft and drum (drum overhangs the edge)
+  \draw[thick, fill=gray!10] (-1.0,0.6) rectangle (-0.6,0.8);
+  \draw[thick, fill=orange!25] (-0.6,0.15) rectangle (0.9,1.25);
+  \draw[thick] (-0.6,0.05) -- (-0.6,1.35) (0.9,0.05) -- (0.9,1.35);
+  \node[anchor=south] at (0.15,1.35) {dob};
+  % String and hanging mass
+  \draw[thick, blue!60!black] (0.6,0.15) -- (0.6,-2.6);
+  \draw[thick, fill=blue!10] (0.15,-2.6) rectangle (1.05,-3.3);
+  \node at (0.6,-2.95) {$m$};
+  % Cushion box on the floor
+  \draw[thick, fill=brown!15] (-0.9,-3.6) rectangle (2.4,-4.3);
+  \node at (0.75,-3.95) {párnázott doboz};
+  \draw[thick] (-1.6,-4.3) -- (3.2,-4.3);
+  % Radius annotation
+  \draw[<->] (1.3,0.7) -- (1.3,0.15) node[midway, right] {$r$};
+  \draw[dashed, gray] (0.9,0.7) -- (1.4,0.7);
+  % Lift direction
+  \draw[->, thick] (1.4,-2.5) -- (1.4,-1.6) node[midway, right] {emelés};
+  \draw[<->] (2.9,-3.3) -- (2.9,-3.6) node[midway, right] {$\le \qty{40}{\centi\metre}$};
+\end{tikzpicture}
+\caption{A mérési elrendezés oldalnézetben (vázlat, nem méretarányos).}
+\label{fig:setup}
+\end{figure}
+
+\subsection{Áramkorlát (Vref) beállítása}
+A teljes leírás a \texttt{docs/wiring.md} 6.\ szakaszában (és a bekötési útmutató PDF-ben)
+van. Röviden:
+\begin{enumerate}
+  \item Olvasd le az A4988 áramérzékelő ellenállásainak feliratát ($R_\text{sense}$):
+    \texttt{R100} = \qty{0.100}{\ohm}, \texttt{R068} = \qty{0.068}{\ohm},
+    \texttt{R050} = \qty{0.050}{\ohm}.
+  \item Számold ki a feszültséget az A4988 adatlapja szerint
+    (\emph{Current Regulation} szakasz):
+    \begin{equation}
+      V_\text{ref} = I_\text{max} \cdot 8 \cdot R_\text{sense}
+      \label{eq:vref}
+    \end{equation}
+  \item \textbf{Motor kihúzva}, 24\,V be, Uno USB-n. Fekete mérőcsúcs a shield GND-jére,
+    piros a potméter fém tetejére. Műanyag csavarhúzóval állítsd be. Írd fel a
+    Vref-et egy ragasztószalagra a meghajtón.
+\end{enumerate}
+Kezdőérték minden motorra: $I_\text{max} = \qty{0.7}{\ampere}$ (a nyomtató eredeti firmware-e
+legalább ennyivel hajtotta mindegyiket). Emelni csak akkor kell, ha a motor a célértéket nem
+éri el (\ref{sec:current}.~szakasz).
+
+\begin{table}[H]\centering
+\caption{Vref az áram függvényében (\ref{eq:vref}.~egyenlet).}
+\label{tab:vref}
+\begin{tabular}{S[table-format=1.1]S[table-format=1.2]S[table-format=1.2]S[table-format=1.2]}
+  \toprule
+  {$I_\text{max}$ [\unit{\ampere}]} & {R100 [\unit{\volt}]} & {R068 [\unit{\volt}]} & {R050 [\unit{\volt}]} \\
+  \midrule
+  0.7 & 0.56 & 0.38 & 0.28 \\
+  0.8 & 0.64 & 0.44 & 0.32 \\
+  0.9 & 0.72 & 0.49 & 0.36 \\
+  1.0 & 0.80 & 0.54 & 0.40 \\
+  1.1 & 0.88 & 0.60 & 0.44 \\
+  1.2 & 0.96 & 0.65 & 0.48 \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mikrolépés és sebesség}
+Maradjon mindhárom mikrolépés-jumper (MS1, MS2, MS3) a helyén: \textbf{1/16 lépés}, azaz
+$200 \times 16 = \num{3200}$ mikrolépés fordulatonként. A firmware \texttt{v N} parancsa
+mikrolépés/másodpercben adja meg a sebességet:
+
+\begin{table}[H]\centering
+\caption{A mérési sebességek 1/16 lépésnél.}
+\label{tab:speeds}
+\begin{tabular}{lS[table-format=4]S[table-format=1.1]l}
+  \toprule
+  Parancs & {Mikrolépés/s} & {Fordulat/s} & 3 fordulat emelés \\
+  \midrule
+  \texttt{v 1600} & 1600 & 0.5 & \qty{6}{\second} \\
+  \texttt{v 3200} & 3200 & 1.0 & \qty{3}{\second} \\
+  \texttt{v 4800} & 4800 & 1.5 & \qty{2}{\second} \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+Miért csak \qty{1.5}{fordulat/s}-ig: a fázis-1 firmware-ben nincs gyorsítási rámpa,
+minden mozgás azonnal teljes sebességgel indul. Ennél gyorsabb indításnál a teher
+tehetetlensége miatt is megcsúszhat a motor, és a mérés gyengébbnek mutatná, mint amilyen.
+A csuklók tervezett \qty{\approx 2.5}{fordulat/s}-es pontjához rámpás firmware kell
+(külön lépés, lásd a \ref{sec:results}.~szakaszt).
+
+Egy emelés 3 fordulat (\num{9600} mikrolépés), ami $3 \cdot 2\pi r \approx
+\qty{38}{\centi\metre}$ emelés $r = \qty{20}{\milli\metre}$-nél.
+
+\section{Mérés}
+
+\subsection{A. Irány és üresjárat}
+\begin{enumerate}
+  \item Minden kikapcsolva. Dugd a motort a shield \textbf{X} helyére. USB a gépre, majd 24\,V be.
+  \item Soros monitorban: \texttt{a x}, \texttt{e}, \texttt{v 1600}.
+  \item Teher nélkül, csak a zsinórral: \texttt{+ 9600}. Nézd meg, merre teker. Ha a zsinórt
+    nem feltekeri, hanem letekeri, akkor a ,,fel'' parancs a \texttt{- 9600}. Írd fel.
+  \item \texttt{d} (motor elenged). Tekerd le kézzel a zsinórt, amíg a teher a doboz
+    felett \qty{\approx 2}{\centi\metre}-re lógna, és igazítsd a dob jelét a
+    referenciavonalhoz.
+\end{enumerate}
+
+\subsection{B. Tartónyomaték (álló motor)}
+Ez megmutatja, mekkora terhet tart meg a csukló állva, áram alatt.
+\begin{enumerate}
+  \item \texttt{e} (motor tart). Akaszd rá a zsákot \qty{0.5}{\kilogram}-mal (C005-nél
+    \qty{0.2}{\kilogram}-mal).
+  \item Óvatosan adj hozzá \qty{100}{\gram}-onként, amíg a dob megcsúszik (hirtelen
+    elfordul, a teher leesik a dobozba).
+  \item Az utolsó tömeg, amit még megtartott: $m_\text{tartó}$. Írd a jegyzőkönyvbe.
+\end{enumerate}
+
+\subsection{C. Használható nyomaték mozgás közben (ez a fő mérés)}
+Minden sebességre (\ref{tab:speeds}.~táblázat) külön, a lassútól a gyors felé:
+\begin{enumerate}
+  \item Kezdő teher: C003/C004 esetén \qty{0.6}{\kilogram}, C005 esetén
+    \qty{0.2}{\kilogram}. Lemérve, a zacskóval és a zsinórral együtt.
+  \item \texttt{e}, majd a sebesség (\texttt{v 1600} stb.).
+  \item Emelés: \texttt{+ 9600} (vagy amit az A.\ részben ,,fel''-nek írtál), aztán
+    leeresztés: \texttt{- 9600}.
+  \item \textbf{Ellenőrzés:} a dob jele pontosan a referenciavonalra áll vissza?
+    \begin{itemize}
+      \item Igen, és a motor közben nem kattogott, nem rángott: \textbf{sikeres} futás.
+      \item Eltolódott, vagy a motor zúgott, rángatott, megállt: \textbf{sikertelen}
+        (lépésvesztés). A teher leesése is sikertelen.
+    \end{itemize}
+  \item Ugyanezzel a teherrel még kétszer. \textbf{3 sikeres futás egymás után} = ez a tömeg
+    ,,átment''.
+  \item Növeld a terhet \qty{100}{\gram}-mal, és ismételd. Az első sikertelen
+    tömeg után menj vissza \qty{50}{\gram}-ot, és azt is próbáld ki.
+  \item Az utolsó ,,átment'' tömeg: $m_\text{max}$ ennél a sebességnél. Írd a jegyzőkönyvbe,
+    és számold ki a nyomatékot (\ref{eq:torque}.~egyenlet).
+\end{enumerate}
+Ha egy futás után a jel eltolódott, \texttt{d}-vel engedd el a motort, igazítsd vissza a
+dobot kézzel a jelhez, és csak utána folytasd.
+
+Ha a motor \emph{csak az induláskor} csúszik meg, de ha már forog, a terhet viszi: ez a
+hiányzó rámpa, nem a nyomaték hibája. Jegyezd fel (,,indulásnál'') a jegyzőkönyvben.
+
+\subsection{D. Melegedés}
+Minden új áramértéknél egyszer: \texttt{e}, a motor tart \qty{10}{\minute}-ig teher nélkül.
+Utána a kezed \qty{5}{\second}-ig rajta tudod tartani a motoron? Ha nem, ez az áram túl sok:
+menj vissza egy lépcsőt (\qty{0.1}{\ampere}). A meghajtó hűtőbordája is legyen még megfogható.
+
+\subsection{E. Ha a motor nem éri el a célértéket}
+\label{sec:current}
+\begin{enumerate}
+  \item Kapcsolj le mindent, húzd ki a motort, emeld az áramot \qty{0.1}{\ampere}-rel
+    (\ref{tab:vref}.~táblázat), írd fel az új Vref-et.
+  \item Ismételd a D.\ (melegedés), majd a C.\ részt.
+  \item Legfeljebb \qty{1.2}{\ampere}: az A4988 gyakorlati határa, a ventilátor járjon.
+\end{enumerate}
+Mindig írd fel, melyik áramnál mérted az eredményt: a nyomaték az árammal arányos. Ha egy
+motor \qty{1.2}{\ampere}-en sem éri el a célt, az azt jelenti, hogy \emph{a meghajtó nem ad
+elég áramot}, nem feltétlenül azt, hogy a motor gyenge.
+
+\subsection{F. A következő motor}
+Kapcsolj le mindent (24\,V \emph{és} USB), csak utána cseréld a motort. A dob átkerül az új
+tengelyre. Sorrend: C003, C004, C005. A pótmotorokat (C003 és C004 második példánya) is
+érdemes lemérni, ha van idő: így kiderül, mennyire szórnak.
+
+\section{Kiértékelés}
+\label{sec:results}
+
+\begin{passbox}
+\textbf{Sikeres M1 nyomatékteszt}, ha minden motornak van mért $T$ értéke mindhárom
+sebességen, a hozzá tartozó áramerősséggel. A célértékek (\ref{tab:targets}.~táblázat)
+a \qty{1.5}{fordulat/s}-es oszlopra vonatkoznak:
+C003 és C004 legalább \qty{0.25}{\newton\metre}, C005 legalább \qty{0.08}{\newton\metre}.
+\end{passbox}
+
+\begin{table}[H]\centering
+\caption{Gyors átváltás tömegről nyomatékra, $r = \qty{20}{\milli\metre}$
+  (más sugárnál számolj a \ref{eq:torque}.~egyenlettel).}
+\label{tab:conversion}
+\begin{tabular}{S[table-format=1.1]S[table-format=1.3]@{\hspace{2em}}S[table-format=1.1]S[table-format=1.3]}
+  \toprule
+  {$m$ [\unit{\kilogram}]} & {$T$ [\unit{\newton\metre}]} &
+  {$m$ [\unit{\kilogram}]} & {$T$ [\unit{\newton\metre}]} \\
+  \midrule
+  0.2 & 0.039 & 1.2 & 0.235 \\
+  0.4 & 0.078 & 1.4 & 0.275 \\
+  0.6 & 0.118 & 1.6 & 0.314 \\
+  0.8 & 0.157 & 1.8 & 0.353 \\
+  1.0 & 0.196 & 2.0 & 0.392 \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+Mit jelent az eredmény:
+\begin{itemize}
+  \item \textbf{Eléri:} a \texttt{docs/mechanics.md} méretezése érvényes, jöhet az M2 (J2
+    prototípus).
+  \item \textbf{C003/C004 nem éri el \qty{1.2}{\ampere}-en:} a J2 méretezést újra kell
+    számolni a mért értékkel (rugós kiegyensúlyozás, erősebb motor vagy kétlépcsős
+    hajtás, ahogy az M2 kilépési feltétele mondja).
+  \item \textbf{C005 nem éri el:} a J4-hez is új motor kell (2.\ beszerzési hullám).
+\end{itemize}
+
+Utána: a kitöltött jegyzőkönyv számait add át, bekerülnek a \texttt{docs/mechanics.md}-be,
+és újraszámoljuk a méretezést. A \qty{2.5}{fordulat/s}-es mérési pont (a csuklók
+valódi sebessége) a rámpás firmware után jön.
+
+\newpage
+\section*{Mérési jegyzőkönyv}
+Motoronként egy blokk. Nyomtasd ki, és töltsd ki kézzel a mérés közben.
+
+\newcommand{\recordblock}{%
+\noindent\begin{minipage}{\textwidth}% keeps one motor's block on one page
+\renewcommand{\arraystretch}{1.6}%
+\begin{tabularx}{\textwidth}{|l|X|l|X|}
+  \hline
+  Motor (C003/C004/C005, példány) & & Dátum & \\ \hline
+  $R_\text{sense}$ felirat & & $V_\text{ref}$ [\unit{\volt}] & \\ \hline
+  $I_\text{max}$ [\unit{\ampere}] & & $r$ [\unit{\milli\metre}] (\ref{eq:radius}. egy.) & \\ \hline
+  ,,Fel'' parancs (\texttt{+}/\texttt{-}) & & Tengely $\varnothing$ [\unit{\milli\metre}] & \\ \hline
+  Tartó $m_\text{tartó}$ [\unit{\kilogram}] & & $T_\text{tartó}$ [\unit{\newton\metre}] & \\ \hline
+  Melegedés \qty{10}{\minute} után OK? & & Ventilátor járt? & \\ \hline
+\end{tabularx}\par\smallskip
+\begin{tabularx}{\textwidth}{|l|l|X|X|X|}
+  \hline
+  Sebesség & Fordulat/s & $m_\text{max}$ [\unit{\kilogram}] & $T$ [\unit{\newton\metre}] & Megjegyzés \\ \hline
+  \texttt{v 1600} & 0,5 & & & \\ \hline
+  \texttt{v 3200} & 1,0 & & & \\ \hline
+  \texttt{v 4800} & 1,5 & & & \\ \hline
+\end{tabularx}
+\end{minipage}\par\bigskip}
+
+\recordblock
+\recordblock
+\recordblock
+
+\end{document}

@@ -9,7 +9,7 @@ software, 5 integration).
 - Done: mains side wired and documented (`docs/psu.md`); phase-1 jog firmware; requirements
   draft; joint sizing; J2 cycloid drive modelled and redesigned as a hollow-centre can;
   concept model; base enclosure modelled (`hardware/base/`), tipping checked; wave 1 partly
-  ordered (189.02 lei, `docs/bom.md`).
+  ordered (292.02 lei, `docs/bom.md`).
 - Requirements signed off 2026-12-10.
 - Waiting on Mara: the inlet fuse rating (C021).
 - Not done: nothing has moved yet. Motor torques, cycloid efficiency and printed backlash are
@@ -38,7 +38,8 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - [x] Measure donor stepper cables (2026-12-11): 55, 11, 7 cm; only the 55 cm one reaches a joint.
 - [ ] Sort the screws (C014) into M3/M4/M5.
 - [ ] Order **purchase wave 1** (below). Partly ordered 2026-12-10: A4988 x7, jumper
-  caps, CNC Shield V3 x2, XL4015, PCA9548 multiplexer (`docs/bom.md`, "Ordered").
+  caps, CNC Shield V3 x2, XL4015, PCA9548 multiplexer (`docs/bom.md`, "Ordered");
+  AS5600 x6 on 2026-12-11.
   On hand, not needed: Pi supply, 2 USB A-B cables. LCD power meter dropped
   2026-12-11 (no replacement; multimeter for checks). Shops and prices: `parts_to_get.txt`.
 - [x] Set the budget: 800 lei (`docs/requirements.md`).
@@ -49,8 +50,9 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
   Vref per motor current).
 - [ ] 24 V side + XL4015, first power-up checks.
 - [ ] Jog every driver slot with the phase-1 firmware.
-- [ ] Measure usable torque of C003, C004 and C005: a lever arm on the shaft lifting a known
-  mass, at the step rate the joints will use. Write the result into `docs/mechanics.md`.
+- [ ] Measure usable torque of C003, C004 and C005: a drum on the shaft lifting a known
+  mass, at the step rate the joints will use. Procedure (Hungarian):
+  `docs/tests/m1_torque/m1_nyomatek_teszt.tex`, drum: `hardware/test_rig/`. Write the result into `docs/mechanics.md`.
   C003 and C004 need >= 0.25 N*m (J2, J1/J3 sizing), C005 >= 0.08 N*m (wrist). Record the
   I_max used: torque scales with current, and the 0.25 N*m assumption is for a motor at
   its rated current, which the A4988 (capped at 1.2 A) may not reach. A miss at 1.2 A means
@@ -141,12 +143,12 @@ Starts after M2's exit. CAD by the `gazlowe-cad` agent.
 - Exit: the arm meets the targets in `docs/requirements.md`.
 
 ## Purchase waves
-Budget 800 lei in total (`docs/requirements.md`), 189.02 spent on 2026-12-10. Still two
+Budget 800 lei in total (`docs/requirements.md`), 292.02 spent by 2026-12-11. Still two
 waves, because wave 2 depends on the J2 test.
 
 | Wave | When | What (`docs/bom.md`) |
 |------|------|----------------------|
-| 1 | M0 | Ordered: A4988 x7, CNC Shield x2, jumper caps, XL4015, PCA9548. Still to buy: fuse holders + fuses, 18 AWG wire, 90 deg USB-B adapters (only if needed), AS5600 encoders x6 + 6-core encoder cable, J2 hardware (6803 x2, 6802 x2, 6 mm balls x61, 3x16 dowels x54, Ø4 rod), M3 heat-set inserts, base screws, PETG if short |
+| 1 | M0 | Ordered: A4988 x7, CNC Shield x2, jumper caps, XL4015, PCA9548, AS5600 x6. Still to buy: fuse holders + fuses, 18 AWG wire, 90 deg USB-B adapters (only if needed), 6-core encoder cable, J2 hardware (6803 x2, 6802 x2, 6 mm balls x61, 3x16 dowels x54, Ø4 rod), M3 heat-set inserts, base screws, PETG if short |
 | 2 | M6 | Wrist motors (2-3), stepper cables, 608ZZ bearings, base bearing / slewing ring, MG996R, cycloid hardware for J1, J3-J6 |
 
 Prices for the rest of wave 1 (web search, 2026-12-10, to verify): `parts_to_get.txt`.
