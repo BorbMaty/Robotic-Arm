@@ -48,8 +48,15 @@ every file, so all parts are grounded at the origin instead of constrained.
 - PSU on two printed rails, bottom at Z = `psu_z0` = 11 mm (8 mm air gap), top at 61.3 mm.
 - Box 235 (X) x 285 (Y) x 75 mm + 3 mm lid. Seam at `seam_y` = 84 mm: left halves 226.5 mm
   wide, right halves 58.5 mm (all parts fit the 256 mm bed; largest 235 x 226.5 mm).
-- The seam is bolted through flanges: a 10 mm floor flange (3x M3x16 + nut) and a rib in the
-  front and back walls (2x M3x16 + nut each).
+- The seam is bolted through flanges: a 10 mm floor flange (3x M3x12, X = `seam_bx1..3` =
+  -310/-260/-130) and a rib in the front and back walls (2x M3x16 + nut each). The floor-flange
+  nuts drop into top-loading slots in Tray_L (`seam_nut_*`: 5.9 x 2.8 mm, open to the top, floor
+  at Z 4.8 so the nut's corner rests there and it centres on the hole; 1.2 mm wall to the
+  flange face, 2.0 mm bearing wall to the seam). Why: the PSU terminal rail ends 2.2 mm in front
+  of the flange face, so there is no room to hold a loose nut there. M3x12 because an M3x16
+  would hit that rail (tip at Y 74 vs rail end 75.8); the M3x12 tip ends flush with the flange
+  face and sticks 1.6 mm out of the nut (`chk_bolt_eng`, `chk_bolt_rail`, `chk_nut_wall`).
+  Fit the floor bolts before the PSU.
 - The tile bolts to the box front wall through 3 tabs (M3x12 + nut). Width 240 mm comes from
   the tipping check (`docs/mechanics.md`, "Tipping"): SF 2.09 sideways, 2.35 forward.
 
@@ -90,7 +97,8 @@ measured `psu_fan_d/dx/dy`), `fan_drv_*`, `tile_*`, `j1_pcd/j1_n`. PSU mounting 
 `psu_air`, `psu_z0`, `psu_vent0/1`, `psu_clr`, `m4_len`, `exb_*` (back-wall exhaust), `lead_*`.
 Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with CHECK):
 `chk_head` (baffle >= 6 mm over the PSU), `chk_m4_eng`, `chk_m4_max`, `chk_seal_rib`,
-`chk_seal_pad`, `chk_exb`, `chk_air` (gap >= 6 mm).
+`chk_seal_pad`, `chk_exb`, `chk_air` (gap >= 6 mm), `chk_nut_wall` (>= 1.2 mm behind the nut),
+`chk_bolt_eng` (bolt >= 1 mm past the nut), `chk_bolt_rail` (bolt tip clear of the PSU rail).
 
 ## Status
 - [x] Tipping check (`docs/mechanics.md`).
@@ -113,6 +121,15 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
   no sick features. Halves still split cleanly (all changes on the L halves, Y < 75.8),
   interference none, STLs re-exported, drawings refreshed. Local backups in
   `backup_pre_psu_rails/`.
+- [x] Seam floor-flange nut slots (2026-12-11): the nuts at X -310/-260 could not be fitted
+  behind the PSU rail. 3 top-loading M3 nut slots in Tray_L (`SeamNutSlots`, all 3 bolts for
+  one assembly method), floor bolts M3x16 -> M3x12, bolt X positions made parameters.
+  Tray_L -328.9 mm³ (= 3 x (5.9 x 2.8 x 8.175 - pi x 1.7² x 2.8), as calculated), other parts
+  unchanged; flexed `seam_h` 8/12, `seam_nut_wo` 1/1.6, `seam_nut_af` 5/6, `seam_y` 86/88: no sick
+  features; interference none; `Base_Tray_L.stl` re-exported. Drawing: DETAIL D + note 8 added
+  on the Tray_L sheet, hole callouts and parts list updated in the `.idw`, **but the Tray_L sheet's
+  base views came out empty after the update, so the PDF was not refreshed** (still the
+  pre-slot version). Local backups in `backup_pre_seam_slots/`.
 - [ ] Before printing, check (all guessed, all parameters):
   - Uno stack height (45 mm assumed, with A4988 heatsinks) vs the driver fan at 65-75 mm.
   - PSU 115/230 V switch faces the back wall once mounted: set it to **230 V before
