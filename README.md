@@ -1,19 +1,42 @@
 # robotic-arm
 
-A fully fledged robotic arm designed from a salvaged 3D printer: its steppers, drivers,
-rails and electronics are reused for the arm's joints.
+A 6-DOF robotic arm with a spherical wrist and a gripper, built from a salvaged Magician Max
+3D printer: its steppers, drivers and electronics are reused, the mechanics are designed from
+scratch in Inventor and 3D printed. Target: ~250 g payload at ~30 cm reach.
+
+Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requirements.md`.
+
+## Architecture
+- **Host:** Raspberry Pi 4, Python 3.12. Kinematics (closed-form FK/IK), trajectory timing and
+  the serial link to both boards. Joint angles come from an AS5600 absolute encoder at each
+  joint output, read over I2C through a TCA9548A mux. No limit switches, no homing.
+- **Firmware:** 2x Arduino Uno + CNC Shield V3 + A4988. Uno A drives J1-J3, Uno B drives
+  J4-J6 and the MG996R gripper servo. The host keeps them in step by sending equal-duration
+  moves; step generation stays on the Unos.
+- **Mechanics:** every joint is a printed single-stage cycloidal drive inside a round "can"
+  (UR3-style look), motor off-axis with a hollow centre for the encoder magnet.
+  Sizing and ratios: `docs/mechanics.md`.
+- **Power:** 24 V S-360-24 PSU -> 5 A fuse -> both shields; XL4015 5 V buck for the servo.
+  The mains inlet switch is the power stop. Details: `docs/wiring.md`, `docs/psu.md`.
 
 ## Layout
-- `src/robotic_arm/` - host-side Python (kinematics, control, communication with firmware)
-- `firmware/` - microcontroller code (platform TBD, see `firmware/README.md`)
+- `src/robotic_arm/` - host package: `kinematics`, `motion`, `encoders`, `config`, simulators
+- `config/arm.toml` - hardware calibration (link lengths, drive ratios, joint limits, encoder offsets)
+- `firmware/joint_controller/` - PlatformIO project, currently the phase-1 jog test (`firmware/README.md`)
+- `hardware/` - Inventor models and STLs: `arm/` (concept, J2 drive), `base/` (electronics
+  enclosure), `psu_cap/` (PSU enclosure), `test_rig/` (M1 torque drum). Each has a README.
+- `docs/` - wiring, PSU, BOM, mechanics, roadmap; LaTeX guides in `assembly/base/`,
+  `tests/m1_torque/` and `wiring_hu/` (Hungarian), build with `latexmk -pdf`
 - `tests/` - pytest suite
-- `Component_Inventory.xlsx` - parts salvaged from the printer
+- `Component_Inventory.xlsx` - parts on hand; `docs/bom.md` - roles and what to buy
 
 ## Run
 ```sh
 uv sync
-uv run robotic-arm
+uv run python -m robotic_arm.sim          # animated arm tracing a square with the real IK
+uv run python -m robotic_arm.teleop_sim   # interactive: joint and pose sliders
 ```
+`uv run robotic-arm` is a placeholder until the control loop exists.
 
 ## Test and lint
 ```sh
