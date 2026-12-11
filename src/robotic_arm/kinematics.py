@@ -71,19 +71,19 @@ def load_arm(path: Path = DEFAULT_CONFIG) -> Arm:
     return Arm(**cfg["geometry"], q_min=q_min, q_max=q_max)
 
 
-def _rot_x(a: float) -> np.ndarray:
+def rot_x(a: float) -> np.ndarray:
     """Rotation matrix about X by `a` rad."""
     c, s = np.cos(a), np.sin(a)
     return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
 
 
-def _rot_y(a: float) -> np.ndarray:
+def rot_y(a: float) -> np.ndarray:
     """Rotation matrix about Y by `a` rad."""
     c, s = np.cos(a), np.sin(a)
     return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
 
 
-def _rot_z(a: float) -> np.ndarray:
+def rot_z(a: float) -> np.ndarray:
     """Rotation matrix about Z by `a` rad."""
     c, s = np.cos(a), np.sin(a)
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
@@ -104,14 +104,14 @@ def _chain(arm: Arm, q) -> tuple[np.ndarray, np.ndarray]:
     """
     q1, q2, q3, q4, q5, q6 = q
     # A lift is a rotation about -Y: it turns the link's +X towards +Z.
-    r_arm = _rot_z(q1) @ _rot_y(-(q2 + q3))
-    rot = r_arm @ _rot_x(q4) @ _rot_y(-q5) @ _rot_x(q6)
+    r_arm = rot_z(q1) @ rot_y(-(q2 + q3))
+    rot = r_arm @ rot_x(q4) @ rot_y(-q5) @ rot_x(q6)
     # Points in the arm plane before the base yaw, then all rotated by q1 at once.
     shoulder = np.array([0, arm.side_offset, arm.shoulder_height])
     elbow = shoulder + arm.upper_arm * np.array([np.cos(q2), 0, np.sin(q2)])
     wrist = elbow + arm.forearm * np.array([np.cos(q2 + q3), 0, np.sin(q2 + q3)])
     local = np.array([[0, 0, 0], [0, 0, arm.shoulder_height], shoulder, elbow, wrist])
-    points = local @ _rot_z(q1).T
+    points = local @ rot_z(q1).T
     tip = points[-1] + arm.tool * rot[:, 0]
     return np.vstack([points, tip]), rot
 
@@ -201,7 +201,7 @@ def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
         q3 = elbow_sign * np.arccos(np.clip(c3, -1.0, 1.0))
         q2 = np.arctan2(h, r) - np.arctan2(l3 * np.sin(q3), l2 + l3 * np.cos(q3))
         # q4-q6 from the rotation left over after the arm.
-        m = (_rot_z(q1) @ _rot_y(-(q2 + q3))).T @ rot
+        m = (rot_z(q1) @ rot_y(-(q2 + q3))).T @ rot
         for q4, q5, q6 in _wrist_solutions(m, q_ref[3]):
             sols.append(_wrap(np.array([q1, q2, q3, q4, q5, q6])))
 
@@ -215,3 +215,20 @@ def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
     # Plain (unwrapped) distance: no joint can pass through +-180 deg (limits are inside
     # it, checked in load_arm), so 179 -> -179 deg is a 358 deg move, not 2 deg.
     return sorted(ok, key=lambda q: float(np.sum(np.abs(q - q_ref))))
+
+
+def largest_step(q_from, q_to) -> tuple[int, float]:
+    """The joint that moves most between two joint vectors, and how far.
+
+    Why: `inverse` returns the nearest solution *inside the limits*, so when the current
+    branch hits a limit the result can jump to another branch (a near-full wrist turn).
+    Callers compare this step against their own threshold and refuse the move.
+
+    Args:
+        q_from, q_to: six joint angles each, rad (unwrapped: a joint can't cross +-180 deg).
+    Returns:
+        (joint index 0-5, absolute step in rad).
+    """
+    step = np.abs(np.asarray(q_to, dtype=float) - np.asarray(q_from, dtype=float))
+    i = int(np.argmax(step))
+    return i, float(step[i])
