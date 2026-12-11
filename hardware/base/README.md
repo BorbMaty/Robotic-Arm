@@ -127,9 +127,9 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
   Tray_L -328.9 mm³ (= 3 x (5.9 x 2.8 x 8.175 - pi x 1.7² x 2.8), as calculated), other parts
   unchanged; flexed `seam_h` 8/12, `seam_nut_wo` 1/1.6, `seam_nut_af` 5/6, `seam_y` 86/88: no sick
   features; interference none; `Base_Tray_L.stl` re-exported. Drawing: DETAIL D + note 8 added
-  on the Tray_L sheet, hole callouts and parts list updated in the `.idw`, **but the Tray_L sheet's
-  base views came out empty after the update, so the PDF was not refreshed** (still the
-  pre-slot version). Local backups in `backup_pre_seam_slots/`.
+  on the Tray_L sheet, hole callouts and parts list updated in the `.idw`. The derived-body rebuild left the
+  Tray_L views bound to the old body (empty views); re-bound by hiding and showing the body
+  in each view, PDF re-exported. Local backups in `backup_pre_seam_slots/`.
 - [ ] Before printing, check (all guessed, all parameters):
   - Uno stack height (45 mm assumed, with A4988 heatsinks) vs the driver fan at 65-75 mm.
   - PSU 115/230 V switch faces the back wall once mounted: set it to **230 V before

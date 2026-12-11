@@ -19,13 +19,13 @@ measurements, assuming ~3.4 mm M4 tapped holes.
 | Other long side | 2 screw holes (positions not measured) |
 | Bottom vent slots | two strips, 20 mm wide, along both long edges, from 30 mm to 182.8 mm from the terminal end (152.8 mm long). The PSU must not stand flat on a floor: it exhausts downward (measured 2026-12-11) |
 | Top vent slots | start ~35 mm from the terminal end (photo estimate): the cap's top must stop before them |
-
-Orientation: "left/right" looking at the terminal end with the PSU standing on its bottom; the
-4-hole switch face is on the right.
 | Terminal strip | open from above over the last ~20-25 mm (photo estimate) |
 | Inlet cutout (body) | 46.3 x 26.6 mm |
 | Inlet screw holes | 54.4 mm between centres (M3) |
 | Inlet depth behind panel | 21.6 mm body; ~50 mm free space needed including the spade connectors |
+
+Orientation: "left/right" looking at the terminal end with the PSU standing on its bottom; the
+4-hole switch face is on the right.
 
 ## Inlet module map (measured 2026-11-30)
 
