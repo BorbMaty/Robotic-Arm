@@ -86,6 +86,33 @@ def _wrap(q: np.ndarray) -> np.ndarray:
     return np.pi - np.mod(np.pi - q, 2 * np.pi)
 
 
+def _chain(arm: Arm, q) -> tuple[np.ndarray, np.ndarray]:
+    """Joint positions and tool rotation for joint angles `q` (the shared FK maths).
+
+    Returns:
+        points: 6x3 array, m: base origin, shoulder on the base axis, shoulder on the arm
+            plane (side offset), elbow, wrist centre, grip point.
+        rot: 3x3 tool rotation (tool X axis = approach direction).
+    """
+    q1, q2, q3, q4, q5, q6 = q
+    # A lift is a rotation about -Y: it turns the link's +X towards +Z.
+    r_arm = _rot_z(q1) @ _rot_y(-(q2 + q3))
+    rot = r_arm @ _rot_x(q4) @ _rot_y(-q5) @ _rot_x(q6)
+    # Points in the arm plane before the base yaw, then all rotated by q1 at once.
+    shoulder = np.array([0, arm.side_offset, arm.shoulder_height])
+    elbow = shoulder + arm.upper_arm * np.array([np.cos(q2), 0, np.sin(q2)])
+    wrist = elbow + arm.forearm * np.array([np.cos(q2 + q3), 0, np.sin(q2 + q3)])
+    local = np.array([[0, 0, 0], [0, 0, arm.shoulder_height], shoulder, elbow, wrist])
+    points = local @ _rot_z(q1).T
+    tip = points[-1] + arm.tool * rot[:, 0]
+    return np.vstack([points, tip]), rot
+
+
+def link_points(arm: Arm, q) -> np.ndarray:
+    """Positions of the arm's joints for drawing it (see `_chain` for the order), m."""
+    return _chain(arm, q)[0]
+
+
 def forward(arm: Arm, q) -> np.ndarray:
     """Pose of the grip point for joint angles `q`.
 
@@ -96,19 +123,10 @@ def forward(arm: Arm, q) -> np.ndarray:
         4x4 homogeneous transform: rotation (tool X axis = approach direction) and
         position (m) in the base frame.
     """
-    q1, q2, q3, q4, q5, q6 = q
-    # A lift is a rotation about -Y: it turns the link's +X towards +Z.
-    r_arm = _rot_z(q1) @ _rot_y(-(q2 + q3))
-    elbow = arm.upper_arm * np.array([np.cos(q2), 0, np.sin(q2)])
-    wrist_local = elbow + arm.forearm * np.array([np.cos(q2 + q3), 0, np.sin(q2 + q3)])
-    wrist = _rot_z(q1) @ (
-        np.array([0, arm.side_offset, arm.shoulder_height]) + wrist_local
-    )
-    rot = r_arm @ _rot_x(q4) @ _rot_y(-q5) @ _rot_x(q6)
-
+    points, rot = _chain(arm, q)
     pose = np.eye(4)
     pose[:3, :3] = rot
-    pose[:3, 3] = wrist + arm.tool * rot[:, 0]
+    pose[:3, 3] = points[-1]
     return pose
 
 

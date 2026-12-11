@@ -6,7 +6,13 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from robotic_arm.kinematics import UnreachableError, forward, inverse, load_arm
+from robotic_arm.kinematics import (
+    UnreachableError,
+    forward,
+    inverse,
+    link_points,
+    load_arm,
+)
 
 ARM = load_arm()
 DEG = np.pi / 180
@@ -40,6 +46,14 @@ def test_base_yaw_turns_the_side_offset_too() -> None:
     """q1 = 90 deg rotates the whole arm, offset included, about +Z."""
     pose = forward(ARM, np.array([90, 0, 0, 0, 0, 0]) * DEG)
     assert_allclose(pose[:3, 3], [-0.071, 0.40, 0.16], atol=ATOL)
+
+
+def test_link_points_end_at_forward_pose() -> None:
+    """The drawn arm ends at the grip point and starts at the base origin."""
+    q = np.array([30, 20, -50, 10, -40, 5]) * DEG
+    pts = link_points(ARM, q)
+    assert_allclose(pts[0], 0, atol=ATOL)
+    assert_allclose(pts[-1], forward(ARM, q)[:3, 3], atol=ATOL)
 
 
 def test_round_trip_random_poses() -> None:
