@@ -103,8 +103,8 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - Exit: the Pi moves 3 motors on each Uno in equal-duration moves that finish together.
 
 ### M5: host software (phase 4, parallel, needs no hardware)
-- [ ] Forward + inverse kinematics (Pieper, with the ~71 mm side offset), pytest against
-  known poses.
+- [x] Forward + inverse kinematics (Pieper, with the ~71 mm side offset), pytest against
+  known poses (`src/robotic_arm/kinematics.py`, geometry in `config/arm.toml`, 2026-12-11).
 - [ ] Trajectory timing (equal-duration moves split across the two Unos).
 - [ ] Encoder reader (I2C via the PCA9548 multiplexer) + check after each move that the joints arrived
   (catches missed steps).

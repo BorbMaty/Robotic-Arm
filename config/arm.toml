@@ -1,0 +1,20 @@
+# Arm geometry and joint limits, read by robotic_arm.kinematics.load_arm().
+# Frame: origin at the base's bottom centre, Z up, arm along +X at the zero pose
+# (same as hardware/arm/Arm_Skeleton.ipt). Lengths in metres.
+
+[geometry]
+# Base bottom to shoulder axis. 0.16 from the concept model (the 144 mm J2 can needs it);
+# docs/mechanics.md still has the 0.10 guess. Update once the J1/J2 modules exist.
+shoulder_height = 0.16
+upper_arm = 0.13 # shoulder axis to elbow axis (L2)
+forearm = 0.12 # elbow axis to wrist centre (L3)
+tool = 0.15 # wrist centre to grip point (L_tool, signed-off maximum)
+# Sideways shift of the arm plane from the base axis, along the shoulder axis (+Y at
+# q1 = 0). The drives mount on the side of each link (hardware/arm/README.md, "Side offset").
+side_offset = 0.071
+
+[limits]
+# Soft limits per joint J1..J6, degrees. Only J1 is signed off (docs/requirements.md);
+# J2-J6 are placeholders until the CAD gives the collision-free ranges.
+min_deg = [-150, -180, -180, -180, -180, -180]
+max_deg = [150, 180, 180, 180, 180, 180]

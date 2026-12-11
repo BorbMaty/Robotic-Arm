@@ -1,0 +1,89 @@
+"""Tests for robotic_arm.kinematics: known poses from the CAD skeleton + FK/IK round trips."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from numpy.testing import assert_allclose
+
+from robotic_arm.kinematics import UnreachableError, forward, inverse, load_arm
+
+ARM = load_arm()
+DEG = np.pi / 180
+ATOL = 1e-9  # m and rad; pure geometry, so only float rounding is allowed
+
+
+def test_config_loads_si_values() -> None:
+    """The config gives lengths in m and limits converted to rad."""
+    assert ARM.upper_arm == 0.13 and ARM.side_offset == 0.071
+    assert_allclose(ARM.q_max[0], 150 * DEG)
+
+
+def test_zero_pose_is_straight_out_along_x() -> None:
+    """All zeros: tool along +X, grip point at L2 + L3 + L_tool, shifted by the side offset."""
+    pose = forward(ARM, np.zeros(6))
+    assert_allclose(pose[:3, :3], np.eye(3), atol=ATOL)
+    assert_allclose(pose[:3, 3], [0.40, 0.071, 0.16], atol=ATOL)
+
+
+def test_matches_cad_skeleton_check_pose() -> None:
+    """hardware/arm/README.md: L1 = 100 mm, q2 = 45, q3 = -90, q5 = -45 -> tip (176.8, -42.9) mm.
+
+    The skeleton is a side view, so the side offset is set to 0 here.
+    """
+    arm = replace(ARM, shoulder_height=0.10, side_offset=0.0)
+    pose = forward(arm, np.array([0, 45, -90, 0, -45, 0]) * DEG)
+    assert_allclose(pose[[0, 2], 3], [0.1768, -0.0429], atol=1e-4)
+
+
+def test_base_yaw_turns_the_side_offset_too() -> None:
+    """q1 = 90 deg rotates the whole arm, offset included, about +Z."""
+    pose = forward(ARM, np.array([90, 0, 0, 0, 0, 0]) * DEG)
+    assert_allclose(pose[:3, 3], [-0.071, 0.40, 0.16], atol=ATOL)
+
+
+def test_round_trip_random_poses() -> None:
+    """For random joint angles, every IK solution reproduces the pose and the closest one
+    is the original angles."""
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        q = rng.uniform(ARM.q_min, ARM.q_max)
+        pose = forward(ARM, q)
+        sols = inverse(ARM, pose, q_current=q)
+        assert 1 <= len(sols) <= 8
+        for s in sols:
+            assert_allclose(forward(ARM, s), pose, atol=ATOL)
+        assert_allclose(sols[0], q, atol=1e-6)
+
+
+def test_wrist_singularity_keeps_q4() -> None:
+    """q5 = 0 lines up J4 and J6: IK keeps the current q4 and still reaches the pose."""
+    q = np.array([10, 30, -40, 5, 0, 15]) * DEG
+    q_now = np.array([0, 0, 0, 20 * DEG, 0, 0])
+    sols = inverse(ARM, forward(ARM, q), q_current=q_now)
+    assert_allclose(sols[0][3], 20 * DEG, atol=ATOL)
+    assert_allclose(forward(ARM, sols[0]), forward(ARM, q), atol=ATOL)
+
+
+def test_out_of_reach_raises() -> None:
+    """A target past L2 + L3 + L_tool has no solution."""
+    pose = np.eye(4)
+    pose[:3, 3] = [1.0, 0, 0.16]
+    with pytest.raises(UnreachableError):
+        inverse(ARM, pose)
+
+
+def test_wrist_inside_offset_cylinder_raises() -> None:
+    """The wrist centre can't come closer to the base axis than the side offset."""
+    pose = np.eye(4)
+    pose[:3, 3] = [ARM.tool, 0, 0.30]  # wrist centre on the base axis
+    with pytest.raises(UnreachableError):
+        inverse(ARM, pose)
+
+
+def test_joint_limits_filter_solutions() -> None:
+    """A reachable pose whose every solution breaks a limit raises."""
+    arm = replace(ARM, q_min=np.full(6, -5 * DEG), q_max=np.full(6, 5 * DEG))
+    pose = forward(ARM, np.array([90, 0, 0, 0, 0, 0]) * DEG)
+    with pytest.raises(UnreachableError):
+        inverse(arm, pose)

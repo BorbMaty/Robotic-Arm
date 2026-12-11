@@ -7,7 +7,9 @@ authors = [
     { name = "BorbMaty", email = "184969342+BorbMaty@users.noreply.github.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+]
 
 [project.scripts]
 robotic-arm = "robotic_arm:main"
