@@ -7,6 +7,7 @@ import pytest
 from numpy.testing import assert_allclose
 
 from robotic_arm.kinematics import (
+    SEAM_MARGIN_DEG,
     UnreachableError,
     forward,
     inverse,
@@ -18,6 +19,9 @@ from robotic_arm.kinematics import (
 ARM = load_arm()
 DEG = np.pi / 180
 ATOL = 1e-9  # m and rad; pure geometry, so only float rounding is allowed
+# Same geometry with +-180 deg limits, for tests of the maths at the wrap seam (the real
+# config keeps every joint SEAM_MARGIN_DEG away from it).
+WIDE = replace(ARM, q_min=np.full(6, -np.pi), q_max=np.full(6, np.pi))
 
 
 def test_config_loads_si_values() -> None:
@@ -124,9 +128,9 @@ _R0_Q3 = (
 )
 def test_round_trip_at_boundaries(q_deg) -> None:
     """Poses exactly on a workspace boundary are still solved."""
-    pose = forward(ARM, np.radians(q_deg))
-    for s in inverse(ARM, pose):
-        assert_allclose(forward(ARM, s), pose, atol=1e-7)
+    pose = forward(WIDE, np.radians(q_deg))
+    for s in inverse(WIDE, pose):
+        assert_allclose(forward(WIDE, s), pose, atol=1e-7)
 
 
 def test_roll_is_right_handed() -> None:
@@ -141,7 +145,9 @@ def test_closest_solution_does_not_cross_180() -> None:
     take through +-180; the wrist-flip solution (J4 = 1 deg) is the shorter real move."""
     q_now = np.radians([0, 30, -40, 170, 5, 90])
     pose = forward(ARM, np.radians([0, 30, -40, -179, 20, 0]))
-    assert_allclose(np.degrees(inverse(ARM, pose, q_current=q_now)[0][3]), 1, atol=1e-6)
+    assert_allclose(
+        np.degrees(inverse(WIDE, pose, q_current=q_now)[0][3]), 1, atol=1e-6
+    )
 
 
 @pytest.mark.parametrize(
@@ -150,10 +156,13 @@ def test_closest_solution_does_not_cross_180() -> None:
         "min_deg = [-150, -180, -180, -180, -180]\nmax_deg = [150, 180, 180, 180, 180]",
         "min_deg = [10, 0, 0, 0, 0, 0]\nmax_deg = [10, 1, 1, 1, 1, 1]",
         "min_deg = [-200, 0, 0, 0, 0, 0]\nmax_deg = [10, 1, 1, 1, 1, 1]",
+        # Within +-180 but inside the seam margin: J4 at 176 deg could read as -184.
+        "min_deg = [-150, -175, -175, -175, -175, -175]\nmax_deg = [150, 175, 175, 176, 175, 175]",
     ],
 )
 def test_load_arm_rejects_bad_limits(tmp_path, limits) -> None:
-    """Too few values, min >= max, or a range past +-180 deg fail at load, not later."""
+    """Too few values, min >= max, or a limit within SEAM_MARGIN_DEG of +-180 deg fail
+    at load, not later."""
     cfg = tmp_path / "arm.toml"
     geometry = "\n".join(
         f"{k} = 0.1"
@@ -171,3 +180,10 @@ def test_largest_step_names_the_joint() -> None:
     )
     assert j == 4
     assert_allclose(np.degrees(step), 358)
+
+
+def test_config_limits_keep_the_wrap_seam_unreachable() -> None:
+    """Every configured limit sits at least SEAM_MARGIN_DEG inside +-180 deg, so neither
+    an IK solution nor an encoder reading can land on the wrong side of the seam."""
+    edge = np.radians(180 - SEAM_MARGIN_DEG)
+    assert np.all(ARM.q_min >= -edge) and np.all(ARM.q_max <= edge)

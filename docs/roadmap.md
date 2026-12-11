@@ -105,12 +105,16 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 ### M5: host software (phase 4, parallel, needs no hardware)
 - [x] Forward + inverse kinematics (Pieper, with the ~71 mm side offset), pytest against
   known poses (`src/robotic_arm/kinematics.py`, geometry in `config/arm.toml`, 2026-12-11).
-- [ ] Trajectory timing (equal-duration moves split across the two Unos).
+- [x] Trajectory timing (equal-duration moves split across the two Unos): `motion.py`,
+  2026-12-11. Constant speed for now; add the ramp once M4 decides who shapes it.
 - [ ] Encoder reader (I2C via the PCA9548 multiplexer) + check after each move that the joints arrived
-  (catches missed steps).
+  (catches missed steps). Done without hardware (2026-12-11): counts -> angles and the
+  arrival check (`encoders.py`). Left: the I2C read, on the Pi.
 - [ ] Serial link + config files (steps/rad, limits, encoder zero offsets, tool length/mass).
+  Config done (2026-12-11): `[drives]` and `[encoders]` in `config/arm.toml`; tool mass
+  waits for a user. Left: the serial link, after M4 fixes the protocol.
 - [x] Simulated arm (FK plot) so this runs before the hardware exists
-  (`uv run python -m robotic_arm.sim`, 2026-12-11).
+  (`uv run python -m robotic_arm.sim`; interactive: `robotic_arm.teleop_sim`, 2026-12-11).
 - Exit: `uv run pytest` green; a Cartesian target gives joint moves in simulation.
 
 ### M6: remaining joints and links (phase 3)

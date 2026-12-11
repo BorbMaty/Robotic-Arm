@@ -1,0 +1,148 @@
+"""Move timing: joint targets -> step counts and one shared duration for both Unos.
+
+The boards are coordinated by sending equal-duration moves (CLAUDE.md, "Architecture"):
+Uno A steps J1-J3 and Uno B steps J4-J6, each axis at its own constant rate, so all six
+joints start and finish together. Step generation stays on the Unos.
+
+shortcut: moves are timed at constant speed (no acceleration ramp); add the ramp time here
+once M4 decides whether the Pi or the firmware shapes the ramp.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from robotic_arm.config import DEFAULT_CONFIG, read_section, signs, six
+from robotic_arm.kinematics import Arm, inverse
+
+
+@dataclass(frozen=True)
+class Drives:
+    """Stepper drive train per joint J1..J6 (from the `[drives]` config section)."""
+
+    gear_ratio: np.ndarray  # motor turns per output turn (10 = 10:1)
+    motor_steps_per_rev: int
+    microstep: int
+    max_step_rate_hz: float
+    direction: np.ndarray  # +1 / -1 per joint
+
+    @property
+    def steps_per_rad(self) -> np.ndarray:
+        """Microsteps per radian of joint output, per joint."""
+        return self.motor_steps_per_rev * self.microstep * self.gear_ratio / (2 * np.pi)
+
+
+@dataclass(frozen=True)
+class Move:
+    """One coordinated move, ready to send to both boards.
+
+    steps: signed microsteps per joint J1..J6 (direction already applied).
+    duration_s: shared duration, s; 0 if nothing moves.
+    q_end: joint angles actually reached, rad (the target rounded to whole steps, so
+        up to half a step past a target that sits exactly on a limit).
+    """
+
+    steps: np.ndarray
+    duration_s: float
+    q_end: np.ndarray
+
+    @property
+    def board_a(self) -> np.ndarray:
+        """Steps for Uno A: J1 base, J2 shoulder, J3 elbow (X, Y, Z)."""
+        return self.steps[:3]
+
+    @property
+    def board_b(self) -> np.ndarray:
+        """Steps for Uno B: J4, J5, J6 (X, Y, Z)."""
+        return self.steps[3:]
+
+
+def load_drives(path: Path = DEFAULT_CONFIG) -> Drives:
+    """Read the `[drives]` section of the arm config.
+
+    Args:
+        path: config file, `config/arm.toml` in the repo by default.
+    Returns:
+        The drive train.
+    Raises:
+        FileNotFoundError, tomllib.TOMLDecodeError, KeyError: missing file or key.
+        ValueError: wrong list length, a sign that isn't +-1, or a non-positive value.
+    """
+    cfg = read_section(path, "drives")
+    drives = Drives(
+        gear_ratio=six(cfg["gear_ratio"], "gear_ratio", path),
+        motor_steps_per_rev=int(cfg["motor_steps_per_rev"]),
+        microstep=int(cfg["microstep"]),
+        max_step_rate_hz=float(cfg["max_step_rate_hz"]),
+        direction=signs(cfg["direction"], "direction", path),
+    )
+    if (
+        np.any(drives.gear_ratio <= 0)
+        or min(drives.motor_steps_per_rev, drives.microstep, drives.max_step_rate_hz)
+        <= 0
+    ):
+        raise ValueError(f"{path}: ratios, steps, microstep and rate must be > 0")
+    return drives
+
+
+def _step_position(drives: Drives, q: np.ndarray) -> np.ndarray:
+    """Absolute step position of each joint for angles `q` (rad), signed by direction.
+
+    Why absolute: rounding each target position (not each move's delta) means rounding
+    errors never add up, however many small moves are chained.
+    """
+    return np.round(drives.direction * q * drives.steps_per_rad).astype(np.int64)
+
+
+def plan_move(arm: Arm, drives: Drives, q_from, q_to) -> Move:
+    """Step counts and shared duration to go from `q_from` to `q_to`.
+
+    The duration is set by the joint that needs the most time at `max_step_rate_hz`;
+    every other joint runs slower so all of them finish together.
+
+    Args:
+        arm: joint limits.
+        drives: drive train.
+        q_from, q_to: six joint angles each, rad.
+    Returns:
+        The move.
+    Raises:
+        ValueError: `q_to` is outside the soft limits or not finite, or `q_from` is
+            not finite.
+    """
+    q_from, q_to = np.asarray(q_from, dtype=float), np.asarray(q_to, dtype=float)
+    # Written so NaN fails: NaN compares False, and rounding it to int64 gives ~9e18 steps.
+    # q_from is not limit-checked (so a joint outside its limits can be moved back in),
+    # only checked to be a real number.
+    if not np.all(np.isfinite(q_from)):
+        raise ValueError(f"start angles not finite: {q_from}")
+    if not np.all((q_to >= arm.q_min) & (q_to <= arm.q_max)):
+        raise ValueError(
+            f"target outside the joint limits: {np.degrees(q_to).round(1)} deg"
+        )
+    pos_to = _step_position(drives, q_to)
+    steps = pos_to - _step_position(drives, q_from)
+    duration_s = float(np.max(np.abs(steps))) / drives.max_step_rate_hz
+    q_end = pos_to / (drives.direction * drives.steps_per_rad)
+    return Move(steps=steps, duration_s=duration_s, q_end=q_end)
+
+
+def move_to_pose(arm: Arm, drives: Drives, q_now, target: np.ndarray) -> Move:
+    """Plan a joint-space move that puts the grip point at `target`.
+
+    Takes the IK solution nearest `q_now` (least total joint travel). The joints move in
+    straight lines in joint space, so the grip point's path between the two poses is a
+    curve, not a straight line.
+
+    Args:
+        arm: geometry and limits.
+        drives: drive train.
+        q_now: current joint angles, rad (from the encoders on the real arm).
+        target: 4x4 grip-point pose (as returned by `kinematics.forward`).
+    Returns:
+        The move.
+    Raises:
+        UnreachableError: no solution inside the limits.
+    """
+    return plan_move(arm, drives, q_now, inverse(arm, target, q_current=q_now)[0])

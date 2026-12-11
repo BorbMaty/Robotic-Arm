@@ -1,4 +1,4 @@
-# Arm geometry and joint limits, read by robotic_arm.kinematics.load_arm().
+# Arm geometry, joint limits, drives and encoders (one file: the arm's calibration).
 # Frame: origin at the base's bottom centre, Z up, arm along +X at the zero pose
 # (same as hardware/arm/Arm_Skeleton.ipt). Lengths in metres.
 
@@ -15,6 +15,32 @@ side_offset = 0.071
 
 [limits]
 # Soft limits per joint J1..J6, degrees. Only J1 is signed off (docs/requirements.md);
-# J2-J6 are placeholders until the CAD gives the collision-free ranges.
-min_deg = [-150, -180, -180, -180, -180, -180]
-max_deg = [150, 180, 180, 180, 180, 180]
+# J2-J6 are placeholders until the CAD gives the collision-free ranges. Every limit must
+# stay within +-175 deg (kinematics.SEAM_MARGIN_DEG: keeps the encoder's +-180 seam unreachable).
+min_deg = [-150, -175, -175, -175, -175, -175]
+max_deg = [150, 175, 175, 175, 175, 175]
+
+[drives]
+# Read by robotic_arm.motion.load_drives(). One entry per joint J1..J6.
+# Cycloid ratios (motor turns per output turn) from docs/mechanics.md (first pass, to re-run after the M2 test).
+gear_ratio = [10, 45, 20, 20, 20, 20]
+motor_steps_per_rev = 200 # 1.8 deg full step, every NEMA 17 / 14 on hand
+# 1/8 step: what docs/mechanics.md ("Speed") plans for the high-ratio joints. The phase-1
+# jumpers are set to 1/16 (docs/wiring.md); this value must match the jumpers.
+microstep = 8
+# Highest step rate per axis, Hz. 4 kHz = the AccelStepper-class figure in
+# docs/mechanics.md; raise it to what M4 measures for the timer-based step generator.
+max_step_rate_hz = 4000
+# +1 or -1: flips a joint whose motor turns the wrong way for a positive angle. Set each
+# while wiring (jog +, check the joint moves in the +q direction of hardware/arm/README.md).
+direction = [1, 1, 1, 1, 1, 1]
+
+[encoders]
+# Read by robotic_arm.encoders.load_encoders(). One AS5600 per joint output.
+# Reading (deg, after `direction`) when the joint is at q = 0. Placeholders: set at M7.
+zero_offset_deg = [0, 0, 0, 0, 0, 0]
+# +1 or -1: matches the count direction to the joint's +q direction (or use the DIR pin).
+direction = [1, 1, 1, 1, 1, 1]
+# A joint further than this from its commanded angle after a move has missed steps.
+# AS5600 resolves 0.09 deg; printed-drive backlash is unknown until M2, so start loose.
+arrival_tolerance_deg = 1.0
