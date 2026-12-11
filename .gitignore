@@ -38,3 +38,11 @@ OldVersions/
 
 # Local CAD backups made before risky edits (git history holds the real versions)
 hardware/**/backup_*/
+
+# LaTeX build output (rebuild with latexmk -pdf)
+docs/assembly/**/*.pdf
+docs/assembly/**/*.aux
+docs/assembly/**/*.fdb_latexmk
+docs/assembly/**/*.fls
+docs/assembly/**/*.log
+docs/assembly/**/*.out

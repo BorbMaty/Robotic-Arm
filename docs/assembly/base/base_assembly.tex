@@ -1,0 +1,248 @@
+% Assembly guide for the printed arm base (electronics enclosure + J1 tile).
+% Build: latexmk -pdf base_assembly.tex   (images in img/, rendered from Base.iam)
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[margin=22mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[framemethod=default]{mdframed}
+\usepackage{siunitx}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{img/}}
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+% Boxed warning used for every mains and "easy to destroy" step, so they stand out in print.
+\newmdenv[linecolor=red!70!black, linewidth=1.2pt, backgroundcolor=red!4,
+  innertopmargin=6pt, innerbottommargin=6pt]{warnbox}
+\newcommand{\warn}[1]{\begin{warnbox}\textbf{Warning.} #1\end{warnbox}}
+% Fastener line under each step heading.
+% Start each step on a page with room for its text and first figure.
+\newcommand{\stephead}[1]{\needspace{0.45\textheight}\subsection*{#1}}
+\newcommand{\needs}[1]{\textit{You need:} #1\par}
+
+\newcommand{\stepfig}[3][0.78]{%
+  \begin{figure}[H]\centering
+    \includegraphics[width=#1\textwidth]{#2}
+    \caption{#3}
+  \end{figure}}
+
+\title{Robotic arm base\\\large Print and assembly guide}
+\author{robotic-arm project}
+\date{2026-12-11 \quad(model state: branch \texttt{feat/base-psu-rails})}
+
+\begin{document}
+\maketitle
+
+\section*{Summary}
+The base is a printed PETG box behind the arm that holds the 24\,V PSU, the Raspberry Pi~4,
+both Arduino Uno + CNC Shield stacks, the driver fan and the mains inlet, plus a tile in front
+that will carry the J1 drive. It is printed as five parts (two tray halves, two lid halves,
+the tile) and bolted together with M3 and M4 hardware. This guide covers the checks before
+printing, the print settings, and the mechanical assembly in the order that keeps every
+screw reachable. The electrical work is \emph{not} repeated here: each step points to
+\texttt{docs/psu.md} and \texttt{docs/wiring.md}, which stay the single source for wiring.
+
+Source of truth for every dimension: the model \nolinkurl{Base_Master.ipt} and the drawings
+\nolinkurl{drawings/Base_Drawings.pdf}, both in \nolinkurl{hardware/base/} (the drawings are
+still a draft until approved).
+
+\section{Safety}
+\warn{The base holds 230\,V mains. Work inside it only with the power cord
+\textbf{unplugged}, not just switched off, and wait about 1~minute after unplugging: the PSU's
+capacitors stay charged. The lid is the barrier to the mains bay; with the lid off nothing
+separates you from the PSU terminals.}
+\begin{itemize}
+  \item Read \texttt{docs/wiring.md}, section~0, before any wiring step.
+  \item Protective earth runs from the inlet to the PSU's earth terminal. Never leave it out.
+  \item The PSU's 115/230\,V switch faces the back wall once mounted and cannot be reached
+    afterwards. On 115\,V the PSU dies at the first power-up on 230\,V.
+\end{itemize}
+
+\section{What you need}
+
+\subsection{Printed parts}
+PETG. Orientations as modelled; no supports needed. Times are rough estimates (about
+\SI{20}{cm^3/h}); slice the STLs for real numbers.
+
+\begin{table}[H]\centering
+\caption{Printed parts (STLs in \texttt{hardware/base/}).}
+\begin{tabularx}{\textwidth}{lXrr}
+\toprule
+STL & Orientation on the bed & Mass, solid [g] & Time [h] \\
+\midrule
+\texttt{Base\_Tray\_R} & floor down & 190 & $\approx$7 \\
+\texttt{Base\_Tray\_L} & floor down & 530 & $\approx$20 \\
+\texttt{Base\_Lid\_L}  & top face down, baffle pointing up & 201 & $\approx$8 \\
+\texttt{Base\_Lid\_R}  & top face down & 52 & $\approx$2 \\
+\texttt{Base\_J1\_Tile} & plate down & 375 & $\approx$10 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Hardware}
+\begin{table}[H]\centering
+\caption{Fasteners for the whole base.}
+\begin{tabularx}{\textwidth}{lrX}
+\toprule
+Fastener & Qty & Used for \\
+\midrule
+M3$\times$16 machine screw & 8 & seam wall ribs (4), driver fan (4) \\
+M3$\times$12 machine screw & 6 & seam floor flange (3), J1 tile tabs (3) \\
+M3$\times$10 machine screw & 2 & inlet ears (length to check against the ear thickness) \\
+M3 nut & 16 & seam (7), fan (4), tile (3), inlet (2) \\
+M4$\times$12 machine screw, \textbf{no washer} & 4 & PSU through the back wall \\
+M3$\times$10 self-tapping & 8 & lid (4 per half) \\
+M3$\times$8 self-tapping & 8 & Uno boards (4 each) \\
+M2.5$\times$6 self-tapping & 4 & Raspberry Pi 4 \\
+Cable ties / double-sided tape & -- & XL4015 and fuse holders (no printed mounts yet) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tools: hex keys or screwdrivers for M2.5--M4, 5.5\,mm nut driver or pliers, multimeter,
+crimping tool (for the wiring steps). Self-tapping screws cut their own thread in the printed
+pilot holes: drive them slowly, stop when snug, and avoid unscrewing them more often than
+necessary, because each cycle wears the plastic thread.
+
+\section{Before you print}
+These were guesses in the model. Check them on the real parts; each is a parameter, so a
+mismatch is a quick model change.
+\begin{enumerate}
+  \item \textbf{Uno stack height} with the A4988 heatsinks fitted: the model assumes
+    \SI{45}{mm}; the driver fan in the lid starts at \SI{65}{mm} above the floor.
+  \item \textbf{USB-B plugs} of the two Uno cables: straight or angled, and which way they
+    point.
+  \item \textbf{Headroom over the PSU terminals:} \SI{13.7}{mm} between the PSU top and the
+    lid. The fork lugs and wire bends at the terminal end must fit under it.
+  \item \textbf{M4 thread depth in the PSU:} the M4$\times$12 goes \SI{2}{mm} into the PSU
+    case. Check there is free thread and nothing directly behind the four holes.
+\end{enumerate}
+
+\section{Printing order}
+\begin{enumerate}
+  \item Print \texttt{Base\_Tray\_R} first. It is the small one and checks the inlet window
+    in a real wall and the seam flange holes: fit the inlet and a seam bolt before going on.
+  \item Then \texttt{Base\_Tray\_L} (the long print). Check the standoffs take the boards and
+    the PSU sits on its rails with its 4 holes in line with the back-wall holes.
+  \item Lid halves and tile last.
+\end{enumerate}
+Horizontal holes print slightly oval: run a drill of the nominal size through them by hand
+if a screw binds.
+
+\stepfig[0.9]{01_exploded}{Exploded view: tray halves (bottom), electronics, lid halves, J1
+tile in front.}
+
+\section{Assembly}
+The order matters: some nuts become unreachable once a later part is in. Each step says what
+must already be done.
+
+\stephead{Step 1 -- Inlet into Tray\_R}
+\needs{inlet module, 2$\times$ M3$\times$10, 2$\times$ M3 nut.}
+Push the inlet into the window in the $+Y$ wall from outside. Screws from outside, nuts on
+the inside (mains bay). Doing this on the loose half is easier than in the joined box.
+\stepfig[0.6]{06_inlet}{Inlet window and its two M3 ear holes in the $+Y$ wall.}
+
+\stephead{Step 2 -- J1 tile onto Tray\_L}
+\needs{tile, 3$\times$ M3$\times$12, 3$\times$ M3 nut.}
+Bolt the tile's three tabs to the front wall: screws from the tile side, nuts inside.
+\emph{Before the boards:} the middle nut ends up between Uno~A and Uno~B (\SI{6}{mm} gap)
+and the left one close to the Pi's USB jacks.
+\stepfig[0.6]{10_tile}{J1 tile on the front wall, held by its three tabs.}
+
+\stephead{Step 3 -- Join the tray halves}
+\needs{4$\times$ M3$\times$16 (ribs), 3$\times$ M3$\times$12 (floor), 7$\times$ M3 nut.}
+\begin{enumerate}
+  \item Drop an M3 nut into each of the three slots on top of the Tray\_L floor flange. It
+    sits on a corner and centres itself on the bolt hole.
+  \item Bring the halves together at the seam.
+  \item \textbf{Floor flange} (3$\times$ M3$\times$12): heads on the Tray\_R side, into the
+    dropped-in nuts. \textbf{Not M3$\times$16}: the longer screw runs into the PSU rail.
+    Hold a nut with a small screwdriver from the top if it turns.
+  \item \textbf{Wall ribs} (2 per rib, front and back, 4$\times$ M3$\times$16): heads on the
+    Tray\_R side, nuts on the Tray\_L side. The back-rib nuts sit in the \SI{7}{mm} channel
+    behind the PSU, so this step must come before the PSU.
+  \item Tighten evenly so the floor stays flush across the seam. Snug, not tight: a
+    \SI{2}{mm} printed wall behind each floor nut takes the load.
+\end{enumerate}
+\stepfig[0.5]{02_tray_seam}{Tray halves before joining: floor flange and wall ribs.}
+\stepfig[0.6]{03_seam_detail}{Seam face of Tray\_L: floor flange with the three nut slots
+and the back-wall rib.}
+
+\stephead{Step 4 -- PSU}
+\needs{4$\times$ M4$\times$12, no washers.}
+\warn{Set the PSU's 115/230\,V switch to \textbf{230} now. Once mounted, it faces the back
+wall.}
+\begin{enumerate}
+  \item Look at the empty tray: the PSU stands on two rails, \SI{8}{mm} above the floor. The
+    gap underneath is its exhaust path (the PSU blows out through its bottom face), so keep
+    it free of cables.
+  \item Place the PSU on the rails, terminal end towards the inlet ($+Y$), switch face
+    against the back pads.
+  \item Screw the four M4$\times$12 in from outside the back wall. \textbf{No washers}: a
+    washer leaves only about \SI{1.2}{mm} of thread engagement; a longer screw goes too far
+    into the PSU. Snug, not tight.
+\end{enumerate}
+\stepfig[0.5]{04_psu_rails}{Empty tray: PSU rails, back pads, mains rib, mains wall.}
+\stepfig[0.5]{05_psu_mount}{PSU in place; the four M4 holes in the back wall, next to the
+exhaust slots.}
+
+\stephead{Step 5 -- Pi and Unos}
+\needs{4$\times$ M2.5$\times$6 self-tapping, 8$\times$ M3$\times$8 self-tapping.}
+\begin{enumerate}
+  \item Pi~4 onto its four standoffs.
+  \item Each Uno onto its standoffs \emph{without} the CNC shield: the shield covers the
+    mounting holes. Then plug the shield on and fit the A4988 drivers as in
+    \texttt{docs/wiring.md}, section~5 (driver orientation!).
+  \item XL4015 and fuse holders: cable ties or double-sided tape for now.
+\end{enumerate}
+\stepfig[0.65]{07_electronics}{Electronics in place (lid off): Pi, both Uno stacks, PSU,
+inlet.}
+
+\stephead{Step 6 -- Wiring}
+Follow the wiring documents; they hold the exact connections and the checks:
+\begin{enumerate}
+  \item Mains, inlet to PSU: \texttt{docs/psu.md} and \texttt{docs/wiring.md}, section~2,
+    including the \emph{checks before the first plug-in}.
+  \item 24\,V side, fuses, shields, fan: \texttt{docs/wiring.md}, sections~3--4. The 24\,V
+    leads cross from the mains bay to the low-voltage bay through the notch at the top of
+    the mains wall.
+  \item First power-up: \texttt{docs/psu.md}, with the lid off but nothing near the mains
+    bay, then unplug again before going on.
+\end{enumerate}
+\stepfig[0.55]{08_lead_notch}{The 24\,V lead notch at the top of the mains wall.}
+
+\stephead{Step 7 -- Driver fan into Lid\_L}
+\needs{4$\times$ M3$\times$16, 4$\times$ M3 nut (for a 40$\times$40$\times$10 fan; a
+\SI{20}{mm} thick fan needs M3$\times$25).}
+Screws from the top of the lid, nuts under the fan. Point the airflow down onto the drivers.
+
+\stephead{Step 8 -- Lid}
+\needs{8$\times$ M3$\times$10 self-tapping.}
+Each lid half has its own four screws into the corner bosses and the seam ribs. Check that
+no wire is pinched by the baffle under Lid\_L: together with the mains wall it closes off the
+mains bay.
+\stepfig[0.7]{09_lid}{Lid halves going on; the baffle under Lid\_L lines up with the mains
+wall.}
+
+\section{Final checks}
+\begin{enumerate}
+  \item Cord unplugged: earth continuity from the inlet's earth pin to the PSU earth terminal
+    (\texttt{docs/psu.md}).
+  \item No cable in the air gap under the PSU, the lid grille over the PSU fan, the back-wall
+    exhaust slots unobstructed.
+  \item All lid screws in; nothing of the mains bay reachable from outside.
+  \item First run under load: feel the PSU case through the lid grille after a few minutes.
+    Warm is fine; too hot to touch means the air gap needs raising (parameter
+    \texttt{psu\_air}).
+\end{enumerate}
+\stepfig[0.75]{11_complete}{The assembled base.}
+
+\end{document}
