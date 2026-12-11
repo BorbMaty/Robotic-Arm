@@ -1,0 +1,217 @@
+"""Forward and inverse kinematics of the 6-DOF arm (spherical wrist, side offset).
+
+Joint convention (matches hardware/arm/README.md, "Frame and parameters"):
+- q1: base yaw about world +Z, counter-clockwise seen from above.
+- q2: upper arm angle from horizontal; q3: forearm relative to the upper arm;
+  q5: tool relative to the forearm. Positive lifts the link.
+- q4, q6: right-hand roll about the forearm and tool axes.
+All zeros = arm straight out along +X. Angles in radians, lengths in metres.
+
+The model is the PUMA 560 layout: a planar shoulder/elbow pair shifted sideways by
+`side_offset`, followed by a wrist whose three axes meet at the wrist centre. That makes
+the inverse kinematics closed-form (Pieper's method, Craig, *Introduction to Robotics*,
+3rd ed., sec. 4.6-4.7): q1-q3 place the wrist centre, q4-q6 set the orientation.
+"""
+
+import tomllib
+from dataclasses import dataclass
+from itertools import product
+from pathlib import Path
+
+import numpy as np
+
+# shortcut: only found from the source tree (uv's editable install); add an env-var
+# override when the Pi runs a non-editable install.
+DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "config" / "arm.toml"
+
+# Below this |sin q5| the wrist is singular (J4 and J6 line up): only q4 + q6 is defined.
+_WRIST_SINGULAR = 1e-9
+# Float slack at the workspace boundaries (full stretch, fully folded, wrist centre right
+# above the shoulder): rounding puts exactly reachable poses ~1e-16 past them.
+_EPS = 1e-9
+
+
+class UnreachableError(ValueError):
+    """The target pose is outside the workspace or every solution breaks a joint limit."""
+
+
+@dataclass(frozen=True)
+class Arm:
+    """Arm geometry (m) and soft joint limits (rad, one entry per joint J1..J6)."""
+
+    shoulder_height: float
+    upper_arm: float
+    forearm: float
+    tool: float
+    side_offset: float
+    q_min: np.ndarray
+    q_max: np.ndarray
+
+
+def load_arm(path: Path = DEFAULT_CONFIG) -> Arm:
+    """Read the arm geometry and joint limits from a TOML config.
+
+    Args:
+        path: config file, `config/arm.toml` in the repo by default.
+    Returns:
+        The arm, with limits converted from degrees to radians.
+    Raises:
+        FileNotFoundError, tomllib.TOMLDecodeError, KeyError: missing file or section.
+        ValueError: limits are not six min < max pairs within +-180 deg.
+    """
+    with path.open("rb") as f:
+        cfg = tomllib.load(f)
+    lim = cfg["limits"]
+    q_min, q_max = np.radians(lim["min_deg"]), np.radians(lim["max_deg"])
+    # inverse() wraps angles to (-pi, pi], so a wider range would be silently cut.
+    if q_min.shape != (6,) or q_max.shape != (6,):
+        raise ValueError(f"{path}: min_deg and max_deg need 6 values (J1..J6)")
+    if np.any(q_min >= q_max) or np.any(q_min < -np.pi) or np.any(q_max > np.pi):
+        raise ValueError(f"{path}: each limit needs -180 <= min_deg < max_deg <= 180")
+    return Arm(**cfg["geometry"], q_min=q_min, q_max=q_max)
+
+
+def _rot_x(a: float) -> np.ndarray:
+    """Rotation matrix about X by `a` rad."""
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+
+
+def _rot_y(a: float) -> np.ndarray:
+    """Rotation matrix about Y by `a` rad."""
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+
+def _rot_z(a: float) -> np.ndarray:
+    """Rotation matrix about Z by `a` rad."""
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
+def _wrap(q: np.ndarray) -> np.ndarray:
+    """Wrap angles to (-pi, pi]."""
+    return np.pi - np.mod(np.pi - q, 2 * np.pi)
+
+
+def _chain(arm: Arm, q) -> tuple[np.ndarray, np.ndarray]:
+    """Joint positions and tool rotation for joint angles `q` (the shared FK maths).
+
+    Returns:
+        points: 6x3 array, m: base origin, shoulder on the base axis, shoulder on the arm
+            plane (side offset), elbow, wrist centre, grip point.
+        rot: 3x3 tool rotation (tool X axis = approach direction).
+    """
+    q1, q2, q3, q4, q5, q6 = q
+    # A lift is a rotation about -Y: it turns the link's +X towards +Z.
+    r_arm = _rot_z(q1) @ _rot_y(-(q2 + q3))
+    rot = r_arm @ _rot_x(q4) @ _rot_y(-q5) @ _rot_x(q6)
+    # Points in the arm plane before the base yaw, then all rotated by q1 at once.
+    shoulder = np.array([0, arm.side_offset, arm.shoulder_height])
+    elbow = shoulder + arm.upper_arm * np.array([np.cos(q2), 0, np.sin(q2)])
+    wrist = elbow + arm.forearm * np.array([np.cos(q2 + q3), 0, np.sin(q2 + q3)])
+    local = np.array([[0, 0, 0], [0, 0, arm.shoulder_height], shoulder, elbow, wrist])
+    points = local @ _rot_z(q1).T
+    tip = points[-1] + arm.tool * rot[:, 0]
+    return np.vstack([points, tip]), rot
+
+
+def link_points(arm: Arm, q) -> np.ndarray:
+    """Positions of the arm's joints for drawing it (see `_chain` for the order), m."""
+    return _chain(arm, q)[0]
+
+
+def forward(arm: Arm, q) -> np.ndarray:
+    """Pose of the grip point for joint angles `q`.
+
+    Args:
+        arm: geometry.
+        q: six joint angles, rad.
+    Returns:
+        4x4 homogeneous transform: rotation (tool X axis = approach direction) and
+        position (m) in the base frame.
+    """
+    points, rot = _chain(arm, q)
+    pose = np.eye(4)
+    pose[:3, :3] = rot
+    pose[:3, 3] = points[-1]
+    return pose
+
+
+def _wrist_solutions(m: np.ndarray, q4_hint: float) -> list[tuple[float, float, float]]:
+    """Solve Rx(q4) Ry(-q5) Rx(q6) = m for the two wrist branches (flip / no flip).
+
+    Expanding the product with b = -q5 gives m[0,0] = cos b, m[0,1:] = sin b (sin q6,
+    cos q6), m[1:,0] = sin b (sin q4, -cos q4); the sign of sin b picks the branch.
+    In the singular case (sin b ~ 0) only q4 + q6 (or q6 - q4) is defined, so q4 keeps
+    `q4_hint` and q6 takes the rest.
+    """
+    sb = np.hypot(m[0, 1], m[0, 2])
+    if sb < _WRIST_SINGULAR:
+        if m[0, 0] > 0:  # b = 0: m = Rx(q4 + q6)
+            return [(q4_hint, 0.0, np.arctan2(m[2, 1], m[1, 1]) - q4_hint)]
+        # b = pi: m[1,1] = cos(q6 - q4), m[2,1] = sin(q4 - q6)
+        return [(q4_hint, -np.pi, np.arctan2(-m[2, 1], m[1, 1]) + q4_hint)]
+    sols = []
+    for s in (1.0, -1.0):
+        b = np.arctan2(s * sb, m[0, 0])
+        q4 = np.arctan2(s * m[1, 0], -s * m[2, 0])
+        q6 = np.arctan2(s * m[0, 1], s * m[0, 2])
+        sols.append((q4, -b, q6))
+    return sols
+
+
+def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
+    """All joint solutions that reach `pose`, inside the soft limits.
+
+    Args:
+        arm: geometry and limits.
+        pose: 4x4 target transform of the grip point (as returned by `forward`).
+        q_current: present joint angles, rad. Solutions are sorted by distance from it
+            (closest first, the one to move to) and it sets q4 at a wrist singularity.
+            Defaults to all zeros.
+    Returns:
+        Up to 8 solutions (shoulder left/right x elbow up/down x wrist flip), each six
+        angles in rad wrapped to (-pi, pi]. At a boundary (full stretch, wrist centre
+        above the shoulder) some branches coincide, so the list can hold duplicates.
+    Raises:
+        UnreachableError: the pose is out of reach or every solution breaks a limit.
+    """
+    q_ref = np.zeros(6) if q_current is None else np.asarray(q_current, dtype=float)
+    rot, p = pose[:3, :3], pose[:3, 3]
+    wc = p - arm.tool * rot[:, 0]  # wrist centre: back off along the approach axis
+    d, l2, l3 = arm.side_offset, arm.upper_arm, arm.forearm
+
+    # q1: the wrist centre is (r, d) in the rotated base frame, so x^2 + y^2 = r^2 + d^2.
+    rho2 = wc[0] ** 2 + wc[1] ** 2
+    if rho2 < d**2 - _EPS**2:
+        raise UnreachableError("wrist centre is inside the side-offset cylinder")
+    h = wc[2] - arm.shoulder_height
+
+    sols = []
+    for r_sign, elbow_sign in product((1.0, -1.0), (1.0, -1.0)):
+        r = r_sign * np.sqrt(
+            max(rho2 - d**2, 0.0)
+        )  # negative r: reaching over the back
+        q1 = np.arctan2(wc[1], wc[0]) - np.arctan2(d, r)
+        # q2, q3: two-link planar arm, law of cosines (Craig sec. 4.7).
+        c3 = (r**2 + h**2 - l2**2 - l3**2) / (2 * l2 * l3)
+        if abs(c3) > 1 + _EPS:
+            continue
+        q3 = elbow_sign * np.arccos(np.clip(c3, -1.0, 1.0))
+        q2 = np.arctan2(h, r) - np.arctan2(l3 * np.sin(q3), l2 + l3 * np.cos(q3))
+        # q4-q6 from the rotation left over after the arm.
+        m = (_rot_z(q1) @ _rot_y(-(q2 + q3))).T @ rot
+        for q4, q5, q6 in _wrist_solutions(m, q_ref[3]):
+            sols.append(_wrap(np.array([q1, q2, q3, q4, q5, q6])))
+
+    if not sols:
+        raise UnreachableError(
+            "wrist centre is out of reach of the upper arm + forearm"
+        )
+    ok = [q for q in sols if np.all(q >= arm.q_min) and np.all(q <= arm.q_max)]
+    if not ok:
+        raise UnreachableError("every solution breaks a joint limit")
+    # Plain (unwrapped) distance: no joint can pass through +-180 deg (limits are inside
+    # it, checked in load_arm), so 179 -> -179 deg is a 358 deg move, not 2 deg.
+    return sorted(ok, key=lambda q: float(np.sum(np.abs(q - q_ref))))
