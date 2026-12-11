@@ -1,0 +1,104 @@
+"""Tests for robotic_arm.motion: step counts, shared duration, no rounding drift."""
+
+from dataclasses import replace
+from itertools import pairwise
+
+import numpy as np
+import pytest
+from numpy.testing import assert_allclose
+
+from robotic_arm.kinematics import UnreachableError, forward, load_arm
+from robotic_arm.motion import load_drives, move_to_pose, plan_move
+
+ARM = load_arm()
+DRIVES = load_drives()
+
+
+def test_j2_top_speed_matches_mechanics_table() -> None:
+    """docs/mechanics.md, "Speed": J2 (45:1) at 1/8 step and 4 kHz turns 20 deg/s."""
+    speed_deg_s = np.degrees(DRIVES.max_step_rate_hz / DRIVES.steps_per_rad)
+    assert_allclose(speed_deg_s[1], 20, atol=0.05)
+    assert_allclose(speed_deg_s[0], 90, atol=0.2)  # J1 10:1
+
+
+def test_slowest_joint_sets_the_shared_duration() -> None:
+    """The joint with the most steps runs at the max rate; the others run slower, so
+    both boards finish at the same time."""
+    q_to = np.radians([30, 10, -20, 45, 0, 90])
+    move = plan_move(ARM, DRIVES, np.zeros(6), q_to)
+    rates = np.abs(move.steps) / move.duration_s
+    assert np.all(rates <= DRIVES.max_step_rate_hz + 1e-9)
+    assert_allclose(rates.max(), DRIVES.max_step_rate_hz)
+    assert_allclose(np.concatenate([move.board_a, move.board_b]), move.steps)
+    assert_allclose(move.q_end, q_to, atol=1 / DRIVES.steps_per_rad.min())
+
+
+def test_no_rounding_drift_over_many_moves() -> None:
+    """1000 small moves add up to exactly the steps of one direct move."""
+    rng = np.random.default_rng(0)
+    qs = np.cumsum(rng.uniform(-0.002, 0.002, (1000, 6)), axis=0)
+    total = sum(plan_move(ARM, DRIVES, a, b).steps for a, b in pairwise(qs))
+    assert np.array_equal(total, plan_move(ARM, DRIVES, qs[0], qs[-1]).steps)
+
+
+def test_direction_flips_the_step_sign() -> None:
+    """direction = -1 sends the same joint move as negative steps."""
+    q_to = np.radians([10, 10, 10, 10, 10, 10])
+    flipped = replace(DRIVES, direction=np.array([1, -1, 1, 1, 1, 1]))
+    a = plan_move(ARM, DRIVES, np.zeros(6), q_to)
+    b = plan_move(ARM, flipped, np.zeros(6), q_to)
+    assert b.steps[1] == -a.steps[1] and b.steps[0] == a.steps[0]
+    assert_allclose(b.q_end, a.q_end)
+
+
+def test_no_move_takes_no_time() -> None:
+    """Same start and target: zero steps, zero duration (no division by zero)."""
+    move = plan_move(ARM, DRIVES, np.zeros(6), np.zeros(6))
+    assert not move.steps.any() and move.duration_s == 0
+
+
+def test_target_outside_limits_raises() -> None:
+    """J1 past its +-150 deg limit is refused before any steps are computed."""
+    with pytest.raises(ValueError):
+        plan_move(ARM, DRIVES, np.zeros(6), np.radians([160, 0, 0, 0, 0, 0]))
+
+
+def test_move_to_pose_reaches_the_target() -> None:
+    """A Cartesian target becomes a joint move that ends within a step of it (M5 exit)."""
+    q_now = np.radians([0, 60, -90, 0, -60, 0])
+    target = forward(ARM, np.radians([20, 40, -70, 0, -60, 20]))
+    move = move_to_pose(ARM, DRIVES, q_now, target)
+    assert_allclose(forward(ARM, move.q_end)[:3, 3], target[:3, 3], atol=0.5e-3)
+
+
+def test_move_to_unreachable_pose_raises() -> None:
+    """Out of reach: no steps are planned."""
+    target = np.eye(4)
+    target[:3, 3] = [1.0, 0, 0.2]
+    with pytest.raises(UnreachableError):
+        move_to_pose(ARM, DRIVES, np.zeros(6), target)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "gear_ratio = [10, 45, 20, 20, 20]",  # 5 values
+        "gear_ratio = [10, 45, 20, 20, 20, 0]",  # zero ratio
+        "direction = [1, 1, 1, 1, 1, 0]",  # not +-1
+    ],
+)
+def test_load_drives_rejects_bad_config(tmp_path, line) -> None:
+    """Config mistakes fail at load with a ValueError, not later as a numpy error."""
+    good = {
+        "gear_ratio": "[10, 45, 20, 20, 20, 20]",
+        "motor_steps_per_rev": "200",
+        "microstep": "8",
+        "max_step_rate_hz": "4000",
+        "direction": "[1, 1, 1, 1, 1, 1]",
+    }
+    key = line.split(" =")[0]
+    body = "\n".join(line if k == key else f"{k} = {v}" for k, v in good.items())
+    cfg = tmp_path / "arm.toml"
+    cfg.write_text(f"[drives]\n{body}\n")
+    with pytest.raises(ValueError):
+        load_drives(cfg)
