@@ -20,9 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-# shortcut: only found from the source tree (uv's editable install); add an env-var
-# override when the Pi runs a non-editable install.
-DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "config" / "arm.toml"
+from robotic_arm.config import DEFAULT_CONFIG
 
 # Below this |sin q5| the wrist is singular (J4 and J6 line up): only q4 + q6 is defined.
 _WRIST_SINGULAR = 1e-9
@@ -89,7 +87,7 @@ def rot_z(a: float) -> np.ndarray:
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
 
 
-def _wrap(q: np.ndarray) -> np.ndarray:
+def wrap(q: np.ndarray) -> np.ndarray:
     """Wrap angles to (-pi, pi]."""
     return np.pi - np.mod(np.pi - q, 2 * np.pi)
 
@@ -203,7 +201,7 @@ def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
         # q4-q6 from the rotation left over after the arm.
         m = (rot_z(q1) @ rot_y(-(q2 + q3))).T @ rot
         for q4, q5, q6 in _wrist_solutions(m, q_ref[3]):
-            sols.append(_wrap(np.array([q1, q2, q3, q4, q5, q6])))
+            sols.append(wrap(np.array([q1, q2, q3, q4, q5, q6])))
 
     if not sols:
         raise UnreachableError(
