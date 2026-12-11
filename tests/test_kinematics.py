@@ -10,6 +10,7 @@ from robotic_arm.kinematics import (
     UnreachableError,
     forward,
     inverse,
+    largest_step,
     link_points,
     load_arm,
 )
@@ -161,3 +162,12 @@ def test_load_arm_rejects_bad_limits(tmp_path, limits) -> None:
     cfg.write_text(f"[geometry]\n{geometry}\n[limits]\n{limits}\n")
     with pytest.raises(ValueError):
         load_arm(cfg)
+
+
+def test_largest_step_names_the_joint() -> None:
+    """Picks the joint with the biggest move, using plain (unwrapped) differences."""
+    j, step = largest_step(
+        np.radians([0, 0, 0, 0, 179, 0]), np.radians([0, 5, 0, 0, -179, 0])
+    )
+    assert j == 4
+    assert_allclose(np.degrees(step), 358)
