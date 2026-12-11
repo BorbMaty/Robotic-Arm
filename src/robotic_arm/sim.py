@@ -55,6 +55,10 @@ def solve_path(arm: Arm, poses: list[np.ndarray], q_start=None) -> np.ndarray:
     Why: chaining `q_current` keeps the arm in one configuration (no elbow or wrist
     flips between frames), which is also what the real controller must do.
 
+    Args:
+        arm: geometry and limits.
+        poses: 4x4 grip-point poses, in path order.
+        q_start: joint angles before the first pose, rad (default `Q_START`).
     Returns:
         N x 6 joint angles, rad.
     Raises:
@@ -69,7 +73,15 @@ def solve_path(arm: Arm, poses: list[np.ndarray], q_start=None) -> np.ndarray:
 
 
 def animate(arm: Arm, qs: np.ndarray, interval_ms: int = 40) -> FuncAnimation:
-    """Draw the arm as a stick figure following `qs`, with the grip-point trace."""
+    """Draw the arm as a stick figure following `qs`, with the grip-point trace.
+
+    Args:
+        arm: geometry.
+        qs: N x 6 joint angles, rad, one row per frame.
+        interval_ms: time between frames, ms.
+    Returns:
+        The animation; keep a reference to it until `plt.show()` returns.
+    """
     fig = plt.figure(figsize=(8, 7))
     ax = fig.add_subplot(projection="3d")
     reach = arm.upper_arm + arm.forearm + arm.tool

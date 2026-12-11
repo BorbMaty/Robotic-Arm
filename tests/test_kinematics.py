@@ -101,3 +101,63 @@ def test_joint_limits_filter_solutions() -> None:
     pose = forward(ARM, np.array([90, 0, 0, 0, 0, 0]) * DEG)
     with pytest.raises(UnreachableError):
         inverse(arm, pose)
+
+
+# Exact workspace boundaries, where float rounding used to make IK raise (maiev-review).
+_R0_Q3 = (
+    np.degrees(np.arccos(-0.13 * 0.5 / 0.12)) - 60
+)  # wrist centre right above shoulder
+
+
+@pytest.mark.parametrize(
+    "q_deg",
+    [
+        [0, 0, 0, 0, 0, 0],  # home pose, full stretch (q3 = 0)
+        [40, 30, 0, 10, 20, 30],  # full stretch, other directions
+        [-120, -60, 0, 0, 0, 0],
+        [0, 90, 0, 0, 0, 0],  # straight up: full stretch and r = 0 at once
+        [30, 20, 180, 0, 30, 0],  # fully folded (q3 = 180)
+        [70, 60, _R0_Q3, 0, 0, 0],  # r = 0: wrist centre on the offset cylinder
+        [10, 20, -30, 40, 180, 50],  # wrist flipped right over (q5 = 180)
+    ],
+)
+def test_round_trip_at_boundaries(q_deg) -> None:
+    """Poses exactly on a workspace boundary are still solved."""
+    pose = forward(ARM, np.radians(q_deg))
+    for s in inverse(ARM, pose):
+        assert_allclose(forward(ARM, s), pose, atol=1e-7)
+
+
+def test_roll_is_right_handed() -> None:
+    """q4 = +90 deg rolls the forearm right-hand about +X: a tool pitched up 45 deg
+    (q5 = +45) then points towards -Y. Round trips can't catch a flipped roll sign."""
+    pose = forward(ARM, np.radians([0, 0, 0, 90, 45, 0]))
+    assert_allclose(pose[:3, 0], [np.sqrt(0.5), -np.sqrt(0.5), 0], atol=ATOL)
+
+
+def test_closest_solution_does_not_cross_180() -> None:
+    """From J4 = 170 deg, a target at J4 = -179 deg is a 349 deg roll the joint can't
+    take through +-180; the wrist-flip solution (J4 = 1 deg) is the shorter real move."""
+    q_now = np.radians([0, 30, -40, 170, 5, 90])
+    pose = forward(ARM, np.radians([0, 30, -40, -179, 20, 0]))
+    assert_allclose(np.degrees(inverse(ARM, pose, q_current=q_now)[0][3]), 1, atol=1e-6)
+
+
+@pytest.mark.parametrize(
+    "limits",
+    [
+        "min_deg = [-150, -180, -180, -180, -180]\nmax_deg = [150, 180, 180, 180, 180]",
+        "min_deg = [10, 0, 0, 0, 0, 0]\nmax_deg = [10, 1, 1, 1, 1, 1]",
+        "min_deg = [-200, 0, 0, 0, 0, 0]\nmax_deg = [10, 1, 1, 1, 1, 1]",
+    ],
+)
+def test_load_arm_rejects_bad_limits(tmp_path, limits) -> None:
+    """Too few values, min >= max, or a range past +-180 deg fail at load, not later."""
+    cfg = tmp_path / "arm.toml"
+    geometry = "\n".join(
+        f"{k} = 0.1"
+        for k in ["shoulder_height", "upper_arm", "forearm", "tool", "side_offset"]
+    )
+    cfg.write_text(f"[geometry]\n{geometry}\n[limits]\n{limits}\n")
+    with pytest.raises(ValueError):
+        load_arm(cfg)

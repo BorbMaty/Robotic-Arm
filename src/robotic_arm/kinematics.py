@@ -20,10 +20,15 @@ from pathlib import Path
 
 import numpy as np
 
+# shortcut: only found from the source tree (uv's editable install); add an env-var
+# override when the Pi runs a non-editable install.
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "config" / "arm.toml"
 
 # Below this |sin q5| the wrist is singular (J4 and J6 line up): only q4 + q6 is defined.
 _WRIST_SINGULAR = 1e-9
+# Float slack at the workspace boundaries (full stretch, fully folded, wrist centre right
+# above the shoulder): rounding puts exactly reachable poses ~1e-16 past them.
+_EPS = 1e-9
 
 
 class UnreachableError(ValueError):
@@ -51,16 +56,19 @@ def load_arm(path: Path = DEFAULT_CONFIG) -> Arm:
     Returns:
         The arm, with limits converted from degrees to radians.
     Raises:
-        FileNotFoundError, tomllib.TOMLDecodeError, KeyError: missing or malformed config.
+        FileNotFoundError, tomllib.TOMLDecodeError, KeyError: missing file or section.
+        ValueError: limits are not six min < max pairs within +-180 deg.
     """
     with path.open("rb") as f:
         cfg = tomllib.load(f)
     lim = cfg["limits"]
-    return Arm(
-        **cfg["geometry"],
-        q_min=np.radians(lim["min_deg"]),
-        q_max=np.radians(lim["max_deg"]),
-    )
+    q_min, q_max = np.radians(lim["min_deg"]), np.radians(lim["max_deg"])
+    # inverse() wraps angles to (-pi, pi], so a wider range would be silently cut.
+    if q_min.shape != (6,) or q_max.shape != (6,):
+        raise ValueError(f"{path}: min_deg and max_deg need 6 values (J1..J6)")
+    if np.any(q_min >= q_max) or np.any(q_min < -np.pi) or np.any(q_max > np.pi):
+        raise ValueError(f"{path}: each limit needs -180 <= min_deg < max_deg <= 180")
+    return Arm(**cfg["geometry"], q_min=q_min, q_max=q_max)
 
 
 def _rot_x(a: float) -> np.ndarray:
@@ -164,7 +172,8 @@ def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
             Defaults to all zeros.
     Returns:
         Up to 8 solutions (shoulder left/right x elbow up/down x wrist flip), each six
-        angles in rad wrapped to (-pi, pi].
+        angles in rad wrapped to (-pi, pi]. At a boundary (full stretch, wrist centre
+        above the shoulder) some branches coincide, so the list can hold duplicates.
     Raises:
         UnreachableError: the pose is out of reach or every solution breaks a limit.
     """
@@ -175,19 +184,21 @@ def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
 
     # q1: the wrist centre is (r, d) in the rotated base frame, so x^2 + y^2 = r^2 + d^2.
     rho2 = wc[0] ** 2 + wc[1] ** 2
-    if rho2 < d**2:
+    if rho2 < d**2 - _EPS**2:
         raise UnreachableError("wrist centre is inside the side-offset cylinder")
     h = wc[2] - arm.shoulder_height
 
     sols = []
     for r_sign, elbow_sign in product((1.0, -1.0), (1.0, -1.0)):
-        r = r_sign * np.sqrt(rho2 - d**2)  # negative r: reaching over the back
+        r = r_sign * np.sqrt(
+            max(rho2 - d**2, 0.0)
+        )  # negative r: reaching over the back
         q1 = np.arctan2(wc[1], wc[0]) - np.arctan2(d, r)
         # q2, q3: two-link planar arm, law of cosines (Craig sec. 4.7).
         c3 = (r**2 + h**2 - l2**2 - l3**2) / (2 * l2 * l3)
-        if abs(c3) > 1:
+        if abs(c3) > 1 + _EPS:
             continue
-        q3 = elbow_sign * np.arccos(c3)
+        q3 = elbow_sign * np.arccos(np.clip(c3, -1.0, 1.0))
         q2 = np.arctan2(h, r) - np.arctan2(l3 * np.sin(q3), l2 + l3 * np.cos(q3))
         # q4-q6 from the rotation left over after the arm.
         m = (_rot_z(q1) @ _rot_y(-(q2 + q3))).T @ rot
@@ -201,4 +212,6 @@ def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
     ok = [q for q in sols if np.all(q >= arm.q_min) and np.all(q <= arm.q_max)]
     if not ok:
         raise UnreachableError("every solution breaks a joint limit")
-    return sorted(ok, key=lambda q: float(np.sum(np.abs(_wrap(q - q_ref)))))
+    # Plain (unwrapped) distance: no joint can pass through +-180 deg (limits are inside
+    # it, checked in load_arm), so 179 -> -179 deg is a 358 deg move, not 2 deg.
+    return sorted(ok, key=lambda q: float(np.sum(np.abs(q - q_ref))))
