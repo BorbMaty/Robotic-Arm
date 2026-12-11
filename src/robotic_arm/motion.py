@@ -21,7 +21,7 @@ from robotic_arm.kinematics import Arm, inverse
 class Drives:
     """Stepper drive train per joint J1..J6 (from the `[drives]` config section)."""
 
-    gear_ratio: np.ndarray  # output turns per motor turn, inverted (10 = 10:1)
+    gear_ratio: np.ndarray  # motor turns per output turn (10 = 10:1)
     motor_steps_per_rev: int
     microstep: int
     max_step_rate_hz: float
@@ -39,7 +39,8 @@ class Move:
 
     steps: signed microsteps per joint J1..J6 (direction already applied).
     duration_s: shared duration, s; 0 if nothing moves.
-    q_end: joint angles actually reached, rad (the target rounded to whole steps).
+    q_end: joint angles actually reached, rad (the target rounded to whole steps, so
+        up to half a step past a target that sits exactly on a limit).
     """
 
     steps: np.ndarray
@@ -107,10 +108,16 @@ def plan_move(arm: Arm, drives: Drives, q_from, q_to) -> Move:
     Returns:
         The move.
     Raises:
-        ValueError: `q_to` is outside the soft limits.
+        ValueError: `q_to` is outside the soft limits or not finite, or `q_from` is
+            not finite.
     """
     q_from, q_to = np.asarray(q_from, dtype=float), np.asarray(q_to, dtype=float)
-    if np.any(q_to < arm.q_min) or np.any(q_to > arm.q_max):
+    # Written so NaN fails: NaN compares False, and rounding it to int64 gives ~9e18 steps.
+    # q_from is not limit-checked (so a joint outside its limits can be moved back in),
+    # only checked to be a real number.
+    if not np.all(np.isfinite(q_from)):
+        raise ValueError(f"start angles not finite: {q_from}")
+    if not np.all((q_to >= arm.q_min) & (q_to <= arm.q_max)):
         raise ValueError(
             f"target outside the joint limits: {np.degrees(q_to).round(1)} deg"
         )

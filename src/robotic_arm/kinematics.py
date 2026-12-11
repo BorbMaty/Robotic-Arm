@@ -13,15 +13,20 @@ the inverse kinematics closed-form (Pieper's method, Craig, *Introduction to Rob
 3rd ed., sec. 4.6-4.7): q1-q3 place the wrist centre, q4-q6 set the orientation.
 """
 
-import tomllib
 from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 
 import numpy as np
 
-from robotic_arm.config import DEFAULT_CONFIG
+from robotic_arm.config import DEFAULT_CONFIG, read_section, six
 
+# Every joint limit stays this far inside +-180 deg. Why: angles are wrapped to (-180, 180]
+# (IK solutions and the AS5600 readings alike), so a joint near the +-180 seam would read
+# as the far end of its range and be driven a full turn back. The margin keeps the seam in
+# a dead zone the joint can't reach, with room for encoder noise (0.09 deg), backlash and
+# overshoot (both unknown until M2, so 5 deg is generous).
+SEAM_MARGIN_DEG = 5
 # Below this |sin q5| the wrist is singular (J4 and J6 line up): only q4 + q6 is defined.
 _WRIST_SINGULAR = 1e-9
 # Float slack at the workspace boundaries (full stretch, fully folded, wrist centre right
@@ -55,18 +60,18 @@ def load_arm(path: Path = DEFAULT_CONFIG) -> Arm:
         The arm, with limits converted from degrees to radians.
     Raises:
         FileNotFoundError, tomllib.TOMLDecodeError, KeyError: missing file or section.
-        ValueError: limits are not six min < max pairs within +-180 deg.
+        ValueError: limits are not six min < max pairs within +-(180 - SEAM_MARGIN_DEG).
     """
-    with path.open("rb") as f:
-        cfg = tomllib.load(f)
-    lim = cfg["limits"]
-    q_min, q_max = np.radians(lim["min_deg"]), np.radians(lim["max_deg"])
-    # inverse() wraps angles to (-pi, pi], so a wider range would be silently cut.
-    if q_min.shape != (6,) or q_max.shape != (6,):
-        raise ValueError(f"{path}: min_deg and max_deg need 6 values (J1..J6)")
-    if np.any(q_min >= q_max) or np.any(q_min < -np.pi) or np.any(q_max > np.pi):
-        raise ValueError(f"{path}: each limit needs -180 <= min_deg < max_deg <= 180")
-    return Arm(**cfg["geometry"], q_min=q_min, q_max=q_max)
+    lim = read_section(path, "limits")
+    q_min = np.radians(six(lim["min_deg"], "min_deg", path))
+    q_max = np.radians(six(lim["max_deg"], "max_deg", path))
+    edge = np.radians(180 - SEAM_MARGIN_DEG)
+    if np.any(q_min >= q_max) or np.any(q_min < -edge) or np.any(q_max > edge):
+        raise ValueError(
+            f"{path}: each limit needs -{180 - SEAM_MARGIN_DEG} <= min_deg < max_deg"
+            f" <= {180 - SEAM_MARGIN_DEG}"
+        )
+    return Arm(**read_section(path, "geometry"), q_min=q_min, q_max=q_max)
 
 
 def rot_x(a: float) -> np.ndarray:

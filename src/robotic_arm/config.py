@@ -1,6 +1,7 @@
 """Shared helpers for reading `config/arm.toml`, the arm's calibration file."""
 
 import tomllib
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,11 @@ DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "config" / "arm.toml"
 def read_section(path: Path, name: str) -> dict:
     """One `[name]` table of the config.
 
+    Args:
+        path: config file.
+        name: section name, e.g. "drives".
+    Returns:
+        The section as a dict.
     Raises:
         FileNotFoundError, tomllib.TOMLDecodeError: missing or malformed file.
         KeyError: the section is missing.
@@ -21,9 +27,14 @@ def read_section(path: Path, name: str) -> dict:
         return tomllib.load(f)[name]
 
 
-def six(values, name: str, path: Path) -> np.ndarray:
+def six(values: Sequence[float], name: str, path: Path) -> np.ndarray:
     """A per-joint config list as an array of 6 floats.
 
+    Args:
+        values: the list from the config, J1..J6 (unit as named by the key).
+        name, path: config key and file, for the error message.
+    Returns:
+        Array of 6 floats.
     Raises:
         ValueError: not exactly 6 values (J1..J6), naming the key and file.
     """
@@ -33,9 +44,14 @@ def six(values, name: str, path: Path) -> np.ndarray:
     return a
 
 
-def signs(values, name: str, path: Path) -> np.ndarray:
+def signs(values: Sequence[float], name: str, path: Path) -> np.ndarray:
     """A per-joint list of +1/-1 (direction flags).
 
+    Args:
+        values: the list from the config, J1..J6.
+        name, path: config key and file, for the error message.
+    Returns:
+        Array of 6 values, each +1.0 or -1.0.
     Raises:
         ValueError: not 6 values, or a value other than +-1.
     """

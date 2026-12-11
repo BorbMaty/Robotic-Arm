@@ -102,3 +102,13 @@ def test_load_drives_rejects_bad_config(tmp_path, line) -> None:
     cfg.write_text(f"[drives]\n{body}\n")
     with pytest.raises(ValueError):
         load_drives(cfg)
+
+
+@pytest.mark.parametrize("which", ["from", "to"])
+def test_nan_angle_is_refused(which) -> None:
+    """Regression (maiev-review): a NaN target passed the limit check (NaN compares False)
+    and became ~9e18 steps with a 0 s duration."""
+    bad = np.array([np.nan, 0, 0, 0, 0, 0])
+    q_from, q_to = (bad, np.zeros(6)) if which == "from" else (np.zeros(6), bad)
+    with pytest.raises(ValueError):
+        plan_move(ARM, DRIVES, q_from, q_to)

@@ -40,7 +40,16 @@ def test_zero_offset_and_direction() -> None:
     assert_allclose(np.degrees(q[:2]), [90, -90], atol=1e-9)
 
 
-@pytest.mark.parametrize("bad", [[4096, 0, 0, 0, 0, 0], [-1, 0, 0, 0, 0, 0], [0] * 5])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        [4096, 0, 0, 0, 0, 0],
+        [-1, 0, 0, 0, 0, 0],
+        [0] * 5,
+        [np.nan, 0, 0, 0, 0, 0],  # regression: NaN used to come back as a NaN angle
+        [0.5, 0, 0, 0, 0, 0],  # a fraction is not a register value
+    ],
+)
 def test_bad_reading_raises(bad) -> None:
     """A reading outside 12 bits (or a missing one) is a bad I2C read, not an angle."""
     with pytest.raises(ValueError):
