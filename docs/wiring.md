@@ -124,6 +124,9 @@ multimeter (DC V): 24 V +- 0.5 V across each shield's terminals and at the XL401
 | -         | -    | -   | -       | -             | gripper servo signal on A3 (`CoolEn` header) |
 | all       | EN = D8, active LOW (shared by all drivers) | | | | |
 
+Bench test 2026-12-14, Uno A: with the same command, Y (J2, C003) turns opposite to X and Z.
+Set the direction per joint in the phase-2 config.
+
 **Microstepping jumpers:** three jumpers under each driver (MS1, MS2, MS3). Put **all three
 on** for 1/16 step. That gives 200 x 16 = 3200 microsteps per motor revolution: smoother and
 quieter, and fine for the phase-1 test. 6 drivers x 3 = 18 jumper caps. The high-ratio joints
