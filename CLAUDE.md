@@ -29,7 +29,8 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   tool length <= 150 mm from the wrist centre).
   Wrist motors are light (NEMA 17 pancake / NEMA 14). Sizing: `docs/mechanics.md`.
   Motors (2026-12-11, by body length): J2 = C003 (39 mm), J1/J3 = C004 (33 mm),
-  J4 = C005 pancake (22 mm) if it passes the M1 torque test. No datasheets exist.
+  J4 = C005 pancake (22 mm), candidate. Torques are assumed, not measured (M1 test
+  skipped 2026-12-14); C003 is proven in M2. No datasheets exist.
 - Parts: `Component_Inventory.xlsx` (on hand), `docs/bom.md` (roles + to buy).
 - Joint feedback: AS5600 absolute encoder at each joint output, read by the Pi via a TCA9548A
   mux (`docs/wiring.md` section 8). No limit switches or homing. Plan frozen 2026-12-10.

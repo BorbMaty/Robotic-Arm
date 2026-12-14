@@ -2,8 +2,8 @@
 
 Sizing for the 6-DOF arm with a spherical wrist and a 3D-printed cycloidal drive at every
 joint. It gives the reduction ratio and motor for each joint. **Every mass is an estimate**
-and the motor torques are typical values, not measured: redo this table once the motors are
-bench-tested (phase 1) and the CAD gives real masses (phase 3).
+and the motor torques are typical values, not measured: redo this table once the J2 prototype
+is tested (M2) and the CAD gives real masses (phase 3).
 
 ## Layout
 
@@ -136,8 +136,9 @@ Conclusion: high-ratio joints want **1/8 microstepping and a timer-based step ge
 The cycloid's reduction already makes 1/8 step smooth at the output.
 
 ## Open points
-- Bench-test motor torque (C003, C004, C005; no datasheets exist) and pick the J5/J6 wrist
-  motors (+ J4 if C005 is too weak) from a datasheet.
+- Motor torque is assumed, not measured: bench test skipped 2026-12-14 (`docs/roadmap.md`, M1).
+  C003 is proven in the M2 test; C004 and C005 in their own joints.
+- Pick the J5/J6 wrist motors (+ J4 if C005 is too weak) from a datasheet.
 - Weigh real parts after the first prints and redo the table. The hollow-centre can adds
   ~222 cm³ of printed PETG per J2-size joint (motor plate + can) and moves the motor 36 mm
   off-axis: redo the J2/J3 sums and the tipping check with the real masses.
