@@ -1,8 +1,9 @@
-// Phase-1 jog test for one A4988 driver on a CNC Shield V3 (Arduino Uno).
+// Phase-1 jog test for the A4988 drivers on a CNC Shield V3 (Arduino Uno).
 //
 // Purpose: prove that one motor, driver and Vref setting work before wiring the whole arm.
 // Talk to it over serial at 115200 baud (`pio device monitor`), one command per line:
-//   a x|y|z   select the driver slot to test (default x)
+//   a x       select the driver slots to move: any of x, y, z, e.g. `a xyz` (default x)
+//             selected motors turn together: same step count, speed and direction
 //   + N       step N microsteps forward      - N   step N microsteps backward
 //   v N       set speed in microsteps per second (default 1600 = 0.5 rev/s at 1/16 step)
 //   e / d     enable / disable the drivers (disabled = motor limp, no holding current)
@@ -21,7 +22,7 @@ const uint8_t ENABLE_PIN = 8;           // shared by all drivers, active LOW
 const long MIN_SPEED_SPS = 50;
 const long MAX_SPEED_SPS = 4800;
 
-uint8_t axis = 0;           // index into STEP_PINS / DIR_PINS
+uint8_t axis_mask = 1;      // selected slots: bit 0 = X, bit 1 = Y, bit 2 = Z
 long speed_sps = 1600;      // microsteps per second
 bool drivers_enabled = false;
 
@@ -32,7 +33,16 @@ void setDriversEnabled(bool on) {
   drivers_enabled = on;
 }
 
-/// Step the selected axis at a constant rate.
+/// Write the same level to one pin of every selected axis.
+/// @param pins STEP_PINS or DIR_PINS.
+/// @param level HIGH or LOW.
+void writeSelected(const uint8_t pins[], uint8_t level) {
+  for (uint8_t i = 0; i < 3; i++) {
+    if (bitRead(axis_mask, i)) digitalWrite(pins[i], level);
+  }
+}
+
+/// Step the selected axes together at a constant rate.
 /// @param steps signed number of microsteps; the sign selects the direction.
 /// Blocks until done; a newline on serial aborts the move early.
 void moveSteps(long steps) {
@@ -40,7 +50,7 @@ void moveSteps(long steps) {
     Serial.println(F("err: drivers disabled, send 'e' first"));
     return;
   }
-  digitalWrite(DIR_PINS[axis], steps >= 0 ? HIGH : LOW);
+  writeSelected(DIR_PINS, steps >= 0 ? HIGH : LOW);
   delayMicroseconds(5);  // A4988 needs >=200 ns DIR setup before a STEP edge (datasheet)
 
   // Half the step period, in us: the pin is high for half, low for half.
@@ -51,9 +61,9 @@ void moveSteps(long steps) {
       Serial.println(F("aborted"));
       return;
     }
-    digitalWrite(STEP_PINS[axis], HIGH);
+    writeSelected(STEP_PINS, HIGH);
     delayMicroseconds(half_period_us);
-    digitalWrite(STEP_PINS[axis], LOW);
+    writeSelected(STEP_PINS, LOW);
     delayMicroseconds(half_period_us);
   }
   Serial.println(F("ok"));
@@ -69,10 +79,16 @@ void handleCommand(String line) {
 
   switch (cmd) {
     case 'a': {
-      const int idx = String("xyz").indexOf(arg.charAt(0));
-      if (idx < 0) { Serial.println(F("err: axis must be x, y or z")); return; }
-      axis = idx;
-      Serial.print(F("axis ")); Serial.println(arg.charAt(0));
+      // Build the new selection first, so a typo leaves the old one unchanged.
+      uint8_t mask = 0;
+      for (unsigned int i = 0; i < arg.length(); i++) {
+        const int idx = String("xyz").indexOf(arg.charAt(i));
+        if (idx < 0) { mask = 0; break; }
+        bitSet(mask, idx);
+      }
+      if (mask == 0) { Serial.println(F("err: axis must be any of x, y, z (e.g. a xyz)")); return; }
+      axis_mask = mask;
+      Serial.print(F("axis ")); Serial.println(arg);
       break;
     }
     case '+': moveSteps(arg.toInt()); break;
@@ -102,7 +118,7 @@ void setup() {
   pinMode(ENABLE_PIN, OUTPUT);
   setDriversEnabled(false);  // start limp: nothing moves until the user sends 'e'
   Serial.begin(115200);
-  Serial.println(F("jog test ready: a x|y|z, + N, - N, v N, e, d"));
+  Serial.println(F("jog test ready: a x (or a xyz), + N, - N, v N, e, d"));
 }
 
 void loop() {
