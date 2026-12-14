@@ -157,7 +157,7 @@ The A4988 limits the motor current to `I_max = Vref / (8 * R_sense)` (Allegro A4
    pancake, 22.2 mm) was the extruder motor: 0.71 A peak. C003 (39.1 mm) drove X and Y,
    so one C003 already ran at 0.99 A peak; C004 (33.1 mm) drove Z and Z2 (0.85 A peak). Unlike the TMC2208s (hold current
    = 50 %), the A4988 holds at full current, so a joint that holds still runs hotter than
-   the motor did in the printer. Raise it only if the M1 torque test needs more: steps of
+   the motor did in the printer. Raise it only if a joint test (M2 for J2) needs more: steps of
    0.1 A up to 1.2 A max (the A4988's practical limit, fan running). After 10 min of holding
    you must be able to keep a hand on the motor for 5 s; if not, go back one step. This is
    an open-air bench test: inside a closed PETG can the motor runs hotter, so the M2 test

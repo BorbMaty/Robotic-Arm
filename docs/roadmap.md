@@ -17,11 +17,11 @@ software, 5 integration).
 
 ## Critical path
 ```
-M0 sign-off --> M1 bench electronics + motor torque --> M2 J2 prototype test
+M0 sign-off --> M1 bench electronics --> M2 J2 prototype test (motor + drive)
             --> re-run sizing --> M6 remaining joints --> M7 integration
 Parallel, any time after M0:  M3 base print | M4 firmware | M5 host software
 ```
-Why M1 and M2 come first: the motor torque (assumed 0.25 N*m) and the printed cycloid
+Why M2 comes before the other joints: the motor torque (assumed 0.25 N*m) and the printed cycloid
 (efficiency 0.7, 45:1 at ~7.5 N*m) are the two numbers the whole arm is sized on. If either
 is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail before then.
 
@@ -39,30 +39,28 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - [ ] Sort the screws (C014) into M3/M4/M5.
 - [ ] Order **purchase wave 1** (below). Partly ordered 2026-12-10: A4988 x7, jumper
   caps, CNC Shield V3 x2, XL4015, PCA9548 multiplexer (`docs/bom.md`, "Ordered");
-  AS5600 x6 on 2026-12-11.
+  AS5600 x6 on 2026-12-11. The 2026-12-10 orders arrived 2026-12-14; AS5600 not yet.
   On hand, not needed: Pi supply, 2 USB A-B cables. LCD power meter dropped
   2026-12-11 (no replacement; multimeter for checks). Shops and prices: `parts_to_get.txt`.
 - [x] Set the budget: 800 lei (`docs/requirements.md`).
 - Exit: requirements signed, wave 1 ordered.
 
-### M1: bench electronics and motor torque (phase 1)
+### M1: bench electronics (phase 1)
 - [ ] Shields + A4988s per `docs/wiring.md` (check the shield capacitor rating, set
   Vref per motor current).
 - [ ] 24 V side + XL4015, first power-up checks.
 - [ ] Jog every driver slot with the phase-1 firmware.
-- [ ] Measure usable torque of C003, C004 and C005: a drum on the shaft lifting a known
-  mass, at the step rate the joints will use. Procedure (Hungarian):
-  `docs/tests/m1_torque/m1_nyomatek_teszt.tex`, drum: `hardware/test_rig/`. Write the result into `docs/mechanics.md`.
-  C003 and C004 need >= 0.25 N*m (J2, J1/J3 sizing), C005 >= 0.08 N*m (wrist). Record the
-  I_max used: torque scales with current, and the 0.25 N*m assumption is for a motor at
-  its rated current, which the A4988 (capped at 1.2 A) may not reach. A miss at 1.2 A means
-  "not enough current", not necessarily "weak motor".
+- [x] Motor torque test **skipped** (Mara, 2026-12-14: the motors are considered strong enough).
+  The first runs were discarded because the drum slipped on the shaft. The sizing keeps the
+  assumed 0.25 N*m (C003, C004) and 0.08 N*m (C005), **not measured**. C003 is proven
+  in the M2 test; C004 and C005 stay unproven until their own joints are tested. If numbers are
+  needed later: `docs/tests/m1_torque/m1_nyomatek_teszt.tex`, drum in `hardware/test_rig/`.
 - [ ] Encoders on the bench: Pi + PCA9548 + one AS5600 with a magnet on a motor shaft;
   read the angle on all 6 channels. Check each board's pull-ups and tie DIR
   (`docs/wiring.md` section 8), and that one magnet turn sweeps 0-360 deg once.
 - [ ] Power-up with one motor holding: multimeter shows 24 V +- 0.5 V at both shields and
   the XL4015 input (`docs/wiring.md` section 3).
-- Exit: all 6 slots jog; measured torque for C003, C004 and C005; encoder angle readable.
+- Exit: all 6 slots jog; encoder angle readable.
 
 ### M2: J2 shoulder prototype (phase 3, first joint)
 - [ ] Measure the real motor shaft length and the 6803 fit; adjust `Cycloid_J2`.
@@ -72,12 +70,13 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
   stay. This is the pattern for every joint (UR3-style look).
 - [ ] Print the J2 drive (disc STL at High resolution) and assemble.
 - [ ] Test: holding torque against the 7.5 N*m target, backlash at the output (read it with
-  the J2 encoder vs the commanded steps), efficiency
-  (output vs input torque), backdriving when power is cut, pin-seat loosening.
+  the J2 encoder vs the commanded steps), lifting
+  torque at the output (motor and drive efficiency together: the motor torque was not measured
+  on its own, so record I_max and speed), backdriving when power is cut, pin-seat loosening.
 - [ ] Heat: after 10-15 min holding at the chosen I_max (the A4988 has no hold-current
   reduction), measure the can and motor-plate temperature (IR or thermocouple): keep it
   under ~60 C, PETG softens at ~75 C.
-- [ ] Re-run `docs/mechanics.md` sizing with the measured motor torque and efficiency.
+- [ ] Re-run `docs/mechanics.md` sizing with the measured J2 output torque.
 - Exit: J2 carries 7.5 N*m, or a decision: spring balance, stronger motor, or two stages.
 
 ### M3: base enclosure print (parallel)
@@ -125,7 +124,7 @@ Starts after M2's exit. CAD by the `gazlowe-cad` agent.
   on the tile.
 - [ ] J3 elbow drive (20:1), upper arm and forearm links.
 - [ ] Pick the wrist motors (usable torque >= 0.08 N*m at the 20:1 wrist ratio).
-  Decide whether J4 uses C005 (from its M1 torque). Measure the motor cable runs in CAD (the J3 motor
+  Decide whether J4 uses C005 (its torque is not measured, M1). Measure the motor cable runs in CAD (the J3 motor
   sits at the elbow, past the J1 service loop: 50 cm is likely too short), then order
   **purchase wave 2**.
 - [ ] Wrist drive (one 20:1 design for J4-J6), tool flange, gripper (<= 120 g, grip point
