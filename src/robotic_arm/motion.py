@@ -14,7 +14,15 @@ from pathlib import Path
 import numpy as np
 
 from robotic_arm.config import DEFAULT_CONFIG, read_section, signs, six
-from robotic_arm.kinematics import Arm, inverse
+from robotic_arm.kinematics import Arm, inverse, largest_step, link_points
+
+# Largest joint turn one `move_to_pose` may make. More usually means the IK switched to
+# another arm shape, a big swing for what can be a tiny tool move. Heuristic: a wide but
+# normal pick-and-place swing still fits; go through an in-between pose for more.
+MAX_POSE_MOVE_DEG = 90
+# Joint travel between two height checks along a move. The grip point moves at most ~7 mm
+# per deg of one joint (0.4 m reach), and its height is almost linear over that.
+_PATH_CHECK_DEG = 1
 
 
 @dataclass(frozen=True)
@@ -95,6 +103,31 @@ def _step_position(drives: Drives, q: np.ndarray) -> np.ndarray:
     return np.round(drives.direction * q * drives.steps_per_rad).astype(np.int64)
 
 
+def _check_height(arm: Arm, q_from: np.ndarray, q_to: np.ndarray) -> None:
+    """Refuse a joint-space move that takes the arm below `arm.min_height`.
+
+    A move that starts too low may still go up, so the arm can be driven back out.
+    Why sampling the joints is enough: links are straight, so a link is never lower than
+    its ends.
+
+    shortcut: checks the centre lines only, against a flat table; add can radii and the
+    base box when the CAD gives the real shapes.
+
+    Args:
+        arm: geometry and minimum height.
+        q_from, q_to: start and end joint angles, rad.
+    Raises:
+        ValueError: some point of the path is too low.
+    """
+    n = int(np.ceil(np.degrees(largest_step(q_from, q_to)[1]) / _PATH_CHECK_DEG)) + 1
+    # Rows 0-2 of link_points are the base and shoulder, which never change height.
+    z = [link_points(arm, q)[3:, 2].min() for q in np.linspace(q_from, q_to, max(n, 2))]
+    if min(z) < min(arm.min_height, z[0]):
+        raise ValueError(
+            f"move takes the arm down to z = {min(z):.3f} m (min_height {arm.min_height} m)"
+        )
+
+
 def plan_move(arm: Arm, drives: Drives, q_from, q_to) -> Move:
     """Step counts and shared duration to go from `q_from` to `q_to`.
 
@@ -108,8 +141,8 @@ def plan_move(arm: Arm, drives: Drives, q_from, q_to) -> Move:
     Returns:
         The move.
     Raises:
-        ValueError: `q_to` is outside the soft limits or not finite, or `q_from` is
-            not finite.
+        ValueError: `q_to` is more than one step outside the soft limits or not finite,
+            `q_from` is not finite, or the path goes below `arm.min_height`.
     """
     q_from, q_to = np.asarray(q_from, dtype=float), np.asarray(q_to, dtype=float)
     # Written so NaN fails: NaN compares False, and rounding it to int64 gives ~9e18 steps.
@@ -117,14 +150,18 @@ def plan_move(arm: Arm, drives: Drives, q_from, q_to) -> Move:
     # only checked to be a real number.
     if not np.all(np.isfinite(q_from)):
         raise ValueError(f"start angles not finite: {q_from}")
-    if not np.all((q_to >= arm.q_min) & (q_to <= arm.q_max)):
+    # One step of slack: `q_end` of a move to a limit can sit up to half a step past it, and
+    # sending the arm back there must work. The clip stops repeats from creeping outwards.
+    step = 1 / drives.steps_per_rad
+    if not np.all((q_to >= arm.q_min - step) & (q_to <= arm.q_max + step)):
         raise ValueError(
             f"target outside the joint limits: {np.degrees(q_to).round(1)} deg"
         )
-    pos_to = _step_position(drives, q_to)
+    pos_to = _step_position(drives, np.clip(q_to, arm.q_min, arm.q_max))
     steps = pos_to - _step_position(drives, q_from)
     duration_s = float(np.max(np.abs(steps))) / drives.max_step_rate_hz
     q_end = pos_to / (drives.direction * drives.steps_per_rad)
+    _check_height(arm, q_from, q_end)
     return Move(steps=steps, duration_s=duration_s, q_end=q_end)
 
 
@@ -144,5 +181,14 @@ def move_to_pose(arm: Arm, drives: Drives, q_now, target: np.ndarray) -> Move:
         The move.
     Raises:
         UnreachableError: no solution inside the limits.
+        ValueError: a joint would turn more than `MAX_POSE_MOVE_DEG`, or `plan_move`
+            refuses the move.
     """
-    return plan_move(arm, drives, q_now, inverse(arm, target, q_current=q_now)[0])
+    q_to = inverse(arm, target, q_current=q_now)[0]
+    j, step = largest_step(q_now, q_to)
+    if np.degrees(step) > MAX_POSE_MOVE_DEG:
+        raise ValueError(
+            f"J{j + 1} would turn {np.degrees(step):.0f} deg (max {MAX_POSE_MOVE_DEG});"
+            " go through an in-between pose"
+        )
+    return plan_move(arm, drives, q_now, q_to)

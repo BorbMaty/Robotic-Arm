@@ -30,7 +30,8 @@ SEAM_MARGIN_DEG = 5
 # Below this |sin q5| the wrist is singular (J4 and J6 line up): only q4 + q6 is defined.
 _WRIST_SINGULAR = 1e-9
 # Float slack at the workspace boundaries (full stretch, fully folded, wrist centre right
-# above the shoulder): rounding puts exactly reachable poses ~1e-16 past them.
+# above the shoulder) and at the joint limits: rounding puts exactly reachable poses
+# ~1e-16 past them.
 _EPS = 1e-9
 
 
@@ -40,7 +41,8 @@ class UnreachableError(ValueError):
 
 @dataclass(frozen=True)
 class Arm:
-    """Arm geometry (m) and soft joint limits (rad, one entry per joint J1..J6)."""
+    """Arm geometry (m), soft joint limits (rad, one entry per joint J1..J6) and the lowest
+    height (m) the arm may move through."""
 
     shoulder_height: float
     upper_arm: float
@@ -49,6 +51,7 @@ class Arm:
     side_offset: float
     q_min: np.ndarray
     q_max: np.ndarray
+    min_height: float
 
 
 def load_arm(path: Path = DEFAULT_CONFIG) -> Arm:
@@ -71,7 +74,12 @@ def load_arm(path: Path = DEFAULT_CONFIG) -> Arm:
             f"{path}: each limit needs -{180 - SEAM_MARGIN_DEG} <= min_deg < max_deg"
             f" <= {180 - SEAM_MARGIN_DEG}"
         )
-    return Arm(**read_section(path, "geometry"), q_min=q_min, q_max=q_max)
+    return Arm(
+        **read_section(path, "geometry"),
+        q_min=q_min,
+        q_max=q_max,
+        min_height=float(lim["min_height"]),
+    )
 
 
 def rot_x(a: float) -> np.ndarray:
@@ -141,20 +149,28 @@ def forward(arm: Arm, q) -> np.ndarray:
     return pose
 
 
-def _wrist_solutions(m: np.ndarray, q4_hint: float) -> list[tuple[float, float, float]]:
+def _wrist_solutions(
+    m: np.ndarray, q4_hint: float, q6_limits: tuple[float, float]
+) -> list[tuple[float, float, float]]:
     """Solve Rx(q4) Ry(-q5) Rx(q6) = m for the two wrist branches (flip / no flip).
 
     Expanding the product with b = -q5 gives m[0,0] = cos b, m[0,1:] = sin b (sin q6,
     cos q6), m[1:,0] = sin b (sin q4, -cos q4); the sign of sin b picks the branch.
-    In the singular case (sin b ~ 0) only q4 + q6 (or q6 - q4) is defined, so q4 keeps
-    `q4_hint` and q6 takes the rest.
+    In the singular case (sin b ~ 0) only q4 + q6 (or q4 - q6) is defined, so q4 keeps
+    `q4_hint` and q6 takes the rest. That can push q6 past its limit, so the splits with q6
+    at either limit (q4 takes the rest) are returned too: if any split fits the limits,
+    one of these three does.
     """
     sb = np.hypot(m[0, 1], m[0, 2])
     if sb < _WRIST_SINGULAR:
-        if m[0, 0] > 0:  # b = 0: m = Rx(q4 + q6)
-            return [(q4_hint, 0.0, np.arctan2(m[2, 1], m[1, 1]) - q4_hint)]
-        # b = pi: m[1,1] = cos(q6 - q4), m[2,1] = sin(q4 - q6)
-        return [(q4_hint, -np.pi, np.arctan2(-m[2, 1], m[1, 1]) + q4_hint)]
+        # b = 0: m = Rx(q4 + q6). b = pi: m[1,1] = cos(q4 - q6), m[2,1] = sin(q4 - q6).
+        # Both are total = q4 + s * q6.
+        s, q5 = (1, 0.0) if m[0, 0] > 0 else (-1, -np.pi)
+        total = np.arctan2(m[2, 1], m[1, 1])
+        return [
+            (q4_hint, q5, s * (total - q4_hint)),
+            *((total - s * q6, q5, q6) for q6 in q6_limits),
+        ]
     sols = []
     for s in (1.0, -1.0):
         b = np.arctan2(s * sb, m[0, 0])
@@ -174,7 +190,7 @@ def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
             (closest first, the one to move to) and it sets q4 at a wrist singularity.
             Defaults to all zeros.
     Returns:
-        Up to 8 solutions (shoulder left/right x elbow up/down x wrist flip), each six
+        Up to 8 solutions (12 at a wrist singularity, see `_wrist_solutions`) (shoulder left/right x elbow up/down x wrist flip), each six
         angles in rad wrapped to (-pi, pi]. At a boundary (full stretch, wrist centre
         above the shoulder) some branches coincide, so the list can hold duplicates.
     Raises:
@@ -184,6 +200,7 @@ def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
     rot, p = pose[:3, :3], pose[:3, 3]
     wc = p - arm.tool * rot[:, 0]  # wrist centre: back off along the approach axis
     d, l2, l3 = arm.side_offset, arm.upper_arm, arm.forearm
+    q4_hint = np.clip(q_ref[3], arm.q_min[3], arm.q_max[3])
 
     # q1: the wrist centre is (r, d) in the rotated base frame, so x^2 + y^2 = r^2 + d^2.
     rho2 = wc[0] ** 2 + wc[1] ** 2
@@ -205,14 +222,20 @@ def inverse(arm: Arm, pose: np.ndarray, q_current=None) -> list[np.ndarray]:
         q2 = np.arctan2(h, r) - np.arctan2(l3 * np.sin(q3), l2 + l3 * np.cos(q3))
         # q4-q6 from the rotation left over after the arm.
         m = (rot_z(q1) @ rot_y(-(q2 + q3))).T @ rot
-        for q4, q5, q6 in _wrist_solutions(m, q_ref[3]):
+        for q4, q5, q6 in _wrist_solutions(m, q4_hint, (arm.q_min[5], arm.q_max[5])):
             sols.append(wrap(np.array([q1, q2, q3, q4, q5, q6])))
 
     if not sols:
         raise UnreachableError(
             "wrist centre is out of reach of the upper arm + forearm"
         )
-    ok = [q for q in sols if np.all(q >= arm.q_min) and np.all(q <= arm.q_max)]
+    # _EPS slack, then clip: without it a pose exactly at a limit loses its right solution to
+    # rounding, and the arm swings to another branch.
+    ok = [
+        np.clip(q, arm.q_min, arm.q_max)
+        for q in sols
+        if np.all(q >= arm.q_min - _EPS) and np.all(q <= arm.q_max + _EPS)
+    ]
     if not ok:
         raise UnreachableError("every solution breaks a joint limit")
     # Plain (unwrapped) distance: no joint can pass through +-180 deg (limits are inside

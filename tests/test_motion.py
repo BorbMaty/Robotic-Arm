@@ -7,8 +7,14 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from robotic_arm.kinematics import UnreachableError, forward, load_arm
-from robotic_arm.motion import load_drives, move_to_pose, plan_move
+from robotic_arm.kinematics import (
+    UnreachableError,
+    forward,
+    inverse,
+    largest_step,
+    load_arm,
+)
+from robotic_arm.motion import MAX_POSE_MOVE_DEG, load_drives, move_to_pose, plan_move
 
 ARM = load_arm()
 DRIVES = load_drives()
@@ -16,9 +22,16 @@ DRIVES = load_drives()
 
 def test_j2_top_speed_matches_mechanics_table() -> None:
     """docs/mechanics.md, "Speed": J2 (45:1) at 1/8 step and 4 kHz turns 20 deg/s."""
-    speed_deg_s = np.degrees(DRIVES.max_step_rate_hz / DRIVES.steps_per_rad)
+    speed_deg_s = np.degrees(4000 / DRIVES.steps_per_rad)
     assert_allclose(speed_deg_s[1], 20, atol=0.05)
     assert_allclose(speed_deg_s[0], 90, atol=0.2)  # J1 10:1
+
+
+def test_start_speed_is_safe_without_a_ramp() -> None:
+    """Moves start at full speed, so no motor may exceed the 1.5 rev/s the jog firmware
+    allows from standstill. Drop this test when moves get a ramp."""
+    rev_s = DRIVES.max_step_rate_hz / (DRIVES.motor_steps_per_rev * DRIVES.microstep)
+    assert rev_s <= 1.5
 
 
 def test_slowest_joint_sets_the_shared_duration() -> None:
@@ -112,3 +125,42 @@ def test_nan_angle_is_refused(which) -> None:
     q_from, q_to = (bad, np.zeros(6)) if which == "from" else (np.zeros(6), bad)
     with pytest.raises(ValueError):
         plan_move(ARM, DRIVES, q_from, q_to)
+
+
+def test_move_to_a_limit_can_be_repeated() -> None:
+    """Regression: 150 deg on J1 rounds to 150.0075 deg, and sending that `q_end` again
+    was refused as outside the limits."""
+    q_to = np.radians([150, 40, -70, 0, -60, 0])
+    first = plan_move(ARM, DRIVES, np.zeros(6), q_to)
+    assert first.q_end[0] > ARM.q_max[0]  # the case under test
+    again = plan_move(ARM, DRIVES, first.q_end, first.q_end)
+    assert not again.steps.any()
+
+
+def test_small_tool_move_never_swings_a_joint() -> None:
+    """Regression: a tool move of about 1 cm could turn J4 by 346 deg (another arm shape)."""
+    q_now = np.radians([-26.78, 37.23, -171.06, 173.06, -109.19, 17.21])
+    target = forward(ARM, np.radians([-11.95, 49.26, -163.88, -173.05, -90.09, 25.65]))
+    nearest = inverse(ARM, target, q_current=q_now)[0]
+    assert np.degrees(largest_step(q_now, nearest)[1]) > MAX_POSE_MOVE_DEG
+    with pytest.raises(ValueError, match="J4 would turn"):
+        move_to_pose(ARM, DRIVES, q_now, target)
+
+
+def test_path_through_the_table_is_refused() -> None:
+    """Both ends are above the table, but the straight-out arm swings through it."""
+    q_from, q_to = np.radians([[0, 10, 0, 0, 0, 0], [0, -170, 0, 0, 0, 0]])
+    for q in (q_from, q_to):
+        assert forward(ARM, q)[2, 3] > 0
+    with pytest.raises(ValueError, match="min_height"):
+        plan_move(ARM, DRIVES, q_from, q_to)
+
+
+def test_arm_below_the_table_height_can_move_up_only() -> None:
+    """A start that is already too low may go up (recovery), not further down."""
+    low, lower, up = np.radians(
+        [[0, a, 0, 0, 0, 0] for a in (-30, -40, 0)]
+    )  # grip point at z = -0.04, -0.10 and 0.16 m
+    assert plan_move(ARM, DRIVES, low, up).steps.any()
+    with pytest.raises(ValueError, match="min_height"):
+        plan_move(ARM, DRIVES, low, lower)
