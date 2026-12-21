@@ -35,6 +35,7 @@ Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requ
 uv sync
 uv run python -m robotic_arm.sim          # animated arm tracing a square with the real IK
 uv run python -m robotic_arm.teleop_sim   # interactive: joint and pose sliders
+uv run python -m robotic_arm.loads        # joint torques and tipping per weight scenario
 ```
 `uv run robotic-arm` is a placeholder until the control loop exists.
 
