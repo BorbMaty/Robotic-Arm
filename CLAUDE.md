@@ -23,7 +23,8 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   inverse kinematics has a closed-form solution.
 - `src/robotic_arm/` - host: kinematics, trajectory timing, serial link to both Unos.
   Boards are coordinated by sending equal-duration moves; step generation stays on the Unos.
-- `firmware/joint_controller/` - currently the phase-1 jog test; becomes the joint controller.
+- `firmware/joint_controller/` - phase-1 jog test (`-e jog`) and the joint controller (`-e uno_a`,
+  `-e uno_b`). Protocol: `firmware/README.md`; Pi side: `link.py`. The Uno makes the speed ramp.
 - Every joint uses a 3D-printed single-stage cycloidal drive, motor at the joint (no belts).
   Exceptions since 2026-12-22: J2 and J3 get a 3:1 gear pair before the cycloid, J6 is a flat
   planetary. Ratios: base 10:1, shoulder 60:1 (3 x 20), elbow 30:1 (3 x 10), J4 10:1, J5 30:1,

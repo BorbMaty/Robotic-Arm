@@ -4,8 +4,8 @@ The boards are coordinated by sending equal-duration moves (CLAUDE.md, "Architec
 Uno A steps J1-J3 and Uno B steps J4-J6, each axis at its own constant rate, so all six
 joints start and finish together. Step generation stays on the Unos.
 
-shortcut: moves are timed at constant speed (no acceleration ramp); add the ramp time here
-once M4 decides whether the Pi or the firmware shapes the ramp.
+Durations here are at constant speed. The firmware shapes the ramp; `link.ArmLink.start` adds
+its time.
 """
 
 from dataclasses import dataclass

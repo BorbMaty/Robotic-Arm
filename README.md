@@ -20,9 +20,9 @@ Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requ
   The mains inlet switch is the power stop. Details: `docs/wiring.md`, `docs/psu.md`.
 
 ## Layout
-- `src/robotic_arm/` - host package: `kinematics`, `motion`, `encoders`, `config`, simulators, touch UI (`controller`, `ui`)
+- `src/robotic_arm/` - host package: `kinematics`, `motion`, `encoders`, `config`, simulators, touch UI (`controller`, `ui`), serial link to the Unos (`link`)
 - `config/arm.toml` - hardware calibration (link lengths, drive ratios, joint limits, encoder offsets)
-- `firmware/joint_controller/` - PlatformIO project, currently the phase-1 jog test (`firmware/README.md`)
+- `firmware/joint_controller/` - PlatformIO project: jog test and joint controller (`firmware/README.md`)
 - `hardware/` - Inventor models and STLs: `arm/` (concept, J2 drive), `base/` (electronics
   enclosure), `psu_cap/` (PSU enclosure), `test_rig/` (M1 torque drum). Each has a README.
 - `docs/` - wiring, PSU, BOM, mechanics, roadmap; LaTeX guides in `assembly/base/`,

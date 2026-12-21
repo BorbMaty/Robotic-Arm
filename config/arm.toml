@@ -33,7 +33,7 @@ motor_steps_per_rev = 200 # 1.8 deg full step, every NEMA 17 / 14 on hand
 # jumpers are set to 1/16 (docs/wiring.md); this value must match the jumpers.
 microstep = 8
 # Highest step rate per axis, Hz. 2400 = 1.5 motor rev/s at 1/8 step, the highest speed the
-# jog firmware starts from standstill (main.cpp, MAX_SPEED_SPS): there is no ramp yet, and a
+# jog firmware starts from standstill (jog_test.cpp, MAX_SPEED_SPS): there is no ramp yet, and a
 # faster start can skip steps. Raise it to what M4 measures once moves have a ramp.
 max_step_rate_hz = 2400
 # +1 or -1: flips a joint whose motor turns the wrong way for a positive angle. Set each

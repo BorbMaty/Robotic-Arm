@@ -10,7 +10,9 @@ M2, M5 and M6 below; their open checks still apply.
 - [ ] CAD J3 and J1 (base bearing, cable loop).
 - [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
 - [ ] CAD links (spine + magnetic half shell) and display case, then the full assembly.
-- [ ] Parallel: Pi-Uno protocol, ramp on every stop, stop when the connection drops.
+- [x] Parallel: Pi-Uno protocol, ramp on every stop, stop when the connection drops
+  (`firmware/README.md`, `link.py`, 2026-12-22). Tested on the PC only: still to do on the bench
+  are the step timing, the highest step rate and a real cable pull.
 - [x] Parallel: touchscreen UI against the simulated arm (jog, poses, sequences, STOP):
   `robotic_arm.ui`, 2026-12-22. Before it drives the real arm: send the moves over serial, ramp
   down before the table and the edge of the reach too (today an X/Y/Z jog stops there at once),
@@ -115,11 +117,11 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 - Exit: electronics run closed in the base; the drivers stay cool during a 10 min jog.
 
 ### M4: joint controller firmware (phase 2, parallel)
-- [ ] Serial protocol Pi <-> Uno (move with joint targets + duration, stop, status).
+- [x] Serial protocol Pi <-> Uno (move with joint targets + duration, stop, status).
 - [ ] Timer-based step generator; measure the max step rate (target >= 10 kHz, 1/8 step).
 - [ ] Startup without homing: the Pi reads the absolute encoder angles and sends them to the
   Unos as their start positions. Soft limits and calibration from config, not code.
-- [ ] Software stop.
+- [x] Software stop.
 - Exit: the Pi moves 3 motors on each Uno in equal-duration moves that finish together.
 
 ### M5: host software (phase 4, parallel, needs no hardware)
