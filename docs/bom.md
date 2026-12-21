@@ -15,7 +15,7 @@ Every joint is a printed cycloidal drive; sizing and motor choice in `docs/mecha
 | J2 shoulder motor + spare | NEMA 17, 42BYGH439-B-20D x2, 39.1 mm body | C003 | Longest motor, so the strongest (2026-12-11). The printer's X/Y motors (0.99 A peak on Y). Torque assumed, to prove in the M2 test |
 | J1 base, J3 elbow motors | NEMA 17, 42BYGH1603-B-20DN x2, 33.1 mm body | C004 | The printer's Z/Z2 motors (0.85 A peak). Torque assumed, to prove in the J1/J3 joint tests |
 | J4 wrist motor (candidate) | NEMA 17 pancake, 42BYGH2303-B-22DP, 22.2 mm body | C005 | The printer's extruder motor (0.71 A peak there). Was the J2 motor until measured 2026-12-11. Needs >= 0.08 N*m usable; not measured (M1 test skipped 2026-12-14) |
-| Stepper cables | 6-pin to 4-pin; 3 on hand: 55, 11, 7 cm (measured 2026-12-11) | C031, C032 (+1 not in the sheet) | 55 cm: one base-side joint (J1 or J2, check the run in CAD). 11 and 7 cm: too short for any joint run (drivers sit in the base) |
+| Stepper cables | 6-pin to 4-pin; 3 on hand: 55, 11, 7 cm (measured 2026-12-11). Plus 3x 1 m for the wrist (arrived 2026-12-20; connectors, shop and price not recorded) | C031, C032 (+1 not in the sheet) | 55 cm: one base-side joint (J1 or J2, check the run in CAD). 11 and 7 cm: too short for any joint run (drivers sit in the base) |
 | Driver cooling | 40 mm 24 V fan | C006 | One fan over both shields, powered behind fuse 1 |
 | Host computer | Raspberry Pi 4, 8 GB | C016 | Runs kinematics + serial link |
 | Pi power | Dedicated Pi USB-C supply | - | On hand (Mara, 2026-12-10). Not in the inventory sheet yet |
@@ -33,7 +33,6 @@ Still to buy. Ordered parts are in "Ordered" below; shops and prices in `parts_t
 | Qty    | Part                                                                                           | Why                                         | Change vs parts_to_get.txt                                                                                   |
 | ------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | 2      | Stepper cable 6-pin to 4-pin, 50 cm or longer                                                  | Two of base, shoulder, elbow                | Donor cables measured: only the 55 cm one is usable. J3 likely needs longer (motor at the elbow): measure in CAD |
-| 3      | Stepper cable, 1 m                                                                             | Wrist motors                                | Changed: 3 wrist axes. Match the new motors' connector                                                       |
 | 2-3    | NEMA 17 pancake (~20-25 mm body) or NEMA 14                                                    | J5, J6 (+ J4 if C005 fails) wrist motors     | **New**: light motors, because they ride on the arm. Pick by usable torque >= 0.08 N*m (`docs/mechanics.md`) |
 | 1      | MG996R servo                                                                                   | Gripper                                     | Same                                                                                                         |
 | ~6 m   | 6-core shielded alarm cable, 6x 0.22 mm2                                                       | Encoder wiring through the arm              | **New**. Changed 2026-12-10 from 4-core: three twisted pairs (SDA, SCL, 3.3 V each with GND), wiring.md section 8 |
@@ -62,7 +61,7 @@ Still to buy. Ordered parts are in "Ordered" below; shops and prices in `parts_t
 | 2026-12-10 | XL4015 step-down 5-36 V, 5 A, with display | 1 | shop 2 | 23.38 | Arrived 2026-12-14 |
 | 2026-12-10 | I2C multiplexer, 8 ch, PCA9548 | 1 | shop 2 | 7.44 | Arrived 2026-12-14 |
 | | shop 2 shipping | | | 18.65 | |
-| 2026-12-11 | AS5600 encoder breakout + magnet (3.3 V, 23x23 mm) | 6 | Sigmanortec | 14.12 lei each, 84.72 | Ordered |
+| 2026-12-11 | AS5600 encoder breakout + magnet (3.3 V, 23x23 mm) | 6 | Sigmanortec | 14.12 lei each, 84.72 | Arrived 2026-12-20 |
 | | Sigmanortec shipping | | | 18.28 | |
 
 **Spent so far: 292.02 lei** (112.49 + 76.53 + 103.00, incl. VAT and shipping) of the 800 lei
