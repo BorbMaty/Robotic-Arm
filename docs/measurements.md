@@ -40,7 +40,7 @@ holes. The **boss** is the round raised ring around the shaft.
 
 | ID | What | Assumed (C003) | C003 | C004 | C005 |
 |----|------|----------------|------|------|------|
-| M1 | Shaft length: mounting face to shaft tip (depth rod of the calipers) | 24 mm | | | |
+| M1 | Shaft length: mounting face to shaft tip (depth rod of the calipers) | 24 mm | **19.5 mm** (58.6 - 39.1, calipers, 2026-12-22) | | |
 | M2 | Shaft diameter, on the round part | 5 mm | | | |
 | M3 | Shaft across the flat (flat to the opposite side) | 4.5 mm | | | |
 | M4 | Length of the flat, from the tip | at least 13 mm | | | |
@@ -53,8 +53,8 @@ holes. The **boss** is the round raised ring around the shaft.
 
 - **M8:** measure from the left edge of one hole to the left edge of the next. That equals
   centre to centre.
-- **M1 on C003 decides whether J2 can be printed as it is.** Up to 24.3 mm is fine. Above that,
-  the shaft hits the housing and `L_shaft` must be raised in every J2 part.
+- **M1 on C003 is 19.5 mm, not the 24 mm read off a ruler on 2026-12-11.** Total length minus
+  body length. The J2 design must use 19.5: check that the motor gear still grips enough shaft.
 - **M4 on C003** below 13 mm means the motor gear needs a change.
 
 ## 3. Encoder board and magnet (AS5600)
