@@ -135,6 +135,9 @@ reaches 10 kHz or more. Phase 2 has to measure this.
 Conclusion: high-ratio joints want **1/8 microstepping and a timer-based step generator**.
 The cycloid's reduction already makes 1/8 step smooth at the output.
 
+Until moves have an acceleration ramp, `config/arm.toml` caps the rate at 2.4 kHz (1.5 motor
+turns/s from standstill): 12 deg/s at J2, 27 at J3-J6, 54 at J1.
+
 ## Open points
 - Motor torque is assumed, not measured: bench test skipped 2026-12-14 (`docs/roadmap.md`, M1).
   C003 is proven in the M2 test; C004 and C005 in their own joints.

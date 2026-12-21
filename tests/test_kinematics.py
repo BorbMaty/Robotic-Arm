@@ -84,6 +84,45 @@ def test_wrist_singularity_keeps_q4() -> None:
     assert_allclose(forward(ARM, sols[0]), forward(ARM, q), atol=ATOL)
 
 
+def test_wrist_singularity_shares_the_roll_within_limits() -> None:
+    """Regression: q4 + q6 = 178 deg from q4 = 0 put q6 past 175 deg, so the pose was
+    dropped and J1 swung 141 deg. J4 must take the excess instead."""
+    q = np.radians([0, 40, -70, 10, 0, 168])
+    best = inverse(ARM, forward(ARM, q))[0]
+    assert_allclose(np.degrees(best), [0, 40, -70, 3, 0, 175], atol=1e-6)
+    assert_allclose(forward(ARM, best), forward(ARM, q), atol=ATOL)
+
+
+@pytest.mark.parametrize("q5", [0, np.pi])
+def test_wrist_singularity_always_finds_a_split(q5) -> None:
+    """Any reachable J4/J6 split is found from any current angles, for both singular
+    wrist poses (straight, and folded back with the limits opened)."""
+    q_min, q_max = ARM.q_min.copy(), ARM.q_max.copy()
+    q_min[4], q_max[4] = -np.pi, np.pi
+    arm = replace(ARM, q_min=q_min, q_max=q_max)
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        q, q_now = rng.uniform(q_min, q_max, (2, 6))
+        q[4] = q5
+        pose = forward(arm, q)
+        sols = inverse(arm, pose, q_current=q_now)
+        for s in sols:
+            assert_allclose(forward(arm, s), pose, atol=1e-7)
+        assert any(np.allclose(s[:3], q[:3], atol=1e-6) for s in sols)
+
+
+def test_solution_exactly_at_a_limit_is_kept() -> None:
+    """Regression: rounding put J1 = 150 deg ~1e-16 past its limit, so a third of these
+    poses came back unreachable or in another arm shape."""
+    rng = np.random.default_rng(1)
+    for _ in range(200):
+        q = rng.uniform(-np.pi / 2, np.pi / 2, 6)
+        q[0] = ARM.q_max[0]
+        best = inverse(ARM, forward(ARM, q), q_current=q)[0]
+        assert_allclose(best, q, atol=1e-6)
+        assert np.all(best <= ARM.q_max)
+
+
 def test_out_of_reach_raises() -> None:
     """A target past L2 + L3 + L_tool has no solution."""
     pose = np.eye(4)
