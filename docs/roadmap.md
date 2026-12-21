@@ -11,7 +11,10 @@ M2, M5 and M6 below; their open checks still apply.
 - [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
 - [ ] CAD links (spine + magnetic half shell) and display case, then the full assembly.
 - [ ] Parallel: Pi-Uno protocol, ramp on every stop, stop when the connection drops.
-- [ ] Parallel: touchscreen UI against the simulated arm (jog, poses, sequences, STOP).
+- [x] Parallel: touchscreen UI against the simulated arm (jog, poses, sequences, STOP):
+  `robotic_arm.ui`, 2026-12-22. Before it drives the real arm: send the moves over serial, ramp
+  down before the table and the edge of the reach too (today an X/Y/Z jog stops there at once),
+  gripper control, full-screen start on the Pi.
 - [ ] Simulation gate with CAD masses: torque SF >= 2 expected and >= 1.5 heavy, tipping,
   collisions, joint ranges; stress analysis run by Mara in Inventor.
 - [ ] Only then print: fit tests, J2, J2 load test, then the other joints.

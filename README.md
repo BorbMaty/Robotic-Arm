@@ -20,7 +20,7 @@ Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requ
   The mains inlet switch is the power stop. Details: `docs/wiring.md`, `docs/psu.md`.
 
 ## Layout
-- `src/robotic_arm/` - host package: `kinematics`, `motion`, `encoders`, `config`, simulators
+- `src/robotic_arm/` - host package: `kinematics`, `motion`, `encoders`, `config`, simulators, touch UI (`controller`, `ui`)
 - `config/arm.toml` - hardware calibration (link lengths, drive ratios, joint limits, encoder offsets)
 - `firmware/joint_controller/` - PlatformIO project, currently the phase-1 jog test (`firmware/README.md`)
 - `hardware/` - Inventor models and STLs: `arm/` (concept, J2 drive), `base/` (electronics
@@ -35,6 +35,7 @@ Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requ
 uv sync
 uv run python -m robotic_arm.sim          # animated arm tracing a square with the real IK
 uv run python -m robotic_arm.teleop_sim   # interactive: joint and pose sliders
+uv run python -m robotic_arm.ui           # touchscreen UI on the simulated arm: http://127.0.0.1:8000
 uv run python -m robotic_arm.loads        # joint torques and tipping per weight scenario
 ```
 `uv run robotic-arm` is a placeholder until the control loop exists.

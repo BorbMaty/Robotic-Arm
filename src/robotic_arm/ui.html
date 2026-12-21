@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P.Ö.T.Y.I.</title>
+<style>
+  /* Laid out for the 7" 1024 x 600 display; buttons at least 48 px for fingers. */
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; min-height: 560px; display: grid; gap: 10px; padding: 10px;
+    grid-template: auto 1fr / 1fr 400px; background: #14181d; color: #e8ecf0;
+    font: 17px system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  header { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; }
+  h1 { font-size: 22px; margin: 0; }
+  #status { flex: 1; }
+  button { min-height: 48px; min-width: 48px; border: 1px solid #46515e; border-radius: 8px;
+    background: #27303a; color: inherit; font: inherit; }
+  button:active, button.on { background: #2f6fb0; }
+  button:disabled { opacity: .4; }
+  button:focus-visible { outline: 3px solid #8cc4ff; }
+  #stop { width: 230px; min-height: 68px; background: #c62828; border-color: #ff8a80;
+    font-size: 26px; font-weight: 700; }
+  #stop.release { background: #8a5a00; border-color: #ffca66; font-size: 20px; }
+  .panel { background: #1c2229; border-radius: 10px; padding: 10px; overflow: auto; min-height: 0; }
+  #view { display: grid; grid-template-rows: 1fr auto; }
+  canvas { width: 100%; height: 100%; min-height: 0; }
+  nav { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .row { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: center;
+    text-align: center; margin-bottom: 7px; }
+  .jog { touch-action: none; font-size: 24px; }
+  .item { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center;
+    margin-bottom: 7px; }
+  .wide { width: 100%; margin-bottom: 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Ö.T.Y.I.</h1>
+  <div id="status" role="status">Kapcsolódás…</div>
+  <button id="stop">STOP</button>
+</header>
+<section class="panel" id="view">
+  <canvas id="arm" aria-label="A kar oldalnézete és felülnézete"></canvas>
+  <div id="tip"></div>
+</section>
+<section class="panel">
+  <nav>
+    <button data-tab="joints" class="on">Csuklók</button>
+    <button data-tab="xyz">X / Y / Z</button>
+    <button data-tab="program">Program</button>
+  </nav>
+  <div id="joints"></div>
+  <div id="xyz" hidden></div>
+  <div id="program" hidden>
+    <button class="wide" id="savePose">Mostani helyzet mentése</button>
+    <div id="poses"></div>
+    <div id="draft"></div>
+    <button class="wide" id="saveSequence">Szekvencia mentése</button>
+    <div id="sequences"></div>
+  </div>
+</section>
+<script>
+const $ = id => document.getElementById(id);
+const JOINTS = ["Alap", "Váll", "Könyök", "Alkar", "Csukló", "Szerszám"];
+let state = null, draft = [], listed = "", notice = "", noticeUntil = 0;
+
+function say(text) { notice = text; noticeUntil = Date.now() + 5000; showStatus(); }
+
+async function send(path, body = {}) {
+  try {
+    const r = await fetch(path, { method: "POST", body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(1000) });
+    const data = await r.json();
+    if (!r.ok) say("Nem lehet: " + data.error);
+    return r.ok;
+  } catch { say("Nincs válasz a vezérlőtől"); return false; }
+}
+
+// Hold to move: the jog is renewed every 100 ms and the controller stops the arm by itself
+// when the renewals end, so a lost "finger lifted" event can't leave it moving.
+function jogButton(axis, sign, label) {
+  const b = document.createElement("button");
+  b.className = "jog"; b.textContent = sign > 0 ? "+" : "−";
+  b.setAttribute("aria-label", `${label} ${sign > 0 ? "plusz" : "mínusz"}`);
+  let timer = null, pending = null;
+  const renew = async () => {
+    if (pending) return;
+    pending = send("/jog", { axis, sign });
+    const ok = await pending;
+    pending = null;
+    if (!ok) end();
+  };
+  const end = async () => {
+    if (!timer) return;
+    clearInterval(timer); timer = null; b.classList.remove("on");
+    await pending;   // a renewal still under way must not restart the jog after the end
+    if (!timer) send("/jog/end");
+  };
+  const start = () => { if (timer) return; b.classList.add("on"); timer = setInterval(renew, 100); renew(); };
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); start(); };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = b.onblur = end;
+  b.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); start(); } };
+  b.onkeyup = end;
+  b.oncontextmenu = e => e.preventDefault();
+  window.addEventListener("blur", end);
+  return b;
+}
+
+function jogRow(parent, axis, label) {
+  const row = document.createElement("div"), text = document.createElement("div");
+  row.className = "row"; text.id = "v-" + axis; text.dataset.label = label; text.textContent = label;
+  row.append(jogButton(axis, -1, label), text, jogButton(axis, 1, label));
+  parent.append(row);
+}
+JOINTS.forEach((n, i) => jogRow($("joints"), "j" + (i + 1), `J${i + 1} ${n}`));
+["x", "y", "z"].forEach(a => jogRow($("xyz"), a, a.toUpperCase()));
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(o => {
+    o.classList.toggle("on", o === b); $(o.dataset.tab).hidden = o !== b;
+  });
+});
+
+// STOP acts on touch-down, not on release like a normal click.
+$("stop").onpointerdown = () => { if (!state?.stopped) send("/stop"); else armed = true; };
+let armed = false;
+$("stop").onclick = e => {
+  if (e.detail === 0 && !state?.stopped) send("/stop");      // keyboard
+  else if (e.detail === 0 || armed) send("/release");
+  armed = false;
+};
+
+$("savePose").onclick = () => send("/pose");
+$("saveSequence").onclick = async () => {
+  if (await send("/sequence", { names: draft })) { draft = []; listed = ""; }
+};
+
+function button(text, onclick) {
+  const b = document.createElement("button"); b.textContent = text; b.onclick = onclick; return b;
+}
+function item(name, detail, ...buttons) {
+  const d = document.createElement("div"), t = document.createElement("div");
+  d.className = "item"; t.textContent = detail ? `${name}: ${detail}` : name;
+  d.append(t, ...buttons); return d;
+}
+function remove(name) { if (confirm(`${name} törlése?`)) send("/delete", { name }); }
+
+function showLists() {
+  const now = JSON.stringify([state.poses, state.sequences, draft]);
+  if (now === listed) return;   // rebuilding on every poll would swallow taps
+  listed = now;
+  draft = draft.filter(n => state.poses.includes(n));
+  $("poses").replaceChildren(...state.poses.map(n => item(n, "",
+    button("Oda", () => send("/play", { name: n })),
+    button("+ Sor", () => { draft.push(n); showLists(); }),
+    button("Törlés", () => remove(n)))));
+  $("draft").replaceChildren(item("Új szekvencia", draft.join(" → ") || "üres",
+    button("Ürítés", () => { draft = []; showLists(); })));
+  $("saveSequence").disabled = !draft.length;
+  $("sequences").replaceChildren(...Object.entries(state.sequences).map(([n, names]) =>
+    item(n, names.join(" → "), button("Indítás", () => send("/play", { name: n })),
+      button("Törlés", () => remove(n)))));
+}
+
+function showStatus() {
+  const s = !state ? "Nincs kapcsolat" : state.stopped ? "LEÁLLÍTVA"
+    : state.playing ? `Fut: ${state.playing}` : state.moving ? "Mozog" : "Kész";
+  const extra = Date.now() < noticeUntil ? notice : state?.message;
+  $("status").textContent = `Szimuláció · ${s}${extra ? " · " + extra : ""}`;
+  $("stop").textContent = state?.stopped ? "STOP feloldása" : "STOP";
+  $("stop").classList.toggle("release", !!state?.stopped);
+}
+
+function draw() {
+  const c = $("arm"), r = devicePixelRatio, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) {
+    c.width = Math.round(w * r); c.height = Math.round(h * r);
+  }
+  const g = c.getContext("2d"), p = state.points_m, half = w / 2;
+  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  g.font = "15px system-ui"; g.lineCap = g.lineJoin = "round";
+  // Side view in the arm's own plane (radius from the base axis), top view from above.
+  const a = state.angles_deg[0] * Math.PI / 180;
+  const side = p.map(q => [q[0] * Math.cos(a) + q[1] * Math.sin(a), q[2]]);
+  const top = p.map(q => [-q[1], q[0]]);
+  const k = Math.min(half / 0.86, h / 0.86);
+  [[side, half / 2, h * 0.62, "Oldalnézet"], [top, half * 1.5, h * 0.5, "Felülnézet"]]
+    .forEach(([pts, x0, y0, name], i) => {
+      const at = q => [x0 + q[0] * k, y0 - q[1] * k];
+      g.fillStyle = "#aab4bf"; g.fillText(name, i * half + 8, 18);
+      g.strokeStyle = "#46515e"; g.lineWidth = 2; g.beginPath();
+      if (i === 0) { g.moveTo(8, y0); g.lineTo(half - 8, y0); }
+      else g.arc(x0, y0, 0.31 * k, 0, 7);
+      g.stroke();
+      g.strokeStyle = "#5aa9f0"; g.lineWidth = 9; g.beginPath();
+      pts.forEach((q, n) => n ? g.lineTo(...at(q)) : g.moveTo(...at(q))); g.stroke();
+      g.fillStyle = "#ffb74d"; g.beginPath(); g.arc(...at(pts.at(-1)), 7, 0, 7); g.fill();
+    });
+}
+
+function show() {
+  state.angles_deg.forEach((v, i) => {
+    const e = $("v-j" + (i + 1));
+    e.textContent = `${e.dataset.label}: ${v.toFixed(1).replace(".", ",")}°`;
+  });
+  ["x", "y", "z"].forEach((a, i) => {
+    $("v-" + a).textContent = `${a.toUpperCase()}: ${(state.tip_m[i] * 1000).toFixed(0)} mm`;
+  });
+  $("tip").textContent = "Megfogó: " + ["X", "Y", "Z"].map((a, i) =>
+    `${a} ${(state.tip_m[i] * 1000).toFixed(0)}`).join("  ") + " mm";
+  showLists(); draw();
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/state", { signal: AbortSignal.timeout(1000) });
+    state = await r.json(); show();
+  } catch { state = null; }
+  showStatus();
+  setTimeout(poll, 100);
+}
+poll();
+</script>
+</body>
+</html>

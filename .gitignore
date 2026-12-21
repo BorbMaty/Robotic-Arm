@@ -50,3 +50,7 @@ docs/**/*.fls
 docs/**/*.log
 docs/**/*.out
 docs/**/*.toc
+
+# Poses and sequences stored from the touchscreen UI (user data)
+config/poses.json
+config/poses.tmp
