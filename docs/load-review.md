@@ -1,5 +1,9 @@
 # Load and CAD review (2026-12-21)
 
+> **Superseded 2026-12-22** by the smaller 500 g arm (`docs/mechanics.md`). The numbers here describe
+> the old 130/120/150 mm geometry; the spring option was rejected. Findings 1-8 still apply to the
+> new design as things to avoid.
+
 Can the arm carry itself and 250 g? Torques come from `uv run python -m robotic_arm.loads`
 (weights and forces in `config/loads.toml`), geometry from a read-only review of every part in
 `hardware/arm` and `hardware/base`.

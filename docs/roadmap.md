@@ -1,5 +1,21 @@
 # Roadmap
 
+## Redesign 2026-12-22 (P.Ö.T.Y.I., current order of work)
+Smaller 500 g arm, `docs/requirements.md` ("Redesign decisions"). This list replaces the order of
+M2, M5 and M6 below; their open checks still apply.
+- [x] Requirements, sizing and load simulation for the new arm (`docs/mechanics.md`).
+- [ ] Measurements by Mara (`docs/measurements.md`), C003 shaft length first.
+- [ ] CAD J2: 3:1 gears + 20:1 cycloid, ~110 mm can, 5 mm output pins, shoulder mount, second
+  output support.
+- [ ] CAD J3 and J1 (base bearing, cable loop).
+- [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
+- [ ] CAD links (spine + magnetic half shell) and display case, then the full assembly.
+- [ ] Parallel: Pi-Uno protocol, ramp on every stop, stop when the connection drops.
+- [ ] Parallel: touchscreen UI against the simulated arm (jog, poses, sequences, STOP).
+- [ ] Simulation gate with CAD masses: torque SF >= 2 expected and >= 1.5 heavy, tipping,
+  collisions, joint ranges; stress analysis run by Mara in Inventor.
+- [ ] Only then print: fit tests, J2, J2 load test, then the other joints.
+
 Order of work from today (2026-12-10) to a working arm. No deadline. Each milestone ends with
 an **exit check**: don't start what depends on it until the check passes. Milestones map to the
 phases in `CLAUDE.md` (0 inventory, 1 bench electronics, 2 firmware, 3 mechanics, 4 host
@@ -22,7 +38,7 @@ M0 sign-off --> M1 bench electronics --> M2 J2 prototype test (motor + drive)
 Parallel, any time after M0:  M3 base print | M4 firmware | M5 host software
 ```
 Why M2 comes before the other joints: the motor torque (assumed 0.25 N*m) and the printed cycloid
-(efficiency 0.7, 45:1 at ~7.5 N*m) are the two numbers the whole arm is sized on. If either
+(efficiency 0.7, 60:1 at up to 10.5 N*m) are the two numbers the whole arm is sized on. If either
 is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail before then.
 
 ## Milestones
@@ -69,7 +85,7 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
   on a stalk fixed to the output, AS5600 under the back cover. Cycloid disc and ring pins
   stay. This is the pattern for every joint (UR3-style look).
 - [ ] Print the J2 drive (disc STL at High resolution) and assemble.
-- [ ] Test: holding torque against the 7.5 N*m target, backlash at the output (read it with
+- [ ] Test: holding torque against the 9.6 N*m target (2 x the 4.8 N*m needed), backlash at the output (read it with
   the J2 encoder vs the commanded steps), lifting
   torque at the output (motor and drive efficiency together: the motor torque was not measured
   on its own, so record I_max and speed), backdriving when power is cut, pin-seat loosening.
@@ -77,7 +93,7 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
   reduction), measure the can and motor-plate temperature (IR or thermocouple): keep it
   under ~60 C, PETG softens at ~75 C.
 - [ ] Re-run `docs/mechanics.md` sizing with the measured J2 output torque.
-- Exit: J2 carries 7.5 N*m, or a decision: spring balance, stronger motor, or two stages.
+- Exit: J2 carries 9.6 N*m, or a decision: higher ratio, stronger motor or less payload (no spring).
 
 ### M3: base enclosure print (parallel)
 - [ ] **PSU 115/230 V switch:** it is on the PSU side face that bolts against the M4 pad
@@ -122,13 +138,13 @@ is wrong, J1, J3 and the wrist get redesigned, so don't design them in detail be
 Starts after M2's exit. CAD by the `gazlowe-cad` agent.
 - [ ] J1 base drive (10:1) + base bearing + J2-J6 cable service loop; final J1 bolt circle
   on the tile.
-- [ ] J3 elbow drive (20:1), upper arm and forearm links.
-- [ ] Pick the wrist motors (usable torque >= 0.08 N*m at the 20:1 wrist ratio).
-  Decide whether J4 uses C005 (its torque is not measured, M1). Measure the motor cable runs in CAD (the J3 motor
+- [ ] J3 elbow drive (30:1), upper arm and forearm links.
+- [ ] Pick the J6 motor (usable torque >= 0.08 N*m). J4 uses the second C003, J5 the C005
+  (not measured, M1). Measure the motor cable runs in CAD (the J3 motor
   sits at the elbow, past the J1 service loop: 50 cm is likely too short), then order
   **purchase wave 2**.
-- [ ] Wrist drive (one 20:1 design for J4-J6), tool flange, gripper (<= 120 g, grip point
-  <= 150 mm from the wrist centre).
+- [ ] Wrist drives (J4 10:1, J5 30:1, J6 planetary 5:1), tool flange, gripper (<= 120 g, grip
+  point <= 100 mm from the wrist centre).
 - [ ] Every joint as a hollow-centre can like J2 (encoder inside); links as printed tubes
   (UR3-style). Cable route for 6 encoder cables (6-core each) + motor wires.
 - Exit: every joint moves by hand without binding; the arm's mass is within the

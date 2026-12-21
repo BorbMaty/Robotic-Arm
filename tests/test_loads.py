@@ -16,6 +16,7 @@ from robotic_arm.loads import (
     j2_bearing_load,
     jacobians,
     load_loads,
+    masses,
     sample_poses,
     tipping_factor,
     torque_cases,
@@ -27,12 +28,15 @@ DRIVES = load_drives()
 CFG = load_loads()
 # The point masses of docs/mechanics.md, "Assumptions" and "Torque per joint".
 DOCS = [
-    Mass("upper arm", 2, (0.065, 0, 0), 0.15),
-    Mass("elbow", 2, (0.13, 0, 0), 0.45),
-    Mass("forearm", 3, (0.06, 0, 0), 0.15),
-    Mass("wrist", 3, (0.12, 0, 0), 0.70),
-    Mass("gripper", 6, (0.115, 0, 0), 0.12),
-    Mass("payload", 6, (0.15, 0.02, 0), 0.25),
+    Mass("upper arm", 2, (0.055, 0, 0), 0.15),
+    Mass("elbow", 2, (0.11, 0, 0), 0.60),
+    Mass("forearm", 3, (0.05, 0, 0), 0.15),
+    Mass("cables", 3, (0.05, 0, 0), 0.05),
+    Mass("J4 drive", 3, (0.03, 0, 0), 0.55),
+    Mass("J5 drive", 4, (0, 0, 0), 0.25),
+    Mass("J6 drive", 5, (0.057, 0, 0), 0.25),
+    Mass("gripper", 6, (0.07, 0, 0), 0.12),
+    Mass("payload", 6, (0.10, 0.02, 0), 0.50),
 ]
 KG = np.array([m.kg for m in DOCS])
 
@@ -64,23 +68,34 @@ def test_joints_past_a_mass_do_not_carry_it() -> None:
 
 
 def test_worst_holding_torque_matches_mechanics_table(jac) -> None:
-    """docs/mechanics.md: J2 4.08, J3 1.85, J4 and J5 0.50, J6 0.05 N*m; J1 carries none.
+    """docs/mechanics.md: J2 4.82, J3 2.07, J4 and J5 0.71, J6 0.10 N*m; J1 carries none.
 
     J4 is slightly above the table, which leaves out the payload's 20 mm offset there."""
     worst = torque_cases(CFG, DRIVES, KG, jac)["hold"].max(axis=0)
-    assert_allclose(worst, [0, 4.08, 1.85, 0.50, 0.50, 0.05], atol=0.06)
-    assert_allclose(worst[[1, 2]], [4.08, 1.85], atol=0.05)
+    assert_allclose(worst, [0, 4.82, 2.07, 0.71, 0.71, 0.10], atol=0.02)
+
+
+def test_design_holds_500_g_with_margin() -> None:
+    """The signed-off target: holding 500 g with the configured (budget) weights leaves a
+    safety factor of 2 on every joint, and 1.5 with the heavy ones."""
+    poses = sample_poses(ARM)
+    for weight, target in (("expected", 2.0), ("heavy", 1.5)):
+        parts = masses(CFG, weight, 0.5)
+        kg = np.array([m.kg for m in parts])
+        j = np.array([jacobians(ARM, q, parts)[1] for q in poses])
+        hold = torque_cases(CFG, DRIVES, kg, j)["hold"].max(axis=0)
+        assert np.all(capacity(CFG, DRIVES) >= target * hold), weight
 
 
 def test_start_torque_of_a_single_mass() -> None:
-    """1 kg at 0.4 m, J1 only: tau = m * r^2 * speed / time (r includes the side offset)."""
+    """1 kg at 0.31 m, J1 only: tau = m * r^2 * speed / time (r includes the side offset)."""
     part = [Mass("tip", 6, (ARM.tool, 0, 0), 1.0)]
     _, j = jacobians(ARM, np.zeros(6), part)
     only_j1 = j.copy()
     only_j1[:, :, 1:] = 0
     tau = torque_cases(CFG, DRIVES, np.array([1.0]), only_j1[None])["start/stop"][0, 0]
     speed = DRIVES.max_step_rate_hz / DRIVES.steps_per_rad[0]
-    r2 = 0.40**2 + ARM.side_offset**2
+    r2 = 0.31**2 + ARM.side_offset**2
     assert_allclose(tau, r2 * speed / CFG["forces"]["start_time_s"])
 
 
@@ -102,8 +117,8 @@ def test_a_mass_on_the_turret_has_no_holding_limit() -> None:
 
 
 def test_tipping_of_one_mass_by_hand() -> None:
-    """A 1 kg mass 0.4 m out on a 0.2 m square base of 4 kg: at the front edge the base
-    holds with 4 * 0.1 and the mass tips with 1 * 0.3, so the factor is 1.33."""
+    """A 1 kg mass 0.31 m out on a 0.2 m square base of 4 kg: at the front edge the base
+    holds with 4 * 0.1 and the mass tips with 1 * 0.21, so the factor is 1.90."""
     cfg = {
         "base": {
             "turret_kg": 4.0,
@@ -114,10 +129,10 @@ def test_tipping_of_one_mass_by_hand() -> None:
     }
     arm = replace(ARM, side_offset=0.0)
     part = [Mass("tip", 6, (ARM.tool, 0, 0), 1.0)]
-    assert_allclose(tipping_factor(cfg, arm, part)[0], 4 / 3)
+    assert_allclose(tipping_factor(cfg, arm, part)[0], 0.4 / 0.21)
     # The same force as a push on a weightless part tips the same.
     weightless = [replace(part[0], kg=0.0)]
-    assert_allclose(tipping_factor(cfg, arm, weightless, push_n=G)[0], 4 / 3)
+    assert_allclose(tipping_factor(cfg, arm, weightless, push_n=G)[0], 0.4 / 0.21)
 
 
 @pytest.mark.parametrize(

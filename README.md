@@ -1,8 +1,8 @@
-# robotic-arm
+# P.Ö.T.Y.I. (robotic-arm)
 
 A 6-DOF robotic arm with a spherical wrist and a gripper, built from a salvaged Magician Max
 3D printer: its steppers, drivers and electronics are reused, the mechanics are designed from
-scratch in Inventor and 3D printed. Target: ~250 g payload at ~30 cm reach.
+scratch in Inventor and 3D printed. Target: 500 g payload at ~30 cm reach.
 
 Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requirements.md`.
 
@@ -13,7 +13,7 @@ Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requ
 - **Firmware:** 2x Arduino Uno + CNC Shield V3 + A4988. Uno A drives J1-J3, Uno B drives
   J4-J6 and the MG996R gripper servo. The host keeps them in step by sending equal-duration
   moves; step generation stays on the Unos.
-- **Mechanics:** every joint is a printed single-stage cycloidal drive inside a round "can"
+- **Mechanics:** every joint is a printed cycloidal drive (J2/J3 with a 3:1 gear stage in front, J6 planetary) inside a round "can"
   (UR3-style look), motor off-axis with a hollow centre for the encoder magnet.
   Sizing and ratios: `docs/mechanics.md`.
 - **Power:** 24 V S-360-24 PSU -> 5 A fuse -> both shields; XL4015 5 V buck for the servo.

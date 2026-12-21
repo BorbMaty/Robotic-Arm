@@ -26,7 +26,7 @@ WIDE = replace(ARM, q_min=np.full(6, -np.pi), q_max=np.full(6, np.pi))
 
 def test_config_loads_si_values() -> None:
     """The config gives lengths in m and limits converted to rad."""
-    assert ARM.upper_arm == 0.13 and ARM.side_offset == 0.071
+    assert ARM.upper_arm == 0.11 and ARM.side_offset == 0.071
     assert_allclose(ARM.q_max[0], 150 * DEG)
 
 
@@ -34,15 +34,23 @@ def test_zero_pose_is_straight_out_along_x() -> None:
     """All zeros: tool along +X, grip point at L2 + L3 + L_tool, shifted by the side offset."""
     pose = forward(ARM, np.zeros(6))
     assert_allclose(pose[:3, :3], np.eye(3), atol=ATOL)
-    assert_allclose(pose[:3, 3], [0.40, 0.071, 0.16], atol=ATOL)
+    assert_allclose(pose[:3, 3], [0.31, 0.071, 0.16], atol=ATOL)
 
 
 def test_matches_cad_skeleton_check_pose() -> None:
     """hardware/arm/README.md: L1 = 100 mm, q2 = 45, q3 = -90, q5 = -45 -> tip (176.8, -42.9) mm.
 
-    The skeleton is a side view, so the side offset is set to 0 here.
+    The skeleton is a side view, so the side offset is set to 0 here. The link lengths are
+    the ones the check pose was measured with (2026-12-10), not today's config.
     """
-    arm = replace(ARM, shoulder_height=0.10, side_offset=0.0)
+    arm = replace(
+        ARM,
+        shoulder_height=0.10,
+        upper_arm=0.13,
+        forearm=0.12,
+        tool=0.15,
+        side_offset=0.0,
+    )
     pose = forward(arm, np.array([0, 45, -90, 0, -45, 0]) * DEG)
     assert_allclose(pose[[0, 2], 3], [0.1768, -0.0429], atol=1e-4)
 
@@ -50,7 +58,7 @@ def test_matches_cad_skeleton_check_pose() -> None:
 def test_base_yaw_turns_the_side_offset_too() -> None:
     """q1 = 90 deg rotates the whole arm, offset included, about +Z."""
     pose = forward(ARM, np.array([90, 0, 0, 0, 0, 0]) * DEG)
-    assert_allclose(pose[:3, 3], [-0.071, 0.40, 0.16], atol=ATOL)
+    assert_allclose(pose[:3, 3], [-0.071, 0.31, 0.16], atol=ATOL)
 
 
 def test_link_points_end_at_forward_pose() -> None:
@@ -149,7 +157,7 @@ def test_joint_limits_filter_solutions() -> None:
 
 # Exact workspace boundaries, where float rounding used to make IK raise (maiev-review).
 _R0_Q3 = (
-    np.degrees(np.arccos(-0.13 * 0.5 / 0.12)) - 60
+    np.degrees(np.arccos(-ARM.upper_arm * 0.5 / ARM.forearm)) - 60
 )  # wrist centre right above shoulder
 
 

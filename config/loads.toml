@@ -21,7 +21,7 @@ source = "cad"
 [[mass]]
 name = "upper arm link"
 after_joint = 2
-x = 0.065
+x = 0.055
 light_kg = 0.10
 expected_kg = 0.15 # docs/mechanics.md
 heavy_kg = 0.20
@@ -30,16 +30,16 @@ source = "estimate"
 [[mass]]
 name = "J3 elbow drive"
 after_joint = 2
-x = 0.13
+x = 0.11
 light_kg = 0.45 # docs/mechanics.md
-expected_kg = 0.80 # NEMA 17 + printed drive smaller than J2 + ~0.1 kg steel
-heavy_kg = 1.25 # a J2-size drive printed solid (docs/assembly/j2)
+expected_kg = 0.60 # weight budget (docs/mechanics.md)
+heavy_kg = 0.75 # budget + 25 %
 source = "estimate"
 
 [[mass]]
 name = "forearm link"
 after_joint = 3
-x = 0.06
+x = 0.05
 light_kg = 0.10
 expected_kg = 0.15 # docs/mechanics.md
 heavy_kg = 0.20
@@ -48,21 +48,20 @@ source = "estimate"
 [[mass]]
 name = "motor and encoder cables"
 after_joint = 3
-x = 0.06
+x = 0.05
 light_kg = 0.0 # docs/mechanics.md leaves them out
 expected_kg = 0.05
 heavy_kg = 0.10
 source = "estimate"
 
-# docs/mechanics.md lumps 0.70 kg for J4-J6 at the wrist centre. Split in three here, because
-# the J6 drive sits past the wrist centre and loads J5.
+# The J6 drive sits past the wrist centre, so it loads J5.
 [[mass]]
 name = "J4 drive"
 after_joint = 3
-x = 0.12
-light_kg = 0.233
-expected_kg = 0.35
-heavy_kg = 0.50
+x = 0.03 # beside the elbow, so the heavy C003 can drive it
+light_kg = 0.45
+expected_kg = 0.55 # weight budget; the C003 motor alone is 0.30
+heavy_kg = 0.65
 source = "estimate"
 
 [[mass]]
@@ -70,24 +69,24 @@ name = "J5 drive"
 after_joint = 4
 x = 0.0
 y = 0.035 # beside the forearm axis, so it loads the J4 roll (concept model)
-light_kg = 0.233
-expected_kg = 0.35
-heavy_kg = 0.50
+light_kg = 0.20
+expected_kg = 0.25 # weight budget
+heavy_kg = 0.32
 source = "estimate"
 
 [[mass]]
 name = "J6 drive"
 after_joint = 5
 x = 0.057 # centre of the J6 block in the concept model
-light_kg = 0.233
-expected_kg = 0.35
-heavy_kg = 0.50
+light_kg = 0.20
+expected_kg = 0.25 # weight budget
+heavy_kg = 0.32
 source = "estimate"
 
 [[mass]]
 name = "gripper"
 after_joint = 6
-x = 0.115
+x = 0.07 # 0.03 behind the grip point
 light_kg = 0.12 # tool budget, docs/requirements.md
 expected_kg = 0.12
 heavy_kg = 0.12
@@ -95,13 +94,14 @@ source = "estimate"
 
 [payload]
 after_joint = 6
-x = 0.15 # grip point
+x = 0.10 # grip point
 y = 0.02 # off the J6 axis (docs/mechanics.md)
-masses_kg = [0.0, 0.1, 0.25]
+masses_kg = [0.0, 0.25, 0.5]
 
 [motors]
 # Assumed, not measured (docs/roadmap.md, M1). Usable motor torque J1..J6, N*m.
-usable_torque_nm = [0.25, 0.25, 0.25, 0.08, 0.08, 0.08]
+# J4 is the spare C003, J5 the C005 pancake, J6 still to buy.
+usable_torque_nm = [0.25, 0.25, 0.25, 0.25, 0.08, 0.08]
 efficiency = 0.7 # printed cycloid, estimate
 
 [forces]

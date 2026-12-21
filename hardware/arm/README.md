@@ -35,6 +35,10 @@ Status and handoff notes, as of 2026-11-30.
   150 mm: sketch still fully constrained; at q2 = 45, q3 = -90, q5 = -45 the tip is at
   (176.8, -42.9) mm, i.e. below the base's bottom face (layout only, no table modelled).
 
+> **Redesign 2026-12-22, CAD not updated yet:** the arm becomes 110 / 100 / 100 mm and J2 becomes
+> 3:1 gears + 20:1 cycloid in a ~110 mm can (`docs/mechanics.md`, "J2 two-stage drive").
+> Everything below describes the old 45:1 model. Don't print it.
+
 ## J2 shoulder cycloid drive (45:1): hollow-centre can, redesigned 2026-12-10
 
 Replaces the 2026-11-30 layout (eccentric on the motor shaft, motor on the axis; see git

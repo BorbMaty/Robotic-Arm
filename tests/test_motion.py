@@ -21,9 +21,9 @@ DRIVES = load_drives()
 
 
 def test_j2_top_speed_matches_mechanics_table() -> None:
-    """docs/mechanics.md, "Speed": J2 (45:1) at 1/8 step and 4 kHz turns 20 deg/s."""
+    """docs/mechanics.md, "Speed": J2 (60:1) at 1/8 step and 4 kHz turns 15 deg/s."""
     speed_deg_s = np.degrees(4000 / DRIVES.steps_per_rad)
-    assert_allclose(speed_deg_s[1], 20, atol=0.05)
+    assert_allclose(speed_deg_s[1], 15, atol=0.05)
     assert_allclose(speed_deg_s[0], 90, atol=0.2)  # J1 10:1
 
 

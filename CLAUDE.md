@@ -1,8 +1,8 @@
-# robotic-arm - project context
+# robotic-arm (P.Ö.T.Y.I.) - project context
 
 ## Purpose
 Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged Magician Max
-3D printer. Target ~250 g payload at ~30 cm reach. Mechanics designed from scratch (Inventor) and
+3D printer. Target 500 g payload at ~30 cm reach (redesign 2026-12-22). Mechanics designed from scratch (Inventor) and
 3D printed; Mara wires following `docs/wiring.md`. No deadline; work goes in phases
 (0 verify inventory, 1 bench electronics, 2 firmware, 3 mechanics, 4 host software,
 5 integration).
@@ -25,18 +25,21 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   Boards are coordinated by sending equal-duration moves; step generation stays on the Unos.
 - `firmware/joint_controller/` - currently the phase-1 jog test; becomes the joint controller.
 - Every joint uses a 3D-printed single-stage cycloidal drive, motor at the joint (no belts).
-  First-pass ratios: shoulder 45:1, elbow 20:1, base 10:1, wrist 20:1 (one design for J4-J6; signed-off
-  tool length <= 150 mm from the wrist centre).
+  Exceptions since 2026-12-22: J2 and J3 get a 3:1 gear pair before the cycloid, J6 is a flat
+  planetary. Ratios: base 10:1, shoulder 60:1 (3 x 20), elbow 30:1 (3 x 10), J4 10:1, J5 30:1,
+  J6 5:1. Links 110 + 100 mm, tool <= 100 mm from the wrist centre. No spring (Mara).
   Wrist motors are light (NEMA 17 pancake / NEMA 14). Sizing: `docs/mechanics.md`.
-  Motors (2026-12-11, by body length): J2 = C003 (39 mm), J1/J3 = C004 (33 mm),
-  J4 = C005 pancake (22 mm), candidate. Torques are assumed, not measured (M1 test
+  Motors: J2 and J4 = C003 (39 mm; J4 sits beside the elbow), J1/J3 = C004 (33 mm),
+  J5 = C005 pancake (22 mm), J6 to buy. Torques are assumed, not measured (M1 test
   skipped 2026-12-14); C003 is proven in M2. No datasheets exist.
 - Parts: `Component_Inventory.xlsx` (on hand), `docs/bom.md` (roles + to buy).
 - Joint feedback: AS5600 absolute encoder at each joint output, read by the Pi via a TCA9548A
   mux (`docs/wiring.md` section 8). No limit switches or homing. Plan frozen 2026-12-10.
+- Links: closed load-carrying spine + removable half shell on magnets (no load on the magnets).
+- Operator UI: 7" Waveshare touchscreen on the Pi (HDMI + USB), own case beside the base.
 - Look: UR3-style, round joint "cans" + tubular links (Mara, 2026-12-10). Kinematics stay a
   spherical wrist. Every can uses a hollow-centre drive: motor off-axis behind the back plate,
-  1:1 printed gear pair to a hollow eccentric, magnet on a stalk from the output through the
+  printed gear pair (3:1 at J2/J3) to a hollow eccentric, magnet on a stalk from the output through the
   eccentric, AS5600 under the back cover.
 - Keep hardware calibration (steps/mm, joint limits, encoder zero offsets) in config files,
   not in code. SI units; non-SI values carry the unit in the name (`angle_deg`, `pitch_mm`).

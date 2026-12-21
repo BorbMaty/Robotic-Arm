@@ -31,7 +31,7 @@ the wrist costs J2 about twice as much as 100 g at the elbow.
 | W4 | One AS5600 board + magnet | weigh all 6, divide by 6 | not counted | |
 | W5 | PSU (C001) | disconnected | 800 g | |
 | W6 | Electronics together: Pi 4, both Unos with shields, drivers and heatsinks, XL4015, multiplexer, fan, inlet | all in one bag | 550 g incl. wiring | |
-| W7 | Heaviest object the arm should lift | the real object | 250 g max | |
+| W7 | Heaviest object the arm should lift | the real object | 500 g max | |
 
 ## 2. Motors (C003, C004, C005)
 

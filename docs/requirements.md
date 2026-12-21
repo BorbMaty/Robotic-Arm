@@ -1,7 +1,7 @@
 # Requirements
 
 What the arm must do and the numbers every design step is sized against. **Signed off
-by Mara, 2026-12-10.** Change a number here first, then redo the
+by Mara, 2026-12-10; redesigned 2026-12-22 (P.Ö.T.Y.I., see the end).** Change a number here first, then redo the
 sizing in `docs/mechanics.md`.
 
 ## Functions
@@ -12,6 +12,7 @@ sizing in `docs/mechanics.md`.
 | F2 | Swappable tools | Manual quick change on a printed tool flange. Tools: gripper, pen holder. Suction is dropped for now (Mara, 2026-12-10); the 3-pin flange connector leaves room to add it later |
 | F3 | Teach / record-replay | Jog with the joystick (C039), store poses, replay them as a timed sequence |
 | F4 | Camera vision | Webcam (C002) on a fixed stand looking at the table, not on the wrist. Finds objects and gives their table position for F1 |
+| F5 | Touch control | 7" Waveshare IPS touchscreen (HDMI + USB touch) on the Pi: hold-to-move jog, stored poses, programmed sequences, a STOP button that is always visible |
 
 Why the camera is on a stand: a wrist camera adds mass and a cable at the joint that is
 already the weakest (J5), and a fixed camera needs one calibration instead of one per pose.
@@ -21,9 +22,9 @@ already the weakest (J5), and a fixed camera needs one calibration instead of on
 | Item | Target | Why / note |
 |------|--------|------------|
 | Reach | >= 300 mm from the base axis to the grip point | Desk-sized workspace |
-| Payload | 250 g object at the grip point, **tool not included** | The tool (<= 120 g) comes on top; `docs/mechanics.md` sizes both |
+| Payload | 500 g object at the grip point, **tool not included** | The tool (<= 120 g) comes on top; `docs/mechanics.md` sizes both |
 | Tool mass budget | <= 120 g per tool | The gripper sets the limit |
-| Tool length | <= 150 mm from the **wrist centre** to the grip point | The flange sits ~80 mm past the wrist centre (J6 drive + motor, concept model), so ~70 mm is left past the flange. Needs J4/J5 at 20:1 |
+| Tool length | <= 100 mm from the **wrist centre** to the grip point | The concept model's flange is already ~80 mm out, so J6 must become much shorter (flat planetary). Open until the wrist layout exists |
 | Repeatability | +-2 mm | Printed cycloid backlash dominates; measure on the J2 prototype |
 | Absolute accuracy | +-5 mm (+-3 mm with camera correction) | Needed for F4 picks |
 | Tool speed | 50 mm/s typical, 100 mm/s max | From the joint speeds in `docs/mechanics.md` (1/8 step, 4 kHz) |
@@ -55,6 +56,17 @@ already the weakest (J5), and a fixed camera needs one calibration instead of on
 - Joint feedback: an AS5600 absolute encoder at each joint output, read by the Pi through a
   TCA9548A-type multiplexer (a PCA9548 was bought; `docs/wiring.md` section 8). No limit
   switches, no homing run.
+
+## Redesign decisions (Mara, 2026-12-22)
+Name: **P.Ö.T.Y.I.**, "Programozható Önműködő Tárgymozgató Ypszilon-tengelyű Izületekkel".
+These replace the 2026-12-10 numbers below where they differ.
+1. Payload 500 g (object only, tool on top). Links 110 + 100 mm, tool <= 100 mm.
+2. No spring at the shoulder, not as a fallback either. If J2 is too weak in the test: higher
+   ratio, stronger motor or less payload.
+3. Links: a closed load-carrying spine with a cable channel, plus a removable half shell held by
+   neodymium magnets. The magnets carry no load and stay clear of the AS5600 encoders.
+4. The display gets its own tilted case outside the arm's sweep, not on the base lid (PSU vent).
+5. Everything is designed and simulated before the first print.
 
 ## Sign-off decisions (Mara, 2026-12-10)
 1. Payload: 250 g object only, tool on top. This is what `docs/mechanics.md` already sized.
