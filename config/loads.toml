@@ -60,7 +60,7 @@ name = "J4 drive"
 after_joint = 3
 x = 0.03 # beside the elbow, so the heavy C003 can drive it
 light_kg = 0.45
-expected_kg = 0.55 # weight budget; the C003 motor alone is 0.30
+expected_kg = 0.55 # weight budget; the C003 motor alone is 0.28
 heavy_kg = 0.65
 source = "estimate"
 

@@ -25,8 +25,8 @@ the wrist costs J2 about twice as much as 100 g at the elbow.
 
 | ID | What | How | Assumed | Measured |
 |----|------|-----|---------|----------|
-| W1 | Motor C004 (J1, J3) | one motor, no cable | ~300 g | |
-| W2 | Motor C005 (pancake, J4 candidate) | no cable | part of the 700 g wrist total | |
+| W1 | Motor C004 (J1, J3) | one motor, no cable | ~300 g | 218 g |
+| W2 | Motor C005 (pancake, J5) | no cable | part of the 250 g J5 budget | 129 g |
 | W3 | One 1 m stepper cable | whole cable, both plugs | not counted | |
 | W4 | One AS5600 board + magnet | weigh all 6, divide by 6 | not counted | |
 | W5 | PSU (C001) | disconnected | 800 g | |
@@ -180,7 +180,7 @@ Write down the shop or datasheet value before ordering, then weigh the part when
 
 ## Already known (don't repeat)
 
-- C003: 300 g. Body lengths: C003 39.1 mm, C004 33.1 mm, C005 22.2 mm.
+- C003: 280 g (Mara, 2026-12-22; was 300 g). Body lengths: C003 39.1 mm, C004 33.1 mm, C005 22.2 mm.
 - PSU size, M4 holes, fan position and vents; inlet cutout and screw holes (`docs/psu.md`).
 - Donor stepper cables: 55, 11 and 7 cm.
 - Uno and Pi 4 mounting holes: standard patterns, already in the base model.
