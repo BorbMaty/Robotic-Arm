@@ -48,7 +48,7 @@ holes. The **boss** is the round raised ring around the shaft.
 | M6 | Boss height above the face | 2 mm | 1.9 mm (41.0 - 39.1) | | |
 | M7 | Body width (square side) | 42.3 mm | | | |
 | M8 | Screw hole spacing, centre to centre along one side | 31 mm | 31 mm (28.4 inner, 34.3 outer edges: mean 31.35, standard is 31) | | |
-| M9 | Screw hole depth | - | | | |
+| M9 | Screw hole depth | - | 4.5 mm | | |
 | M10 | How far the plug socket sticks out of the side | 5 mm | | | |
 
 - **M8:** measure from the left edge of one hole to the left edge of the next. That equals
