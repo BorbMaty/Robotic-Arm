@@ -43,9 +43,9 @@ holes. The **boss** is the round raised ring around the shaft.
 | M1 | Shaft length: mounting face to shaft tip (depth rod of the calipers) | 24 mm | **19.5 mm** (58.6 - 39.1, calipers, 2026-12-22) | | |
 | M2 | Shaft diameter, on the round part | 5 mm | | | |
 | M3 | Shaft across the flat (flat to the opposite side) | 4.5 mm | 4.4 mm | | |
-| M4 | Length of the flat, from the tip | at least 13 mm | 19.8 mm (the whole visible shaft) | | |
+| M4 | Length of the flat, from the tip | at least 13 mm | 19.8 mm, likely measured to the face; only 17.6 mm of shaft stands above the boss | | |
 | M5 | Boss diameter | 22 mm | | | |
-| M6 | Boss height above the face | 2 mm | | | |
+| M6 | Boss height above the face | 2 mm | 1.9 mm (41.0 - 39.1) | | |
 | M7 | Body width (square side) | 42.3 mm | | | |
 | M8 | Screw hole spacing, centre to centre along one side | 31 mm | | | |
 | M9 | Screw hole depth | - | | | |
