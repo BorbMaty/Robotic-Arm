@@ -2,7 +2,7 @@
 
 The arm's base is a printed box that holds all the electronics (PSU, Pi 4, both Uno + CNC
 shield stacks, XL4015, driver fan) and the mains inlet, plus a tile in front
-that carries the J1 drive. It replaces the PSU end cap (`hardware/psu_cap/`). Status and
+that carries the J1 drive. It replaces the PSU end cap (`hardware/archive/psu_cap/`). Status and
 handoff notes, as of 2026-12-11.
 
 ## Decisions (made by Mara, 2026-12-10)
@@ -111,7 +111,7 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
 - [x] Meter dropped (2026-12-11): lid cutout removed from `sk_lid_cuts`, `meter_*` parameters
   deleted, meter box removed from the dummy. Lid_R +10 191 mm³ (= 79 x 43 x 3, as calculated),
   other bodies unchanged; interference none; `Base_Lid_R.stl` re-exported; drawings refreshed
-  (they were also stale from the meter move). Local backups (git-ignored) in `backup_pre_meter_drop/`.
+  (they were also stale from the meter move). Local backups (git-ignored) in `../archive/backups/backup_pre_meter_drop/`.
 - [x] PSU mounting reworked from Mara's measurements (2026-12-11): M4 moved from the mains
   wall to the back wall (4 holes into the switch face), PSU raised 8 mm on rails with a
   plenum to new back-wall exhaust slots, lid grille on the measured fan, baffle raised 8 mm,
@@ -120,7 +120,7 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
   (grille -1 515.6, baffle -3 064.8), Tile 0; all as calculated. Flexed `psu_air` 6/10 mm:
   no sick features. Halves still split cleanly (all changes on the L halves, Y < 75.8),
   interference none, STLs re-exported, drawings refreshed. Local backups in
-  `backup_pre_psu_rails/`.
+  `../archive/backups/backup_pre_psu_rails/`.
 - [x] Seam floor-flange nut slots (2026-12-11): the nuts at X -310/-260 could not be fitted
   behind the PSU rail. 3 top-loading M3 nut slots in Tray_L (`SeamNutSlots`, all 3 bolts for
   one assembly method), floor bolts M3x16 -> M3x12, bolt X positions made parameters.
@@ -129,7 +129,7 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
   features; interference none; `Base_Tray_L.stl` re-exported. Drawing: DETAIL D + note 8 added
   on the Tray_L sheet, hole callouts and parts list updated in the `.idw`. The derived-body rebuild left the
   Tray_L views bound to the old body (empty views); re-bound by hiding and showing the body
-  in each view, PDF re-exported. Local backups in `backup_pre_seam_slots/`.
+  in each view, PDF re-exported. Local backups in `../archive/backups/backup_pre_seam_slots/`.
 - [ ] Before printing, check (all guessed, all parameters):
   - Uno stack height (45 mm assumed, with A4988 heatsinks) vs the driver fan at 65-75 mm.
   - PSU 115/230 V switch faces the back wall once mounted: set it to **230 V before
@@ -150,7 +150,7 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
   More base mass only adds stability. Redo the check with weighed parts.
 
 ## Tooling notes (Inventor MCP, 2027.1)
-See `hardware/psu_cap/README.md` for the base notes. Learned here:
+See `hardware/archive/psu_cap/README.md` for the base notes. Learned here:
 - `SplitFeatures.TrimSolid` ignored its remove-side argument (both directions kept the same
   side). The derived halves use an extrude cut through all from `wp_seam` instead
   (positive = removes Y > seam).

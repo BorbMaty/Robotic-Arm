@@ -84,7 +84,7 @@ J1 carries no gravity torque. A stop from top speed in 0.05 s needs 1.6 times wh
   65 MPa at the motor limit, around or above PETG's yield. Watch it in the M2 test.
 - **Bearings:** two 6810s carry the output, so it can't tilt like the old single ball row. The
   housing bolts to the shoulder by its front face (accepted 2026-12-22).
-- Result in CAD: 110 mm wide, 109.7 mm long, ~0.89 kg. Details: `hardware/arm/README.md`.
+- Result in CAD: 110 mm wide, 109.7 mm long, ~0.89 kg. Details: `hardware/arm/j2/README.md`.
 
 ## Tipping
 

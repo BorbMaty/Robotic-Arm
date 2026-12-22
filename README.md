@@ -23,8 +23,8 @@ Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requ
 - `src/robotic_arm/` - host package: `kinematics`, `motion`, `encoders`, `config`, simulators, touch UI (`controller`, `ui`), serial link to the Unos (`link`)
 - `config/arm.toml` - hardware calibration (link lengths, drive ratios, joint limits, encoder offsets)
 - `firmware/joint_controller/` - PlatformIO project: jog test and joint controller (`firmware/README.md`)
-- `hardware/` - Inventor models and STLs: `arm/` (concept, J2 drive), `base/` (electronics
-  enclosure), `psu_cap/` (PSU enclosure), `test_rig/` (M1 torque drum). Each has a README.
+- `hardware/` - Inventor models and STLs: `arm/` (one folder per joint: `j1/`, `j2/`, `j3/`),
+  `base/` (electronics enclosure), `test_rig/` (M1 torque drum), `archive/` (superseded CAD). Each has a README.
 - `docs/` - wiring, PSU, BOM, mechanics, roadmap; LaTeX guides in `assembly/base/`,
   `tests/m1_torque/` and `wiring_hu/` (Hungarian), build with `latexmk -pdf`
 - `tests/` - pytest suite

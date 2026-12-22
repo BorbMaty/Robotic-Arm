@@ -19,7 +19,7 @@ side, so the string never stacks and the radius stays constant.
 | `Torque_Drum.ipt` | the drum (print this) |
 | `Torque_Drum.stl` | export, High resolution, mm (git-ignored, regenerate from the .ipt) |
 | `Torque_Weight_Dummy.ipt` | string + hanging mass placeholder, display only |
-| `Torque_Rig.iam` | drum on the NEMA 17 placeholder (`../arm/Cycloid_J2_Nema17.ipt`, grounded) with the string and mass |
+| `Torque_Rig.iam` | drum on the NEMA 17 placeholder (`../archive/cycloid_j2/Cycloid_J2_Nema17.ipt`, grounded) with the string and mass |
 
 ## Frame and layout
 - Drum axis = Z. z = 0 is the hub end on the motor side; z grows away from the motor.

@@ -10,7 +10,7 @@ upper_arm = 0.11 # shoulder axis to elbow axis (L2)
 forearm = 0.10 # elbow axis to wrist centre (L3)
 tool = 0.10 # wrist centre to grip point (L_tool, signed-off maximum, 2026-12-22)
 # Sideways shift of the arm plane from the base axis, along the shoulder axis (+Y at
-# q1 = 0). The drives mount on the side of each link (hardware/arm/README.md, "Side offset").
+# q1 = 0). The drives mount on the side of each link (hardware/archive/concept/README.md, "Side offset").
 side_offset = 0.071
 
 [limits]
