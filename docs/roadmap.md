@@ -19,7 +19,11 @@ M2, M5 and M6 below; their open checks still apply.
   plus a bump check. Confirm with Inventor's stress analysis.
 - [ ] Base tile: 44.5 mm opening for the J1 motor, M4 countersunk from below; place for the multiplexer
   on the J1 bracket (measure the board first).
-- [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
+- [x] Wrist layout (`WristLayout.iam`), accepted by Mara 2026-12-22: 100 mm of tool length fits with 9 mm
+  to spare. J6 motor (NEMA 14) on the wrist centre, J5 behind it with a 3:1 belt and a 10:1 cycloid.
+- [ ] CAD J4, then J5 (needs the C005 shaft, >= 18 mm), J6 and gripper. J4 and J5 are 0.08 and 0.14 kg over
+  budget by estimate: put the real masses into `config/loads.toml`.
+- [ ] Software: self-collision check, because the gripper can reach the arm when the elbow bends past 75 deg.
 - [ ] CAD links (spine + magnetic half shell) and display case, then the full assembly.
 - [x] Parallel: Pi-Uno protocol, ramp on every stop, stop when the connection drops
   (`firmware/README.md`, `link.py`, 2026-12-22). Tested on the PC only: still to do on the bench
