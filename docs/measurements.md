@@ -63,7 +63,7 @@ Look at the side with the chip, plug pins at the bottom. One board is enough if 
 
 | ID | What | Assumed | Measured |
 |----|------|---------|----------|
-| A1 | Board width x height | 23 x 23 mm | |
+| A1 | Board width x height | 23 x 23 mm | 23.3 x 22.3 mm |
 | A2 | Board thickness | 1.6 mm | |
 | A3 | Top of the chip above the board | 1.5 mm | |
 | A4 | Hole spacing, left-right | 18 mm | |
