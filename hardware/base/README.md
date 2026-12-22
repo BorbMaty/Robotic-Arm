@@ -93,7 +93,7 @@ Every sketch is fully constrained and every dimension is a parameter expression.
 Key ones: `box_x0/box_x1/box_hw/box_h`, `wall_t`, `floor_t`, `lid_t`, `psu_*` (measured PSU,
 fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), `pi_x0/pi_y0`,
 `uno_x0/unoA_y0/unoB_y0` (standard Uno R3 and Pi 4 hole patterns), `fan_psu_*` (follow the
-measured `psu_fan_d/dx/dy`), `fan_drv_*`, `tile_*`, `j1_pcd/j1_n`. PSU mounting (2026-12-11):
+measured `psu_fan_d/dx/dy`), `fan_drv_*`, `tile_*`, `j1_pcd/j1_n`, `j1_mot_w/j1_mot_y/j1_cs`. PSU mounting (2026-12-11):
 `psu_air`, `psu_z0`, `psu_vent0/1`, `psu_clr`, `m4_len`, `exb_*` (back-wall exhaust), `lead_*`.
 Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with CHECK):
 `chk_head` (baffle >= 6 mm over the PSU), `chk_m4_eng`, `chk_m4_max`, `chk_seal_rib`,
@@ -138,12 +138,19 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
 - [ ] Print `Base_Tray_R` first (the small one): checks the inlet window in the real wall and
   the seam flange holes. Then `Base_Tray_L`: standoffs take the boards, PSU sits on the
   rails and its 4 holes line up with the back-wall holes.
-- [ ] J1 tile: the bolt circle is a placeholder until the J1 drive exists.
+- [x] J1 tile fitted to the real J1 drive (2026-12-22): 44.5 x 44.5 mm opening at X = 0, Y = -46 for the J1 motor
+  (`J1MotorOpening`), six M4 holes on PCD 130 countersunk from below, Ø9 at 90 deg (`J1Countersinks`, M4x12).
+  Tile -12 167.8 mm³ (opening -11 881.5, countersinks -286.3), as calculated; Tray and Lid unchanged; interference
+  none; `Base_J1_Tile.stl` re-exported. `j1_mot_y` must equal `a_gear` in `../arm/j1/J1_Params.ipt` (typed by hand, no link).
+  Strength: with 10 N*m carried by the tile alone, 11 MPa across the opening (8 before), PETG yields at about 45. In use the
+  tile lies on the table and J1's stand stiffens it. Local backups in `../archive/backups/backup_pre_j1_tile/`.
+- [ ] `Base_Drawings.idw` and its PDF still show the old tile: refresh the tile sheet (opening, countersinks), then
+  check for empty views.
+- [ ] The first time `Base.iam` is opened, Inventor may offer to update and save the tray and lid parts, because the master is newer.
+  Their shape doesn't change; saving is fine.
 
 ## Open questions
-- Cables from J2-J6 must cross the rotating J1 joint (+-150 deg). With the J1 motor on its
-  axis there is no hollow bore, so it needs a service loop from the front-wall notch. Decide
-  when designing the J1 drive.
+- Cables from J2-J6 go up through the middle of the J1 drive (`../arm/j1/README.md`, "Cables").
 - No Ethernet/USB access to the Pi from outside (Wi-Fi assumed). Add a cutout if needed.
 - XL4015 and fuse holders have no mounts yet (sizes not measured): cable ties or tape for now.
 - Printed mass is ~1.35 kg if solid (1 061 cm³ of PETG after the PSU rails, 2026-12-11); the tipping check assumed 0.56 kg.
