@@ -3,6 +3,19 @@
 ## Redesign 2026-12-22 (P.Ö.T.Y.I., current order of work)
 Smaller 500 g arm, `docs/requirements.md` ("Redesign decisions"). This list replaces the order of
 M2, M5 and M6 below; their open checks still apply.
+
+**Stopped 2026-12-22. Continue here:** J4 drive in detail (10:1, C004), then J5, J6 and gripper.
+- J4 starting points: drum 80 mm, output face 81 mm behind the wrist centre, motor 30 mm off the axis. The
+  encoder board only fits behind the motor, on a long stalk as in J3. Settle the cables first: +-90 deg is
+  enough for every tool direction. Bearing load at the output about 1.5 N*m, 2.4 with a 5 N push (estimate).
+- J5: a 174-176 mm belt is needed; the 158 mm one in stock at Caxtool is too short for 16/48 teeth.
+- Decision for Mara: turntable screws. A 20 N downward bump leaves a factor of only 1.2 at an assumed 400 N per
+  M3 insert. Pull-test one insert; below ~650 N use longer inserts or M4 at the two screws under the upright.
+- Mara measures: multiplexer board (size, holes), display (model number, size, holes, plugs), a known 5 mm part
+  to check the calipers (all shafts read 4.8). Encoder bench test on the Pi (`encoder_check.py`).
+- Later: refresh the tile's sheet in `Base_Drawings.idw`, draw the multiplexer tray, stress analysis of the
+  bracket (loads in `hardware/arm/j1/README.md`).
+
 - [x] Requirements, sizing and load simulation for the new arm (`docs/mechanics.md`).
 - [ ] Measurements by Mara (`docs/measurements.md`), C003 shaft length first.
 - [x] CAD J2 (`J2v2.iam`): 110 mm can, design accepted by Mara 2026-12-22. The encoder mount
@@ -15,10 +28,8 @@ M2, M5 and M6 below; their open checks still apply.
   I2C multiplexer on the turntable, J2 down to -18 deg.
 - [ ] After J4: put the real shoulder height (161.1 mm), side offset (61 mm so far) and joint limits into
   `config/arm.toml`.
-- [ ] Stiffen the J1 shoulder bracket (Mara, 2026-12-22): gripper sag from it below 1 mm (1.3-1.6 now),
-  plus a bump check. Confirm with Inventor's stress analysis.
-- [ ] Base tile: 44.5 mm opening for the J1 motor, M4 countersunk from below; place for the multiplexer
-  on the J1 bracket (measure the board first).
+- [x] Stiffer J1 shoulder bracket: gripper sag from it 0.78 mm (was 1.27), 39 g more. Opening for the J1
+  motor in the base tile, place for the multiplexer on the bracket (2026-12-22).
 - [x] Wrist layout (`WristLayout.iam`), accepted by Mara 2026-12-22: 100 mm of tool length fits with 9 mm
   to spare. J6 motor (NEMA 14) on the wrist centre, J5 behind it with a 3:1 belt and a 10:1 cycloid.
 - [ ] CAD J4, then J5 (needs the C005 shaft, >= 18 mm), J6 and gripper. J4 and J5 are 0.08 and 0.14 kg over
