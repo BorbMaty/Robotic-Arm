@@ -5,8 +5,8 @@ Smaller 500 g arm, `docs/requirements.md` ("Redesign decisions"). This list repl
 M2, M5 and M6 below; their open checks still apply.
 - [x] Requirements, sizing and load simulation for the new arm (`docs/mechanics.md`).
 - [ ] Measurements by Mara (`docs/measurements.md`), C003 shaft length first.
-- [ ] CAD J2: 3:1 gears + 20:1 cycloid, ~110 mm can, 5 mm output pins, shoulder mount, second
-  output support.
+- [x] CAD J2 (`J2v2.iam`): 110 mm can, design accepted by Mara 2026-12-22. The encoder mount is
+  being fitted to the measured board.
 - [ ] CAD J3 and J1 (base bearing, cable loop).
 - [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
 - [ ] CAD links (spine + magnetic half shell) and display case, then the full assembly.
@@ -168,7 +168,7 @@ waves, because wave 2 depends on the J2 test.
 
 | Wave | When | What (`docs/bom.md`) |
 |------|------|----------------------|
-| 1 | M0 | Ordered: A4988 x7, CNC Shield x2, jumper caps, XL4015, PCA9548, AS5600 x6. Still to buy: fuse holders + fuses, 18 AWG wire, 90 deg USB-B adapters (only if needed), 6-core encoder cable, J2 hardware (6803 x2, 6802 x2, 6 mm balls x61, 3x16 dowels x54, Ø4 rod), M3 heat-set inserts, base screws, PETG if short |
+| 1 | M0 | Ordered: A4988 x7, CNC Shield x2, jumper caps, XL4015, PCA9548, AS5600 x6. Still to buy: fuse holders + fuses, 18 AWG wire, 90 deg USB-B adapters (only if needed), 6-core encoder cable, J2 hardware (`docs/bom.md`, not before the simulation gate), M3 heat-set inserts, base screws, PETG if short |
 | 2 | M6 | Wrist motors (2-3), stepper cables, 608ZZ bearings, base bearing / slewing ring, MG996R, cycloid hardware for J1, J3-J6 |
 
 Prices for the rest of wave 1 (web search, 2026-12-10, to verify): `parts_to_get.txt`.

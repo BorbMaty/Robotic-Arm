@@ -62,27 +62,25 @@ J2 by hand: 0.15 x 0.055 + 0.60 x 0.11 + 0.20 x 0.16 + 0.55 x 0.14 + 0.25 x 0.21
 J1 carries no gravity torque. A stop from top speed in 0.05 s needs 1.6 times what J1 can give, so
 **every stop needs a ramp**, the software stop included; 0.3 s gives SF 3.8.
 
-## J2 two-stage drive (design input for CAD)
+## J2 two-stage drive (J2v2)
 
 - **Why two stages:** 45:1 in one cycloid needs 46 ring pins, which made the can 144 mm wide. The
-  existing gear pair was 1:1 and reduced nothing. An 18/54-tooth module-1 pair gives 3:1 on the
-  same 36 mm centre distance, and a 20-lobe disc needs 21 pins. Target can: ~110 mm; the 42 mm
-  motor beside the axis sets the lower limit.
-- **Gear teeth:** 0.25 N*m on 18 teeth is 28 N, ~11 MPa root stress (Lewis, 8 mm wide,
-  Y = 0.31), well below PETG's ~45 MPa.
+  existing gear pair was 1:1 and reduced nothing. A 3:1 pair in front of a 20-lobe disc needs only
+  21 pins.
+- **Gears 13/39, module 1** (accepted by Mara, 2026-12-22): the motor sits 26 mm off the axis,
+  which gives a 110 mm can. The 18/54 pair planned first put it 36 mm out, where the motor's
+  corners need a 128.5 mm can. 13 teeth need a profile shift against undercut. Root stress ~16 MPa
+  at 0.25 N*m (Lewis), well below PETG's ~45 MPa. The motor gear's tooth tips are 0.52 mm wide:
+  print the gears with the 0.2 mm nozzle.
 - **Output pins:** the force per pin grows as the pin circle shrinks. `F = 4 T / (n r)`, seat
-  pressure `p = F/(d L) + 6 F (a + L/2)/(d L^2)` (`docs/load-review.md`), for n = 8, r = 24 mm,
-  a = 5.9 mm:
-
-  | Pin x seat depth | 4.82 N*m (holding) | 10.5 N*m (motor limit) |
-  |------------------|--------------------|------------------------|
-  | 3 x 8.5 mm | ~32 MPa | **~70 MPa** |
-  | 4 x 10 mm | ~19 MPa | ~41 MPa |
-  | 5 x 10 mm | ~15 MPa | ~33 MPa |
-
-  So 3 mm output pins are out. Use **5 mm pins in 10 mm seats**, or support both pin ends.
-- The housing needs a mount to the shoulder, and the output a second support against tilting
-  (up to 2.7 N*m expected, 3.1 heavy).
+  pressure `p = F/(d L) + 6 F (a + L/2)/(d L^2)` (`docs/load-review.md`). Eight 5 mm pins on
+  r = 20 mm in 12 mm deep seats, a = 5.9 mm: 14 MPa holding (4.82 N*m), 30 MPa at the motor limit
+  (10.5 N*m). 3 mm pins would be far above PETG's strength.
+- **Weak point, disc wear:** contact pressure on the cycloid disc (Hertz) is 44 MPa holding and
+  65 MPa at the motor limit, around or above PETG's yield. Watch it in the M2 test.
+- **Bearings:** two 6810s carry the output, so it can't tilt like the old single ball row. The
+  housing bolts to the shoulder by its front face (accepted 2026-12-22).
+- Result in CAD: 110 mm wide, 109.7 mm long, ~0.89 kg. Details: `hardware/arm/README.md`.
 
 ## Tipping
 

@@ -15,7 +15,7 @@ the wrist costs J2 about twice as much as 100 g at the elbow.
 ## Tools and rules
 
 - **Kitchen scale**, 1 g steps. For parts under ~20 g, weigh several together and divide.
-- **Calipers**, 0.1 mm or better. Close them and set zero first.
+- **Calipers**, 0.1 mm or better. Close them and set zero first (zero checked 2026-12-22: 0.0).
 - **Tape measure** for cables and the desk. **Multimeter** for E1 only.
 - Take each caliper reading 3 times and write the middle one. Write mm and g.
 - Mains cord **unplugged** for anything on the PSU or inlet, and wait 1 min after unplugging.
