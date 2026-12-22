@@ -32,7 +32,7 @@ DOCS = [
     Mass("elbow", 2, (0.11, 0, 0), 0.60),
     Mass("forearm", 3, (0.05, 0, 0), 0.15),
     Mass("cables", 3, (0.05, 0, 0), 0.05),
-    Mass("J4 drive", 3, (0.03, 0, 0), 0.55),
+    Mass("J4 drive", 3, (0.03, 0, 0), 0.49),
     Mass("J5 drive", 4, (0, 0, 0), 0.25),
     Mass("J6 drive", 5, (0.057, 0, 0), 0.25),
     Mass("gripper", 6, (0.07, 0, 0), 0.12),
@@ -68,11 +68,11 @@ def test_joints_past_a_mass_do_not_carry_it() -> None:
 
 
 def test_worst_holding_torque_matches_mechanics_table(jac) -> None:
-    """docs/mechanics.md: J2 4.82, J3 2.07, J4 and J5 0.71, J6 0.10 N*m; J1 carries none.
+    """docs/mechanics.md: J2 4.74, J3 2.05, J4 and J5 0.71, J6 0.10 N*m; J1 carries none.
 
     J4 is slightly above the table, which leaves out the payload's 20 mm offset there."""
     worst = torque_cases(CFG, DRIVES, KG, jac)["hold"].max(axis=0)
-    assert_allclose(worst, [0, 4.82, 2.07, 0.71, 0.71, 0.10], atol=0.02)
+    assert_allclose(worst, [0, 4.74, 2.05, 0.71, 0.71, 0.10], atol=0.02)
 
 
 def test_design_holds_500_g_with_margin() -> None:

@@ -12,8 +12,8 @@ Every joint is a printed cycloidal drive; sizing and motor choice in `docs/mecha
 | Main supply | S-360-24 PSU, 24 V 15 A | C001 | Check the 115/230 V selector (wiring.md section 2) |
 | Mains inlet | IEC C14 inlet, fuse + switch | C021 | Check fuse rating |
 | Mains / PSU leads | Red/black power leads, spade jumper | C028, C029, C033 | Reuse as wired in the printer |
-| J2 shoulder, J4 forearm roll motors | NEMA 17, 42BYGH439-B-20D x2, 39.1 mm body | C003 | Longest motor, so the strongest (2026-12-11). The printer's X/Y motors (0.99 A peak on Y). Torque assumed, to prove in the M2 test |
-| J1 base, J3 elbow motors | NEMA 17, 42BYGH1603-B-20DN x2, 33.1 mm body | C004 | The printer's Z/Z2 motors (0.85 A peak). Torque assumed, to prove in the J1/J3 joint tests |
+| J1 base, J2 shoulder motors | NEMA 17, 42BYGH439-B-20D x2, 39.1 mm body | C003 | Longest motor, so the strongest (2026-12-11). The printer's X/Y motors (0.99 A peak on Y). Torque assumed, to prove in the M2 test |
+| J3 elbow, J4 forearm roll motors | NEMA 17, 42BYGH1603-B-20DN x2, 33.1 mm body | C004 | The printer's Z/Z2 motors (0.85 A peak). Torque assumed, to prove in the J3/J4 joint tests |
 | J5 wrist pitch motor | NEMA 17 pancake, 42BYGH2303-B-22DP, 22.2 mm body | C005 | The printer's extruder motor (0.71 A peak there). Was the J2 motor until measured 2026-12-11. Needs >= 0.08 N*m usable; not measured (M1 test skipped 2026-12-14) |
 | Stepper cables | 6-pin to 4-pin; 3 on hand: 55, 11, 7 cm (measured 2026-12-11). Plus 3x 1 m for the wrist (arrived 2026-12-20; connectors, shop and price not recorded) | C031, C032 (+1 not in the sheet) | 55 cm: one base-side joint (J1 or J2, check the run in CAD). 11 and 7 cm: too short for any joint run (drivers sit in the base) |
 | Driver cooling | 40 mm 24 V fan | C006 | One fan over both shields, powered behind fuse 1 |

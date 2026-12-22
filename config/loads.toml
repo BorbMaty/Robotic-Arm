@@ -58,10 +58,10 @@ source = "estimate"
 [[mass]]
 name = "J4 drive"
 after_joint = 3
-x = 0.03 # beside the elbow, so the heavy C003 can drive it
-light_kg = 0.45
-expected_kg = 0.55 # weight budget; the C003 motor alone is 0.28
-heavy_kg = 0.65
+x = 0.03 # beside the elbow, to keep its motor's weight close to the shoulder
+light_kg = 0.39
+expected_kg = 0.49 # weight budget; the C004 motor alone is 0.22
+heavy_kg = 0.59
 source = "estimate"
 
 [[mass]]
@@ -100,7 +100,7 @@ masses_kg = [0.0, 0.25, 0.5]
 
 [motors]
 # Assumed, not measured (docs/roadmap.md, M1). Usable motor torque J1..J6, N*m.
-# J4 is the spare C003, J5 the C005 pancake, J6 still to buy.
+# J1 and J2 are C003, J3 and J4 C004, J5 the C005 pancake, J6 still to buy.
 usable_torque_nm = [0.25, 0.25, 0.25, 0.25, 0.08, 0.08]
 efficiency = 0.7 # printed cycloid, estimate
 

@@ -145,7 +145,7 @@ Starts after M2's exit. CAD by the `gazlowe-cad` agent.
 - [ ] J1 base drive (10:1) + base bearing + J2-J6 cable service loop; final J1 bolt circle
   on the tile.
 - [ ] J3 elbow drive (30:1), upper arm and forearm links.
-- [ ] Pick the J6 motor (usable torque >= 0.08 N*m). J4 uses the second C003, J5 the C005
+- [ ] Pick the J6 motor (usable torque >= 0.08 N*m). J1 uses the second C003, J4 the second C004, J5 the C005
   (not measured, M1). Measure the motor cable runs in CAD (the J3 motor
   sits at the elbow, past the J1 service loop: 50 cm is likely too short), then order
   **purchase wave 2**.

@@ -25,7 +25,7 @@ the wrist costs J2 about twice as much as 100 g at the elbow.
 
 | ID | What | How | Assumed | Measured |
 |----|------|-----|---------|----------|
-| W1 | Motor C004 (J1, J3) | one motor, no cable | ~300 g | 218 g |
+| W1 | Motor C004 (J3, J4) | one motor, no cable | ~300 g | 218 g |
 | W2 | Motor C005 (pancake, J5) | no cable | part of the 250 g J5 budget | 129 g |
 | W3 | One 1 m stepper cable | whole cable, both plugs | not counted | |
 | W4 | One AS5600 board + magnet | weigh all 6, divide by 6 | not counted | |
@@ -177,7 +177,7 @@ Write down the shop or datasheet value before ordering, then weigh the part when
 | New pass mark for the J2 test | same |
 | Tipping of the base | W1-W7, P1-P8 |
 | J2 model corrections before printing | M1-M10 (C003), A1-A9 |
-| J1, J3, J4 drive design | M1-M10 (C004, C005), N4, N5 |
+| J1, J3, J4 drive design | M1-M10 (all three), N4, N5 |
 | Base model corrections before printing | B1-B7 |
 | Cable lengths and slots | C1-C3, N3 |
 | Final shopping list | S1-S8, E1, E3, E4 |

@@ -30,7 +30,7 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   planetary. Ratios: base 10:1, shoulder 60:1 (3 x 20), elbow 30:1 (3 x 10), J4 10:1, J5 30:1,
   J6 5:1. Links 110 + 100 mm, tool <= 100 mm from the wrist centre. No spring (Mara).
   Wrist motors are light (NEMA 17 pancake / NEMA 14). Sizing: `docs/mechanics.md`.
-  Motors: J2 and J4 = C003 (39 mm; J4 sits beside the elbow), J1/J3 = C004 (33 mm),
+  Motors: J1 and J2 = C003 (39 mm), J3 and J4 = C004 (33 mm; J4 sits beside the elbow),
   J5 = C005 pancake (22 mm), J6 to buy. Torques are assumed, not measured (M1 test
   skipped 2026-12-14); C003 is proven in M2. No datasheets exist.
 - Parts: `Component_Inventory.xlsx` (on hand), `docs/bom.md` (roles + to buy).

@@ -9,12 +9,16 @@ Numbers come from `uv run python -m robotic_arm.loads` (`config/loads.toml`, `co
 
 | Joint | Axis | Motor | Drive | Board slot |
 |-------|------|-------|-------|------------|
-| J1 base | vertical (yaw) | C004 | cycloid 10:1 | Uno A, X |
+| J1 base | vertical (yaw) | C003 | cycloid 10:1 | Uno A, X |
 | J2 shoulder | horizontal (pitch) | C003 | gears 3:1 + cycloid 20:1 = 60:1 | Uno A, Y |
 | J3 elbow | horizontal (pitch) | C004 | gears 3:1 + cycloid 10:1 = 30:1 | Uno A, Z |
-| J4 forearm roll | along the forearm | C003, beside the elbow | cycloid 10:1 | Uno B, X |
+| J4 forearm roll | along the forearm | C004, beside the elbow | cycloid 10:1 | Uno B, X |
 | J5 wrist pitch | perpendicular to J4 | C005 pancake (unproven) | 30:1, layout open | Uno B, Y |
 | J6 tool roll | perpendicular to J5 | light motor (to buy) | flat planetary ~5:1 | Uno B, Z |
+
+Why the heavy C003 is at J1: its weight there loads no joint, and J1 has the least margin in a
+sudden stop. At J4 every gram is lifted by the shoulder, so the 62 g lighter C004 goes there
+(Mara, 2026-12-22).
 
 J4, J5 and J6 intersect in one point, the wrist centre. That splits inverse kinematics into
 position (J1-J3) and orientation (J4-J6), which has a closed-form solution (Pieper's method,
@@ -37,7 +41,7 @@ The safety factors below hold only if the CAD stays within "expected".
 | Upper arm link | 0.15 | 0.20 | 0.055 m from the shoulder |
 | J3 drive + motor | 0.60 | 0.75 | at the elbow |
 | Forearm link / cables | 0.15 / 0.05 | 0.20 / 0.10 | 0.05 m past the elbow |
-| J4 drive + motor | 0.55 | 0.65 | 0.03 m past the elbow |
+| J4 drive + motor | 0.49 | 0.59 | 0.03 m past the elbow |
 | J5 drive + motor | 0.25 | 0.32 | wrist centre |
 | J6 drive + motor | 0.25 | 0.32 | 0.057 m past the wrist centre |
 | Gripper + MG996R | 0.12 | 0.12 | 0.07 m past the wrist centre |
@@ -56,8 +60,8 @@ Static torque `tau = g * sum(m_i * r_i)` (Craig ch. 5), largest over the pose gr
 | J5 | 0.08 | 30:1 | 1.68 | 0.71 | 2.36 | 2.23 |
 | J6 | 0.08 | 5:1 | 0.28 | 0.10 | 2.85 | 2.85 |
 
-J2 by hand: 0.15 x 0.055 + 0.60 x 0.11 + 0.20 x 0.16 + 0.55 x 0.14 + 0.25 x 0.21 + 0.25 x 0.267
-+ 0.12 x 0.28 + 0.50 x 0.31 = 0.491 kg*m, x 9.81 = 4.82 N*m.
+J2 by hand: 0.15 x 0.055 + 0.60 x 0.11 + 0.20 x 0.16 + 0.49 x 0.14 + 0.25 x 0.21 + 0.25 x 0.267
++ 0.12 x 0.28 + 0.50 x 0.31 = 0.483 kg*m, x 9.81 = 4.74 N*m.
 
 J1 carries no gravity torque. A stop from top speed in 0.05 s needs 1.6 times what J1 can give, so
 **every stop needs a ramp**, the software stop included; 0.3 s gives SF 3.8.
@@ -74,7 +78,7 @@ J1 carries no gravity torque. A stop from top speed in 0.05 s needs 1.6 times wh
   print the gears with the 0.2 mm nozzle.
 - **Output pins:** the force per pin grows as the pin circle shrinks. `F = 4 T / (n r)`, seat
   pressure `p = F/(d L) + 6 F (a + L/2)/(d L^2)` (`docs/load-review.md`). Eight 5 mm pins on
-  r = 20 mm in 12 mm deep seats, a = 5.9 mm: 14 MPa holding (4.82 N*m), 30 MPa at the motor limit
+  r = 20 mm in 12 mm deep seats, a = 5.9 mm: 14 MPa holding (4.7 N*m), 30 MPa at the motor limit
   (10.5 N*m). 3 mm pins would be far above PETG's strength.
 - **Weak point, disc wear:** contact pressure on the cycloid disc (Hertz) is 44 MPa holding and
   65 MPa at the motor limit, around or above PETG's yield. Watch it in the M2 test.
