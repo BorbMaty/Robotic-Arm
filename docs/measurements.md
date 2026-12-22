@@ -64,11 +64,11 @@ Look at the side with the chip, plug pins at the bottom. One board is enough if 
 | ID | What | Assumed | Measured |
 |----|------|---------|----------|
 | A1 | Board width x height | 23 x 23 mm | 23.3 x 22.3 mm |
-| A2 | Board thickness | 1.6 mm | |
+| A2 | Board thickness | 1.6 mm | 1.4 mm (taken as the board alone, to confirm) |
 | A3 | Top of the chip above the board | 1.5 mm | |
-| A4 | Hole spacing, left-right | 18 mm | |
+| A4 | Hole spacing, left-right | 18 mm | 16 mm both ways (inner edges 12.2 / 12.4, outer 19.8 / 19.7) |
 | A5 | Chip centre to the hole line, up-down | 9 mm | |
-| A6 | Hole diameter | fits M2 | |
+| A6 | Hole diameter | fits M2 | ~3.7 mm from the same readings, so M3 screws |
 | A7 | Is the chip in the exact centre of the board? If not, offset left-right and up-down | centred | |
 | A8 | Height of pins or connector, and on which side | - | |
 | A9 | Magnet diameter x thickness | 6 x 2.5 mm | 3.7 x 1.9 mm (probably 4 x 2 nominal) |
