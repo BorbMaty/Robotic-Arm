@@ -15,6 +15,8 @@ M2, M5 and M6 below; their open checks still apply.
   I2C multiplexer on the turntable, J2 down to -18 deg.
 - [ ] After J4: put the real shoulder height (161.1 mm), side offset (61 mm so far) and joint limits into
   `config/arm.toml`.
+- [ ] Stiffen the J1 shoulder bracket (Mara, 2026-12-22): gripper sag from it below 1 mm (1.3-1.6 now),
+  plus a bump check. Confirm with Inventor's stress analysis.
 - [ ] Base tile: 44.5 mm opening for the J1 motor, M4 countersunk from below; place for the multiplexer
   on the J1 bracket (measure the board first).
 - [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
