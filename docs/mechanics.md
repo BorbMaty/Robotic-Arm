@@ -54,8 +54,8 @@ Static torque `tau = g * sum(m_i * r_i)` (Craig ch. 5), largest over the pose gr
 
 | Joint | Motor, N*m | Ratio | Gives, N*m | Needs, N*m | SF expected | SF heavy |
 |-------|------------|-------|------------|------------|-------------|----------|
-| J2 | 0.25 | 60:1 | 10.5 | 4.82 | 2.18 | 1.87 |
-| J3 | 0.25 | 30:1 | 5.25 | 2.07 | 2.53 | 2.26 |
+| J2 | 0.25 | 60:1 | 10.5 | 4.74 | 2.22 | 1.89 |
+| J3 | 0.25 | 30:1 | 5.25 | 2.05 | 2.56 | 2.27 |
 | J4 | 0.25 | 10:1 | 1.75 | 0.71 | 2.46 | 2.33 |
 | J5 | 0.08 | 30:1 | 1.68 | 0.71 | 2.36 | 2.23 |
 | J6 | 0.08 | 5:1 | 0.28 | 0.10 | 2.85 | 2.85 |
@@ -93,8 +93,8 @@ SF = restoring / overturning moment (Hibbeler, *Statics*, ch. 4).
 
 | Weights | Standing still | 5 N push down at the gripper |
 |---------|----------------|------------------------------|
-| Expected | 2.76 | 1.85 |
-| Heavy | 2.54 | 1.85 |
+| Expected | 2.78 | 1.86 |
+| Heavy | 2.57 | 1.86 |
 
 No desk clamp needed. Redo with weighed parts.
 
