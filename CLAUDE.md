@@ -12,6 +12,8 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
 - Firmware: Arduino C++ via PlatformIO, on 2x Arduino Uno + CNC Shield V3 + A4988.
 
 ## Architecture notes
+- **Switched to the slim arm on 2026-12-22** (Mara): `hardware/arm/slim_study/README.md`, variant A, and the top of
+  `docs/roadmap.md`. The drive, link and encoder notes below describe the arm before the switch; where they differ, the slim study wins.
 - 24 V S-360-24 PSU -> 5 A fuse -> both shields. No E-stop (Mara's decision): the inlet's
   mains switch is the power stop, plus a software stop in firmware. XL4015 5 V buck for the MG996R gripper
   servo only; Pi has its own USB-C supply. Details: `docs/wiring.md`.

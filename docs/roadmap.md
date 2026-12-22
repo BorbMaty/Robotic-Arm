@@ -1,5 +1,19 @@
 # Roadmap
 
+## Slim arm (decided 2026-12-22, current plan)
+Mara chose the slim, UR3-like arm with the J5 motor inside the forearm: `hardware/arm/slim_study/README.md` (variant A).
+It replaces the J1-J3 drives and the wrist layout accepted earlier the same day; those files stay as reference.
+Everything below this section describes the arm before the switch, unless it says otherwise.
+
+- [ ] J3 at 42:1 in dia 72 mm: does it fit? At 36:1 the safety factor is only 2.04.
+- [ ] Encoder accuracy at J1-J3: the geared encoders add an estimated 1.2-2.7 mm at the gripper from J2 alone, the target is +-2 mm.
+- [ ] Price list for all bought parts, against the 800 lei budget.
+- [ ] Detail design joint by joint, J2 first, with cable channel, clamps and connectors in each joint.
+- [ ] New lengths and ratios in `config/`, sizing in `docs/mechanics.md`, wiring for the second multiplexer (0x71).
+- [ ] Links, light covers, display case, full assembly.
+- [ ] Simulation gate in Unity with the real desk, also at 60 % drive efficiency.
+- [ ] Print only then: J2 stage under load and one cable chamber first.
+
 ## Redesign 2026-12-22 (P.Ö.T.Y.I., current order of work)
 Smaller 500 g arm, `docs/requirements.md` ("Redesign decisions"). This list replaces the order of
 M2, M5 and M6 below; their open checks still apply.

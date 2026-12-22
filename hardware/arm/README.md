@@ -9,6 +9,9 @@ Top-down CAD for the 6-DOF arm. Design basis and sizing: `docs/mechanics.md`.
 | `j1/` | base drive, turntable, shoulder bracket | accepted 2026-12-22 |
 | `j2/` | shoulder drive `J2v2` | accepted 2026-12-22 |
 | `j3/` | elbow drive | accepted 2026-12-22 |
+| `slim_study/` | slim UR3-like arm, layout study | **chosen 2026-12-22**, replaces `j1/`-`j3/` and `wrist/`; not detailed yet |
+| `j4/` | printed planetary for the arm above | feasibility study, first stage reused in the slim J2 |
+| `form_study/` | covers over the arm above | superseded |
 
 Each joint folder has its own README. The first J2 and the concept model are in `../archive/`.
 **Keep a joint's files together:** Inventor finds the parts of an assembly by their folder.

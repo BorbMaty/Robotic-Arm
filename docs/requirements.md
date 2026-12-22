@@ -68,6 +68,14 @@ These replace the 2026-12-10 numbers below where they differ.
 4. The display gets its own tilted case outside the arm's sweep, not on the base lid (PSU vent).
 5. Everything is designed and simulated before the first print.
 
+## Slim arm (Mara, 2026-12-22, evening)
+1. Slim UR3-like arm, J5 motor inside the forearm (`hardware/arm/slim_study/README.md`). Links about 90 + 191 mm, tool 100 mm,
+   reach 381 mm. The spherical wrist stays. This replaces the 110 + 100 mm links above.
+2. Gearboxes are printed, no bought ones; the type may differ per joint. Bearings, pins, electronics and cables are bought.
+3. No springs in the encoder drives. J4 turns +-90 deg, with a hard stop at about +-95 deg.
+4. Cables run in planned channels as flat ribbon. A second I2C multiplexer goes into the forearm.
+5. Covers come last and stay light: J2 safety factor above 2 with expected weights.
+
 ## Sign-off decisions (Mara, 2026-12-10)
 1. Payload: 250 g object only, tool on top. This is what `docs/mechanics.md` already sized.
 2. Camera on a fixed stand, not on the wrist.
