@@ -40,7 +40,7 @@ holes. The **boss** is the round raised ring around the shaft.
 
 | ID | What | Assumed (C003) | C003 | C004 | C005 |
 |----|------|----------------|------|------|------|
-| M1 | Shaft length: mounting face to shaft tip (depth rod of the calipers) | 24 mm | **19.5 mm** (58.6 - 39.1, calipers, 2026-12-22) | 20.1 mm (53.2 - 33.1) | |
+| M1 | Shaft length: mounting face to shaft tip (depth rod of the calipers) | 24 mm | **19.5 mm** (58.6 - 39.1, calipers, 2026-12-22) | 20.1 mm (53.2 - 33.1; both motors 53.2 long) | |
 | M2 | Shaft diameter, on the round part | 5 mm | 4.8 mm; design for 5.0 (standard) until a fit test decides | 4.8 mm; design for 5.0, as C003 | |
 | M3 | Shaft across the flat (flat to the opposite side) | 4.5 mm | 4.4 mm | 4.4 mm | |
 | M4 | Length of the flat, from the tip | at least 13 mm | 19.8 mm, likely measured to the face; only 17.6 mm of shaft stands above the boss | the whole shaft (18.4 mm above the boss) | |
@@ -70,7 +70,7 @@ Look at the side with the chip, plug pins at the bottom. One board is enough if 
 | A5 | Chip centre to the hole line, up-down | 9 mm | 8 mm (chip centred, holes 16 mm apart) |
 | A6 | Hole diameter | fits M2 | ~3.7 mm from the same readings, so M3 screws |
 | A7 | Is the chip in the exact centre of the board? If not, offset left-right and up-down | centred | centred, by eye |
-| A8 | Height of pins or connector, and on which side | - | |
+| A8 | Height of pins or connector, and on which side | - | none: the pins are not soldered on. Solder the wires straight to the board, at most 2.7 mm high at the back |
 | A9 | Magnet diameter x thickness | 6 x 2.5 mm | 3.7 x 1.9 mm (probably 4 x 2 nominal) |
 
 A3 and A9 set the magnet-to-chip gap. The magnets on hand are smaller than assumed, so their field

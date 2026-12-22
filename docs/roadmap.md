@@ -6,8 +6,8 @@ M2, M5 and M6 below; their open checks still apply.
 - [x] Requirements, sizing and load simulation for the new arm (`docs/mechanics.md`).
 - [ ] Measurements by Mara (`docs/measurements.md`), C003 shaft length first.
 - [x] CAD J2 (`J2v2.iam`): 110 mm can, design accepted by Mara 2026-12-22. The encoder mount
-  fits the measured board. Before printing: height of the board's pins (at most 2.7 mm behind it),
-  bench test of the 3.7 mm magnet (strength, angle error when up to 0.65 mm off-centre).
+  fits the measured board. Solder wires straight to the board, no pin header (at most 2.7 mm at
+  the back). Before printing: bench test of the 3.7 mm magnet (strength, angle error when up to 0.65 mm off-centre).
 - [ ] CAD J3 and J1 (base bearing, cable loop).
 - [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
 - [ ] CAD links (spine + magnetic half shell) and display case, then the full assembly.
