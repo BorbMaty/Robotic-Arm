@@ -11,9 +11,12 @@ M2, M5 and M6 below; their open checks still apply.
 - [x] CAD J3 (`J3.iam`): design accepted by Mara 2026-12-22, with its own lighter bearings and about
   0.61 kg (budget 0.60). Disc contact pressure (38 MPa holding, 61 at the motor limit) stays as it
   is: check the discs for wear in the J2 load test.
-- [ ] CAD J1 (`J1.iam`): draft done 2026-12-22, shoulder 161 mm, side offset 61 mm, cables through the
-  middle. Waiting for Mara's decisions: I2C multiplexer on the turntable, opening in the base tile,
-  J2 lower limit of -18 deg, when to update `config/arm.toml`.
+- [x] CAD J1 (`J1.iam`): design accepted by Mara 2026-12-22. Shoulder 161 mm, cables through the middle,
+  I2C multiplexer on the turntable, J2 down to -18 deg.
+- [ ] After J4: put the real shoulder height (161.1 mm), side offset (61 mm so far) and joint limits into
+  `config/arm.toml`.
+- [ ] Base tile: 44.5 mm opening for the J1 motor, M4 countersunk from below; place for the multiplexer
+  on the J1 bracket (measure the board first).
 - [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
 - [ ] CAD links (spine + magnetic half shell) and display case, then the full assembly.
 - [x] Parallel: Pi-Uno protocol, ramp on every stop, stop when the connection drops

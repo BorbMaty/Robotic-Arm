@@ -6,7 +6,7 @@ Top-down CAD for the 6-DOF arm. Design basis and sizing: `docs/mechanics.md`.
 | Path | What | Status |
 |------|------|--------|
 | `Arm.iam`, `Arm_Skeleton.ipt` | top assembly and layout sketch (parameters + `sk_layout`, side view on the XZ plane). No joint is placed in it yet | old link lengths, see below |
-| `j1/` | base drive, turntable, shoulder bracket | draft 2026-12-22, decisions open |
+| `j1/` | base drive, turntable, shoulder bracket | accepted 2026-12-22 |
 | `j2/` | shoulder drive `J2v2` | accepted 2026-12-22 |
 | `j3/` | elbow drive | accepted 2026-12-22 |
 

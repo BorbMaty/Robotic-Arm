@@ -197,20 +197,26 @@ is enough.
 
 ```
 Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
-  -> TCA9548A I2C multiplexer (address 0x70, in the base)
+  -> TCA9548A I2C multiplexer (address 0x70, on the J1 turntable)
        channel 0..5 -> AS5600 on J1..J6 (each 3.3 V, GND, SDA, SCL)
 ```
 - Why a multiplexer: every AS5600 has the same fixed address (0x36), so six on one bus
   would collide. The TCA9548A switches one channel through at a time. Each channel is also a
   separate wire run, so the long arm cables don't all load one bus.
+- **Where it sits:** on the shoulder bracket, which turns with J1 (Mara, 2026-12-22). Two thin cables
+  then cross J1 instead of five: Pi to multiplexer, and channel 0 back down to J1's own encoder, which
+  stays in the stand. That one can't go straight to the Pi: it would answer at 0x36 together with
+  whichever channel is switched on.
 - Power them from **3.3 V**, not 5 V: the Pi's I2C pins are 3.3 V only, and 5 V pull-ups on
   a breakout board would push 5 V into the Pi. Check the breakout's pull-ups before connecting.
 - Bought part: a **PCA9548** module. It is the same chip function as the TCA9548A (same
   0x70 address, same channel-select byte), so everything here applies.
-- Cable: 6-core shielded alarm cable (6x 0.22 mm2) per encoder, through the J1 service loop,
+- Cable through J1 (2 runs, twisted +-150 deg over ~180 mm): thin, soft stranded wire, not the alarm
+  cable, which is too stiff for that.
+- Cable from the multiplexer to J2-J6: 6-core shielded alarm cable (6x 0.22 mm2) per encoder,
   as three twisted pairs: SDA + GND, SCL + GND, 3.3 V + GND. Why: a signal twisted with its
   return picks up less noise from the motor wires running alongside. Shield to GND at the
-  base end only. Run the bus at 100 kHz or slower: I2C is meant for short traces, and the
+  multiplexer end only. Run the bus at 100 kHz or slower: I2C is meant for short traces, and the
   wrist cable is ~1 m.
 - **Pull-ups per channel:** the multiplexer isolates each channel, so the Pi's own pull-ups
   don't reach the encoders. Every channel needs pull-up resistors from SDA and SCL to 3.3 V,

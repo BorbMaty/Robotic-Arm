@@ -612,7 +612,7 @@ A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elé
      \scriptsize 1.\ tű: 3,3\,V\\ \scriptsize 3.\ tű: SDA (GPIO2)\\
      \scriptsize 5.\ tű: SCL (GPIO3)\\ \scriptsize 6.\ tű: GND};
   \node[block, minimum height=46mm, minimum width=26mm, align=center] (mux) at (5.0,0)
-    {\textbf{PCA9548}\\(= TCA9548A)\\cím: 0x70\\[2pt]\scriptsize 0.--5.\ csatorna};
+    {\textbf{PCA9548}\\(= TCA9548A)\\cím: 0x70\\[2pt]\scriptsize a J1 forgó részén\\ \scriptsize 0.--5.\ csatorna};
   \draw[sig, <->] (pi.east) -- node[lbl, above] {3,3\,V, GND} node[lbl, below] {SDA, SCL} (mux.west);
 
   \foreach \i/\y in {0/2.0, 1/1.2, 2/0.4, 3/-0.4, 4/-1.2, 5/-2.0} {
@@ -636,16 +636,22 @@ A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elé
   \item \textbf{Miért multiplexer:} minden AS5600 címe ugyanaz, fix 0x36, így hat egy buszon
     ütközne. A TCA9548A egyszerre egy csatornát kapcsol át. Minden csatorna külön
     vezetékszakasz is, így a hosszú karvezetékek nem terhelik együtt egy buszt.
+  \item \textbf{Hol van:} a válltartón, amely a J1-gyel együtt forog (döntés: 2026-12-22). Így öt
+    helyett csak két vékony kábel megy át a J1-en: egy a Pi-től a multiplexerig, és a 0.\ csatorna
+    vissza a J1 saját jeladójához, amely az álló részben marad. Azt nem lehet közvetlenül a Pi-re
+    kötni, mert a 0x36 címen az éppen bekapcsolt csatornával együtt válaszolna.
   \item \textbf{3,3\,V-ról tápláld őket, ne 5\,V-ról:} a Pi I\textsuperscript{2}C lábai csak
     3,3\,V-osak, és egy breakout panelen lévő 5\,V-os felhúzó ellenállás 5\,V-ot vinne a
     Pi-be. Bekötés előtt ellenőrizd a breakout felhúzó ellenállásait.
   \item \textbf{Megvásárolt alkatrész:} \textbf{PCA9548} modul. Funkcióban ugyanaz a chip,
     mint a TCA9548A (ugyanaz a 0x70 cím, ugyanaz a csatornaválasztó bájt), így minden itt
     leírt érvényes rá.
-  \item \textbf{Kábel:} jeladónként 6 eres árnyékolt riasztókábel
-    (\qtyproduct{6 x 0.22}{\milli\metre\squared}), a J1 szervizhurkon át, három csavart érpárként:
+  \item \textbf{Kábel a J1-en át} (2 szakasz, kb.\ \qty{180}{\milli\metre} hosszon $\pm\ang{150}$-ot
+    csavarodik): vékony, hajlékony sodrott vezeték. A riasztókábel ehhez túl merev.
+  \item \textbf{Kábel a multiplexertől a J2--J6-ig:} jeladónként 6 eres árnyékolt riasztókábel
+    (\qtyproduct{6 x 0.22}{\milli\metre\squared}), három csavart érpárként:
     SDA + GND, SCL + GND, 3,3\,V + GND. Miért: a visszavezetőjével összecsavart jel kevesebb
-    zajt szed fel a mellette futó motorvezetékekből. Az árnyékolás csak az alap felőli végen
+    zajt szed fel a mellette futó motorvezetékekből. Az árnyékolás csak a multiplexer felőli végen
     menjen GND-re. A buszt \qty{100}{\kilo\hertz}-en vagy lassabban járasd: az
     I\textsuperscript{2}C rövid nyomtatott vezetékekre készült, a csuklókábel pedig
     kb.\ \qty{1}{\metre}.
