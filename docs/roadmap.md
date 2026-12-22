@@ -8,7 +8,9 @@ M2, M5 and M6 below; their open checks still apply.
 - [x] CAD J2 (`J2v2.iam`): 110 mm can, design accepted by Mara 2026-12-22. The encoder mount
   fits the measured board. Solder wires straight to the board, no pin header (at most 2.7 mm at
   the back). Before printing: bench test of the 3.7 mm magnet (strength, angle error when up to 0.65 mm off-centre).
-- [ ] CAD J3 and J1 (base bearing, cable loop).
+- [ ] CAD J3 (`J3.iam`): draft done 2026-12-22, about 0.61 kg (budget 0.60). Waiting for Mara's
+  decisions on bearings, disc contact pressure and mass.
+- [ ] CAD J1 (base bearing, cable loop, shoulder bracket).
 - [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
 - [ ] CAD links (spine + magnetic half shell) and display case, then the full assembly.
 - [x] Parallel: Pi-Uno protocol, ramp on every stop, stop when the connection drops
