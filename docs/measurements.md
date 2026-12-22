@@ -71,9 +71,13 @@ Look at the side with the chip, plug pins at the bottom. One board is enough if 
 | A6 | Hole diameter | fits M2 | |
 | A7 | Is the chip in the exact centre of the board? If not, offset left-right and up-down | centred | |
 | A8 | Height of pins or connector, and on which side | - | |
-| A9 | Magnet diameter x thickness | 6 x 2.5 mm | |
+| A9 | Magnet diameter x thickness | 6 x 2.5 mm | 3.7 x 1.9 mm (probably 4 x 2 nominal) |
 
-A3 and A9 set the magnet-to-chip gap, which must stay between 0.5 and 3 mm (1.5 mm planned).
+A3 and A9 set the magnet-to-chip gap. The magnets on hand are smaller than assumed, so their field
+fades faster: plan a **1.0 mm** gap instead of 1.5. The chip needs 30-90 mT (AS5600 datasheet).
+Estimate for a neodymium magnet (Br 1.0-1.2 T): ~70-84 mT at 1 mm from the magnet, ~29-34 mT at
+2 mm, and the sensing element sits a little below the chip's surface. Check on the bench: the
+AS5600 reports a magnet that is too weak or too strong.
 
 ## 4. Electronics in the base
 
