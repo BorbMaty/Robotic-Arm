@@ -5,8 +5,9 @@ Smaller 500 g arm, `docs/requirements.md` ("Redesign decisions"). This list repl
 M2, M5 and M6 below; their open checks still apply.
 - [x] Requirements, sizing and load simulation for the new arm (`docs/mechanics.md`).
 - [ ] Measurements by Mara (`docs/measurements.md`), C003 shaft length first.
-- [x] CAD J2 (`J2v2.iam`): 110 mm can, design accepted by Mara 2026-12-22. The encoder mount is
-  being fitted to the measured board.
+- [x] CAD J2 (`J2v2.iam`): 110 mm can, design accepted by Mara 2026-12-22. The encoder mount
+  fits the measured board. Before printing: height of the board's pins (at most 2.7 mm behind it),
+  bench test of the 3.7 mm magnet (strength, angle error when up to 0.65 mm off-centre).
 - [ ] CAD J3 and J1 (base bearing, cable loop).
 - [ ] CAD J4-J6 and gripper, starting with a layout sketch: does 100 mm of tool length fit?
 - [ ] CAD links (spine + magnetic half shell) and display case, then the full assembly.
