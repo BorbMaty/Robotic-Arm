@@ -40,7 +40,7 @@ holes. The **boss** is the round raised ring around the shaft.
 
 | ID | What | Assumed (C003) | C003 | C004 | C005 |
 |----|------|----------------|------|------|------|
-| M1 | Shaft length: mounting face to shaft tip (depth rod of the calipers) | 24 mm | **19.5 mm** (58.6 - 39.1, calipers, 2026-12-22) | 20.1 mm (53.2 - 33.1; both motors 53.2 long) | 22.3 mm (44.5 - 22.2), if 44.5 reaches the shaft tip and not the old extruder gear |
+| M1 | Shaft length: mounting face to shaft tip (depth rod of the calipers) | 24 mm | **19.5 mm** (58.6 - 39.1, calipers, 2026-12-22) | 20.1 mm (53.2 - 33.1; both motors 53.2 long) | 22.3 mm (44.5 - 22.2) |
 | M2 | Shaft diameter, on the round part | 5 mm | 4.8 mm; design for 5.0 (standard) until a fit test decides | 4.8 mm; design for 5.0, as C003 | 4.8 mm; design for 5.0, as C003 |
 | M3 | Shaft across the flat (flat to the opposite side) | 4.5 mm | 4.4 mm | 4.4 mm | 4.3 mm |
 | M4 | Length of the flat, from the tip | at least 13 mm | 19.8 mm, likely measured to the face; only 17.6 mm of shaft stands above the boss | the whole shaft (18.4 mm above the boss) | the whole shaft (20.1 mm above the boss) |
