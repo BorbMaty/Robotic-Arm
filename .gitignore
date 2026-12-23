@@ -54,3 +54,6 @@ docs/**/*.toc
 # Poses and sequences stored from the touchscreen UI (user data)
 config/poses.json
 config/poses.tmp
+
+# Maker's model of the display, licence unknown
+hardware/display_case/DC_D_Display.ipt
