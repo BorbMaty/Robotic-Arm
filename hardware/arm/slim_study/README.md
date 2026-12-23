@@ -34,7 +34,7 @@ forward and inverse agree on about 550 random poses for each forearm length). b 
 |---|---|---|---|---|
 | J1 | 152 x about 110 | **100** x 123, foot 150 | cycloid, motor on the axis | 11 |
 | J2 | 110 x 110, cable loop outside | **85** x 127, bump to radius 43.5 | planetary 18/15/48 + 18-lobe cycloid | 66 |
-| J3 | 77 x 105, cable loop outside | **72** x 109, bump to radius 41.5 | two planetary stages 12/24/60 | 36 |
+| J3 | 77 x 105, cable loop outside | **72** x 109, bump to radius 41.5 | two planetary stages 12/30/72 + 12/24/60 | 42 |
 | J4 | 64, guard 102, x 86 | **64**, collar 72, x 90, bump to radius 41.5 | two planetary stages 12/18/48 | 25 |
 | J5 | 64 x 42 + motor and belt | see below | see below | 25 / 29.75 |
 | J6 | as in `wrist/` | 42 x 31 + motor | flat planetary | 5 |
@@ -54,7 +54,7 @@ forward and inverse agree on about 550 random poses for each forearm length). b 
 | Width / height, arm level (CAD), mm | 227 / 218 | 165 / 214 | 151 / 214 |
 
 Shoulder height 171 mm (today 161). J1 still needs a ramp for every stop (SF 0.79 in a sudden stop, today 0.65).
-Speed without ramp, J1..J6: 49, 8, 15, 22, 22, 108 deg/s (today 54, 9, 18, 54, 18, 108).
+Speed without ramp, J1..J6: 49, 8, 13, 22, 18, 108 deg/s (today 54, 9, 18, 54, 18, 108).
 Bearings / dowels: about 25 / 70 for six joints; today 21 / 73 for J1-J4 alone.
 
 ## J2 gate (`gate.py`)
@@ -95,7 +95,65 @@ Load used: 5.22 N*m (first estimate, above both variants in the table).
 - **Belt:** closed GT2, 180 mm (90 teeth), 6 mm wide, pulleys 16 and 68, centre distance 45 mm. 137 deg of wrap on the small pulley, 16 N pull. There is only
   1.25 mm between motor and J6 swing, so tensioning needs a slot towards the J4 side and 1 to 2 mm more length. Not modelled.
 - **Cables in A:** the flat ribbon leaves J4's hollow middle, passes the motor on the free side (24 mm of space) and goes into the same spiral at J5.
-- **J3 is the weak point of A.** A 42:1 second stage (12/30/72) would give 2.38 / 2.04. Its fit in Ø72 is only estimated.
+- **J3 was the weak point of A** at 36:1. With 42:1 it has 2.38 / 2.04, see below. The J3 values in the tables above are still for 36:1.
+
+## Settled 2026-12-22: J3 at 42:1 (`j3_gears.py`, `Slim_J3_Check.iam`)
+**It fits in Ø72 with real teeth**, in the same length and with the same motor and bearings as the 36:1 version.
+
+| | Stage 1 | Stage 2 |
+|---|---|---|
+| Teeth sun / planet / ring, module | 12 / 30 / 72, 0.85 | 12 / 24 / 60, 1.0 |
+| Face width | 6.5 mm | 15 mm |
+| Root stress sun / planet at the motor limit | 20 / 14 MPa | 37 / 32 MPa |
+| Contact / pin seat (limit 33) | 31 / 29 MPa | 45 / 27 MPa |
+| Ring rim inside the 2 mm shell | 2.5 mm | 2.9 mm |
+
+- The 7:1 stage goes first: in the last stage the thicker module 1 teeth carry the load. Values are for efficiency 0.88 per stage, two of three planets carrying
+  and the whole load at the tooth tip. When only holding the arm they are 38 % of this.
+- **No undercut:** at 25 deg the limit is 10.1 teeth. A profile shift of 0.15 thickens the sun root; without it the root stress was 47 MPa, around PETG's yield.
+- The pin seats are 14 mm deep (12 mm gave 34 MPa). Sun tooth tips are only 0.33 and 0.41 mm wide: 0.2 mm nozzle.
+- Mesh in CAD: 30 positions over 4 output teeth and more, no interference. Controls: stage 2 planet turned 0.9 deg and stage 1 planet 1.5 deg clash.
+
+| Variant A, J3 needs 3.09 N*m | 0.70 / 0.60 / 0.54 | Masses +20 % |
+|---|---|---|
+| 36:1 | 2.04 / 1.75 / 1.57 | 1.85 / 1.59 / 1.43 |
+| **42:1** | **2.38 / 2.04 / 1.84** | **2.16 / 1.85 / 1.67** |
+| 49:1 (7 x 7), also fits, not chosen | 2.78 / 2.38 / 2.14 | 2.52 / 2.16 / 1.95 |
+
+49:1 loads the last sun more and drops J3 to 11 deg/s without a ramp (42:1: 12.9).
+
+## Settled 2026-12-22: encoders and backlash at J1-J3 (`accuracy.py`)
+All values +- at the grip point, 381 mm reach. The clearances behind them are the fits of the finished J1-J3 designs
+(disc profile 0.15 mm, output holes 0.2 mm, teeth 0.1 mm). Real prints can be tighter or looser; the first test prints decide.
+
+| Encoder reading (calc from assumed play) | J1 | J2 | J3 | Together |
+|---|---|---|---|---|
+| a gear pair, read from any direction | 1.7 mm | 1.4 mm | 1.2 mm | 2.5 mm |
+| **a gear pair, always read from the same side** | **0.7** | **0.5** | **0.5** | **1.0** |
+| b magnet on the joint axis | not possible | 0.5, with a strap around the link | not possible | - |
+| c clamped GT2 strip | not possible | 0.6 | 0.6 | - |
+| d gear 5 mm larger, any direction | 1.4 | 1.2 | 1.0 | 2.1 |
+
+| Gearbox play | J1 | J2 | J3 | Together |
+|---|---|---|---|---|
+| Load changes side | 4.2 mm | 4.1 mm | 3.8 mm | 7.0 mm |
+| Load stays on one side (10 % left, assumed) | 0.4 | 0.4 | 0.4 | 0.7 |
+
+- **What the encoder error does:** it shifts the start position, once, for the whole session, and it sets how finely the arrival check can see. Between those two
+  the motor steps count, so it does not grow during a move.
+- **What gearbox play does:** the grip point can move freely by that much, whatever the encoder says. The encoder sits on the output, so it sees the play after
+  a move and the Pi can correct it, but it can't hold the arm against a push.
+- **Budget J1-J3: about +-1.2 mm** when every joint always arrives from the same side. **If J1 is pushed through its play: +-4.4 mm**, over the target.
+  J1 has no gravity to hold it, so it needs tighter discs than 0.15 mm: a third of the play brings it to about +-1.5 mm. The wrist comes on top.
+- **Gravity helps the gearbox, not the encoder pinion** (nothing loads that one). It fails at **J1** (vertical axis), at J2 within +-4 deg and J3 within +-7 deg of
+  their balance point, and when the tool is pushed up harder than the arm hangs down.
+- **b:** the motor fills the axis on one side, the output on the other. A fixed pin would have to pass through the motor or through the turning stages.
+  Only an outside strap around the link would work, and only J2 has the 42 deg of free angle for it.
+- **c:** the clamp runs into the pulley at about +-85 to 90 deg; +-110 to +-150 is needed. It also is no better than a gear pair read from one side.
+
+**Recommendation: keep the gear pair and always arrive from the same side.** At power-on each joint moves about 1 deg in its plus direction before the encoder is read;
+J1 ends every move from the same side. A table per joint removes the repeatable part (gear run-out, sensor curve). No extra parts. This needs a change in the
+Pi software. If a print test shows more than 0.1 deg left, use the strap at J2.
 
 ## Cables
 Flat ribbon of single silicone wires, 28 AWG, 1.3 mm (est). At J1 to J4 it lies in a closed ring chamber beside the output,
@@ -133,7 +191,7 @@ makes one U-turn and rolls along when the joint turns. **No hollow joint is need
 | 5 | 6803 bearing | discs J1 and J2, J2 centre wall |
 | 3 | 6801 bearing | eccentric ends |
 | 5 | 6800 bearing | encoder gears J1-J4, J5 idler |
-| about 41 | Ø5 dowel, 15 to 28 mm | ring and output pins, J3 planets |
+| about 41 | Ø5 dowel, 15 to 30 mm | ring and output pins, J3 planets (3x 5 x 30) |
 | about 26 | Ø4 dowel, 10 to 22 mm | J1 output pins, planets |
 | 2 | NEMA 14, 35 x 35 x 26 mm, shaft at least 21 mm, usable torque at least 0.08 N*m | J5 and J6 (one more than today) |
 | 1 | closed GT2 belt, 180 mm, 6 mm wide | J5, variant A only |
@@ -144,12 +202,11 @@ makes one U-turn and rolls along when the joint turns. **No hollow joint is need
 One C004 is left over. The Ø4 stalks are no longer needed.
 
 ## What is lost, and risks
-- **Encoders at J1 to J3 are no longer on the axis.** They get a gear pair like J4: estimated play 0.2 to 0.45 deg. At J2 that is 1.2 to 2.7 mm at
-  347 mm reach. Always approaching from one side reduces it.
+- **Encoders at J1 to J3 are no longer on the axis.** They get a gear pair like J4: see the accuracy budget above:
+  about +-1.2 mm for J1-J3 when always arriving from one side.
 - J3 has less reserve and less range. J4 turns slower.
 - The finished J1, J2 and J3 designs would be redrawn. From J4 the first planetary stage (18/15/48) can be reused, in J2.
 - Every motor sits in a mostly closed PETG can; heat is not calculated.
-- The 12-tooth suns at J3 carry 24 MPa root stress at the motor limit and need a profile check.
 - No joint is detailed: fixing, assembly order and splitting of the hollow parts for printing are open.
 
 **Test before a switch:** 1. the J2 stage in Ø85 with a weight on a lever, 2. one cable chamber turned a few thousand times.
