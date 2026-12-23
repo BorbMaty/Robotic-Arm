@@ -9,7 +9,7 @@ Shop pages were read for the bearings and belts; the rest is from search results
 | Bearing 6811 (55x72x9) | 2 | 37 | 110 | eurobearingsbv.ro 18.24 each but sold out; 123roulement 10.80 EUR each |
 | Steel dowels, 8 sizes | 98 | 60 | 200 | **estimated**: about 0.5 to 1.2 lei each, but shops sell whole boxes |
 | NEMA 14, 35x35x26 mm | 2 | 84 | 210 | stepperonline 9.13 USD, Amazon.com.be 20.73 EUR |
-| Closed GT2 belt, 6 mm | 1 | 7 | 14 | 200 mm: 10.16 to 13.41, 202 mm: 6.68. **No 180 mm belt found** |
+| Closed GT2 belt, 6 mm | 1 | 7 | 14 | **200 mm**, 10.16 (hobbymarket.ro) to 13.41 (caxtool.ro) |
 | MG996R servo, 180 deg | 1 | 30 | 30 | Sigmanortec 30.36 |
 | M3 heat-set inserts | 100 | 68 | 68 | 3dprintx.ro 68.02 |
 | M3 screws, about 170 | - | 30 | 80 | **estimated**; sort C014 first |
@@ -22,6 +22,6 @@ Shop pages were read for the bearings and belts; the rest is from search results
 **Budget left: 508 lei. Short by about 230 to 750 lei.** PETG and the display are on hand and not counted.
 
 ## Problems found
-- The J5 design uses a 180 mm belt; none of the Romanian shops checked has one. 200 mm is in stock.
-- One seller gives 20.5 mm shaft length for the 14HS10-0404S; the design asks for 21 to 24 mm.
+- Solved 2026-12-23: J5 now uses a 200 mm belt (18:80), because no Romanian shop checked has 180 mm.
+- Solved 2026-12-23: J5 and J6 now take NEMA 14 shafts of 20 to 24 mm; the 14HS10-0404S has 20.5 mm.
 - The NEMA 14 on assefair.ro (67 lei + VAT) has only 0.065 N*m holding torque, below the 0.08 N*m needed.
