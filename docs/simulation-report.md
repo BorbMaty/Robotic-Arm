@@ -35,6 +35,23 @@ Safe payload by efficiency (largest mass that keeps SF 2 / SF 1.5 on every joint
 | 60 % | 0.36 / 0.68 kg | 0.18 / 0.61 kg |
 | 54 % | 0.23 / 0.60 kg | 0.05 / 0.44 kg |
 
+## With the parallel gripper (calculated, no CAD yet)
+
+The planned gripper opens 83 mm in parallel and weighs 117 g by calculation, 36 g more than the present one (81 g). Same search,
+0.5 kg payload, its centre of mass estimated 77 mm in front of the wrist centre:
+
+| | J2 | J3 | Tipping, still / push / 0.05 s stop |
+|---|---|---|---|
+| CAD masses, 70 % | SF 2.06 | 2.13 | 2.25 / 1.52 / 1.53 |
+| CAD masses, 60 % | **1.77** | **1.83** | same |
+| 20 % heavier, 70 % | 1.82 | 1.92 | 2.09 / 1.49 / 1.47 |
+| 20 % heavier, 60 % | 1.56 | 1.64 | same |
+
+So 0.5 kg still passes at 70 %; the payload that keeps SF 2 falls from 0.58 to 0.54 kg (at 60 %: from 0.36 to 0.33 kg). The J2 load test
+should then reach 11.3 N*m. Two limits of the gripper itself: if one jaw is blocked and the servo stalls, the gear teeth and
+the idler pin seat are overloaded (66 of 45 MPa, 43 of 33 MPa), and a 78 mm cylinder lying across the jaws does not fit in front of the servo.
+Reach and collisions with this gripper are not simulated: they need its CAD.
+
 ## Findings
 
 1. **J1 slips in a very sudden stop** (0.05 s from top speed: SF 0.62, 0.57 heavier). The normal 0.3 s ramp has SF 3.75, and
@@ -60,7 +77,7 @@ Safe payload by efficiency (largest mass that keeps SF 2 / SF 1.5 on every joint
 
 - Strength and bending of the printed parts: the stress analysis in Inventor is still to do.
 - Real motor torque and drive efficiency (assumed 0.25 / 0.08 N*m and 70 %), play and wear.
-- The new parallel gripper. Its weight counts almost fully against the payload; rerun everything when its CAD is final.
+- Reach and collisions of the new parallel gripper; rerun everything when its CAD is final.
 - Cables, a held object and contacts inside the wrist in the collision check.
 - What the arm does when the power is cut: the drives may turn backwards and let it sink. Try it in the J2 load test.
 - Speed of the collision check on the Raspberry Pi (3 to 5 ms of a 20 ms tick on the PC).
