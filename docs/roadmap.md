@@ -58,7 +58,9 @@ M2, M5 and M6 below; their open checks still apply.
   down before the table and the edge of the reach too (today an X/Y/Z jog stops there at once),
   gripper control, full-screen start on the Pi.
 - [ ] Simulation gate with CAD masses: torque SF >= 2 expected and >= 1.5 heavy, tipping,
-  collisions, joint ranges; stress analysis run by Mara in Inventor.
+  collisions, joint ranges; stress analysis run by Mara in Inventor. Simulated 2026-12-24
+  (`docs/simulation-report.md`): passes with the assumed 70 % drive efficiency; open: the stress
+  analysis, the new gripper, and the efficiency itself (J2 load test).
 - [ ] Only then print: fit tests, J2, J2 load test, then the other joints.
 
 Order of work from today (2026-12-10) to a working arm. No deadline. Each milestone ends with

@@ -44,6 +44,7 @@ uv run python -m robotic_arm.sim          # animated arm tracing a square with t
 uv run python -m robotic_arm.teleop_sim   # interactive: joint and pose sliders
 uv run python -m robotic_arm.ui           # touchscreen UI on the simulated arm: http://127.0.0.1:8000
 uv run python -m robotic_arm.loads        # joint torques and tipping per weight scenario
+uv run python -m robotic_arm.gate         # worst case over all collision-free poses, see docs/simulation-report.md
 ```
 The 3D view of the touchscreen UI needs `uv run python simulation/tools/web_model.py` once, and again after a CAD export
 (`simulation/README.md`); without it the page works, only the picture is missing.

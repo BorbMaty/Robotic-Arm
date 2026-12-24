@@ -205,18 +205,22 @@ def allowed_mass(k: int, kg: np.ndarray, jac: np.ndarray, limit: np.ndarray) -> 
     return float(room.min(initial=np.inf))
 
 
-def tipping_factor(cfg: dict, arm: Arm, parts: list[Mass], push_n: float = 0.0):
-    """Lowest tipping safety factor with the arm level, over all base angles.
-
-    About each edge of the footprint: moment holding the base down / moment tipping it.
+def tipping_at(
+    cfg: dict,
+    parts: list[Mass],
+    pos: np.ndarray,
+    jac: np.ndarray,
+    push_n=0.0,
+    accel=0.0,
+) -> float:
+    """Tipping safety factor of one pose: moment holding the base down / moment tipping it, at the worst edge.
 
     Args:
         cfg: base masses and footprint.
-        arm: geometry and J1 range.
-        parts: moving masses.
+        parts: K moving masses, payload last.
+        pos, jac: from `jacobians` for this pose.
         push_n: extra downward force at the last mass (the grip point), N.
-    Returns:
-        (safety factor, J1 angle in deg where it happens).
+        accel: six joint accelerations, rad/s^2 (sizes; every sign is tried, so this is an upper bound), or 0.
     """
     base = cfg["base"]
     corners = np.array(base["footprint"])
@@ -224,19 +228,37 @@ def tipping_factor(cfg: dict, arm: Arm, parts: list[Mass], push_n: float = 0.0):
     # Inward normals of a counter-clockwise outline.
     normal = np.column_stack([-edges[:, 1], edges[:, 0]])
     normal /= np.linalg.norm(normal, axis=1)[:, None]
-    force = G * np.array([m.kg for m in parts] + [base["turret_kg"], base["box_kg"]])
+    kg = np.array([m.kg for m in parts])
+    force = G * np.append(kg, [base["turret_kg"], base["box_kg"]])
     force[len(parts) - 1] += push_n
+    xy = np.vstack([pos[:, :2], [0, 0], [base["box_x"], 0]])
+    # Signed distance of every mass inside each edge (negative = past it, tips).
+    inside = np.einsum("ec,mec->me", normal, xy[:, None] - corners[None])
+    moment = force[:, None] * inside
+    down = np.where(moment > 0, moment, 0).sum(axis=0)
+    tips = -np.where(moment < 0, moment, 0).sum(axis=0)
+    # Inertia: the force -m a acts at the height and place of each mass (d'Alembert).
+    lift = np.einsum("k,kj,ke->je", kg, jac[:, 2], inside[: len(parts)])
+    level = np.einsum("k,kcj,ec,k->je", kg, jac[:, :2], normal, pos[:, 2])
+    tips += np.abs(lift - level).T @ np.broadcast_to(accel, 6)
+    return float(
+        np.divide(down, tips, out=np.full_like(down, np.inf), where=tips > 0).min()
+    )
+
+
+def tipping_factor(cfg: dict, arm: Arm, parts: list[Mass], push_n: float = 0.0):
+    """Lowest tipping safety factor with the arm level, over all base angles.
+
+    Args:
+        cfg, parts, push_n: as in `tipping_at`.
+        arm: geometry and J1 range.
+    Returns:
+        (safety factor, J1 angle in deg where it happens).
+    """
     worst = (np.inf, 0.0)
     for deg in np.arange(np.degrees(arm.q_min[0]), np.degrees(arm.q_max[0]) + 1, 5):
-        pos, _ = jacobians(arm, [np.radians(deg), 0, 0, 0, 0, 0], parts)
-        xy = np.vstack([pos[:, :2], [0, 0], [base["box_x"], 0]])
-        # Signed distance of every mass inside each edge (negative = past it, tips).
-        inside = np.einsum("ec,mec->me", normal, xy[:, None] - corners[None])
-        moment = force[:, None] * inside
-        down = np.where(moment > 0, moment, 0).sum(axis=0)
-        tips = -np.where(moment < 0, moment, 0).sum(axis=0)
-        factor = np.divide(down, tips, out=np.full_like(down, np.inf), where=tips > 0)
-        worst = min(worst, (float(factor.min()), float(deg)))
+        pos, jac = jacobians(arm, [np.radians(deg), 0, 0, 0, 0, 0], parts)
+        worst = min(worst, (tipping_at(cfg, parts, pos, jac, push_n), float(deg)))
     return worst
 
 

@@ -156,6 +156,6 @@ For every edge of the footprint, $d_k$ is the distance of mass $k$ from the edge
 $$SF_{tip} = \frac{\sum_{d_k > 0} m_k\,g\,d_k}{\sum_{d_k < 0} m_k\,g\,|d_k|}$$
 
 Below 1 the box tips. Lowest value with the arm level and 500 g, over the whole J1 range: **2.32**, and **1.56** with an extra
-5 N push down at the grip point. This assumes a hard, flat floor and leaves out the forces of a sudden stop.
+5 N push down at the grip point. This assumes a hard, flat floor. A sudden stop: `docs/simulation-report.md`.
 
-Code: `loads.tipping_factor`.
+Code: `loads.tipping_at`, `loads.tipping_factor`.

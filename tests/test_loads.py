@@ -19,6 +19,7 @@ from robotic_arm.loads import (
     load_loads,
     masses,
     sample_poses,
+    tipping_at,
     tipping_factor,
     torque_cases,
 )
@@ -135,6 +136,11 @@ def test_tipping_of_one_mass_by_hand() -> None:
     # The same force as a push on a weightless part tips the same.
     weightless = [replace(part[0], kg=0.0)]
     assert_allclose(tipping_factor(cfg, arm, weightless, push_n=G)[0], 0.4 / 0.21)
+    # Inertia: J2 speeding up at 10 rad/s^2 throws the mass straight up or down, a = 10 * 0.31 m/s^2.
+    pos, jac = jacobians(arm, np.zeros(6), part)
+    accel = np.array([0, 10.0, 0, 0, 0, 0])
+    tips = (G + 10 * 0.31) * 0.21
+    assert_allclose(tipping_at(cfg, part, pos, jac, accel=accel), G * 0.4 / tips)
 
 
 @pytest.mark.parametrize(
