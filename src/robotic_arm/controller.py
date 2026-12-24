@@ -10,6 +10,7 @@ shortcut: simulation only; send the moves to the Unos here once the serial proto
 import json
 import os
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -34,6 +35,9 @@ JOG_M_S = 0.03  # X/Y/Z jog speed; below the 50 mm/s typical in docs/requirement
 # Gripper finger angle when open, 0 = closed: the CAD's range (hardware/arm/slim/j6/README.md),
 # about 39 mm at the grip point.
 GRIP_OPEN_DEG = 40.0
+CHECK_TIMEOUT_S = (
+    15  # a program whose check takes longer is refused; the page gives up at 20 s
+)
 GRIP_DEG_S = 80.0  # half a second per stroke; a guess, the servo isn't measured yet
 NEAR_M = 0.002  # the pictures warn this much before the margin; standing parts are 3 mm outside it
 MAX_NAME = 20  # characters; longer names don't fit the 7" screen
@@ -59,6 +63,7 @@ class Controller:
         self._q = np.array(q, dtype=float)
         self._speed = 0.0  # fraction of full speed, 0..1
         self._stopped = False
+        self._request = 0  # counts STOPs, jogs and programs: tells play() that something came in between
         self._message = ""
         self._jog: tuple[str, int] | None = None
         self._jog_age = 0.0  # s since the last renewal
@@ -84,6 +89,7 @@ class Controller:
             raise ValueError(f"unknown jog: {axis} {sign}")
         with self._lock:
             self._check_free()
+            self._request += 1
             if self._jog != (axis, sign):
                 # Another direction must start from standstill, not at the old speed.
                 if self._speed > 0:
@@ -101,14 +107,18 @@ class Controller:
         """Go to a stored pose, or run a stored sequence.
 
         Every leg is checked before the first one starts, also for collisions. That takes a while, so it
-        runs without the lock: STOP must not wait for it.
+        runs without the lock: STOP must not wait for it. A STOP (even if released again), a jog or a newer program
+        during the check cancels this one.
 
         Raises:
             KeyError: no such pose or sequence.
-            ValueError: the arm is busy or stopped, or a leg is not allowed.
+            ValueError: the arm is busy or stopped, a leg is not allowed, or the check was overtaken.
         """
+        began = time.monotonic()
         with self._lock:
             self._check_free()
+            self._request += 1
+            request = self._request
             if self._speed > 0:
                 raise ValueError("the arm is still moving")
             names = self._sequences.get(name, [name])
@@ -124,9 +134,13 @@ class Controller:
                 self.bodies.check_path(q, target)
             except ValueError as e:
                 raise ValueError(f"{n}: {e}") from e
+            if time.monotonic() - began > CHECK_TIMEOUT_S:
+                raise ValueError("checking the way took too long")
             q = target
         with self._lock:
             self._check_free()
+            if self._request != request:
+                raise ValueError("cancelled during the check")
             if self._q is not start or self._speed > 0:
                 raise ValueError("the arm is still moving")
             self._legs, self._name, self._message = legs, name, ""
@@ -149,6 +163,7 @@ class Controller:
         they are, so a held object isn't dropped."""
         with self._lock:
             self._stopped = True
+            self._request += 1
             self._grip_target = self._grip
 
     def release(self) -> None:

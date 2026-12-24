@@ -267,6 +267,51 @@ def test_play_refuses_a_way_through_the_box(tmp_path) -> None:
     assert_allclose(run(ctl, 0.5)[-1], START)
 
 
+def _stop_and_release(ctl: Controller) -> None:
+    ctl.stop()
+    ctl.tick(DT)
+    ctl.release()
+
+
+@pytest.mark.parametrize(
+    "meanwhile",
+    [
+        _stop_and_release,
+        lambda ctl: ctl.stop(),
+        lambda ctl: ctl.jog("j2", 1),
+        lambda ctl: ctl.play("P2"),  # the newest tap wins
+    ],
+    ids=["stop and release", "stop", "jog", "another program"],
+)
+def test_nothing_starts_after_its_check_was_overtaken(tmp_path, meanwhile) -> None:
+    """Checking the way takes seconds; what the user does meanwhile must cancel the program."""
+    store = tmp_path / "poses.json"
+    poses = {"P1": [40, 60, -90, 0, -60, 0], "P2": [0, 70, -90, 0, -60, 0]}
+    store.write_text(json.dumps({"poses": poses, "sequences": {}}))
+    ctl = Controller(ARM, DRIVES, store, START)
+    check = ctl.bodies.check_path
+
+    def slow_check(q_from, q_to) -> None:
+        """The real check, with the user doing something before it ends."""
+        ctl.bodies.check_path = check
+        meanwhile(ctl)
+        check(q_from, q_to)
+
+    ctl.bodies.check_path = slow_check
+    with pytest.raises(ValueError):
+        ctl.play("P1")
+    assert run(ctl, 1)[-1, 0] == pytest.approx(START[0])
+
+
+def test_a_check_that_took_too_long_starts_nothing(ctl, monkeypatch) -> None:
+    """The page has given up by then, so nobody expects the arm to move."""
+    ctl.save_pose()
+    monkeypatch.setattr("robotic_arm.controller.CHECK_TIMEOUT_S", -1)
+    with pytest.raises(ValueError, match="took too long"):
+        ctl.play("P1")
+    assert ctl.state()["playing"] is None
+
+
 def test_jog_timeout_counts_real_time(ctl) -> None:
     """A stalled motion thread cuts `dt` short; the dead-man timeout must not stretch with it."""
     run(ctl, 0.2, ("j1", 1))
