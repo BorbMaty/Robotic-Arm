@@ -51,10 +51,19 @@ def test_page_state_and_commands(server) -> None:
     assert ask(server, "POST", "/jog", {"axis": "j1", "sign": 1})[0] == 409
 
 
-def test_second_server_on_the_port_is_refused(server) -> None:
+def test_second_server_on_the_port_is_refused(server, tmp_path) -> None:
     """Two controllers on one port: STOP could reach the wrong one."""
+    other = Controller(
+        load_arm(), load_drives(), tmp_path / "other.json", np.radians(START_DEG)
+    )
     with pytest.raises(OSError):
-        make_server(None, port=server.server_port)
+        make_server(other, port=server.server_port)
+
+
+def test_page_can_tell_that_the_map_is_current(server) -> None:
+    """The page hides the workspace map if these two differ."""
+    wanted = json.loads(ask(server, "GET", "/workspace/hash")[1])["config"]
+    assert json.loads(ask(server, "GET", "/web/workspace.json")[1])["config"] == wanted
 
 
 def test_3d_files_are_served_and_nothing_else(server) -> None:

@@ -1,7 +1,7 @@
 # Unity simulation of P.Ö.T.Y.I.
 
 The slim arm, its base box and the display on an empty floor, with the original CAD parts. Unity 6000.6.3f1, URP.
-Stage 1: look and move. Stage 2 (collisions, reach, torque, tipping) is not built yet.
+Unity shows the look, the motion and close parts in red. Collisions, reach, torque and tipping are calculated in Python: `docs/simulation-report.md`.
 
 ## Use
 1. `uv run python -m robotic_arm.ui`, then open http://127.0.0.1:8000 in the browser.

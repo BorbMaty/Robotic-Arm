@@ -1,10 +1,12 @@
 """Simulation gate before printing: the worst torque and tipping over all poses the arm can really take.
 
-Run: `uv run python -m robotic_arm.gate`. `robotic_arm.loads` checks a coarse grid; this one tries thousands of
+Run: `uv run python -m robotic_arm.gate [file with other masses]`. `robotic_arm.loads` checks a coarse grid; this one tries thousands of
 collision-free poses and refines the worst ones. Findings: docs/simulation-report.md.
 """
 
+import sys
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import numpy as np
 
@@ -12,6 +14,7 @@ from robotic_arm.collision import Bodies
 from robotic_arm.controller import RAMP_S
 from robotic_arm.kinematics import load_arm
 from robotic_arm.loads import (
+    allowed_mass,
     capacity,
     jacobians,
     load_loads,
@@ -27,10 +30,14 @@ EFFICIENCIES = (0.7, 0.6, 0.54)
 
 
 class Gate:
-    """Everything needed to rate a pose, for one weight scenario with the heaviest payload."""
+    """Everything needed to rate a pose, for one weight scenario with the heaviest payload; `swap`: see `load_loads`."""
 
-    def __init__(self, weight: str) -> None:
-        self.arm, self.drives, self.cfg = load_arm(), load_drives(), load_loads()
+    def __init__(self, weight: str, swap: Path | None = None) -> None:
+        self.arm, self.drives, self.cfg = (
+            load_arm(),
+            load_drives(),
+            load_loads(swap=swap),
+        )
         self.bodies = Bodies(self.arm)
         self.parts = masses(self.cfg, weight, max(self.cfg["payload"]["masses_kg"]))
         self.kg = np.array([m.kg for m in self.parts])
@@ -59,10 +66,12 @@ class Gate:
         return found
 
 
-def _search(job: tuple[str, int, int]) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+def _search(
+    job: tuple[str, Path | None, int, int],
+) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     """Worst values and their poses for one share of the random poses, each refined by small random steps."""
-    weight, seed, count = job
-    gate, rng = Gate(weight), np.random.default_rng(seed)
+    weight, swap, seed, count = job
+    gate, rng = Gate(weight, swap), np.random.default_rng(seed)
     lo, hi = gate.arm.q_min, gate.arm.q_max
     worst: dict[str, tuple[np.ndarray, np.ndarray]] = {}
 
@@ -91,12 +100,12 @@ def _search(job: tuple[str, int, int]) -> dict[str, tuple[np.ndarray, np.ndarray
 
 
 def search(
-    weight: str, pool: ProcessPoolExecutor
+    weight: str, swap: Path | None, pool: ProcessPoolExecutor
 ) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     """Worst values (n,) and their poses (n, 6), rad, per scenario."""
     total: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     for part in pool.map(
-        _search, [(weight, seed, POSES // WORKERS) for seed in range(WORKERS)]
+        _search, [(weight, swap, seed, POSES // WORKERS) for seed in range(WORKERS)]
     ):
         for name, (value, q) in part.items():
             old = total.get(name, (np.zeros_like(value), np.zeros_like(q)))
@@ -110,11 +119,12 @@ def search(
 
 def main() -> None:
     """Print the results as markdown tables."""
-    cfg, drives = load_loads(), load_drives()
+    swap = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+    cfg, drives = load_loads(swap=swap), load_drives()
     can = capacity(cfg, drives) / cfg["motors"]["efficiency"]
     with ProcessPoolExecutor(WORKERS) as pool:
         for weight in ("expected", "heavy"):
-            found = search(weight, pool)
+            found = search(weight, swap, pool)
             print(
                 f"\n## {weight} masses, {max(cfg['payload']['masses_kg'])} kg payload\n"
             )
@@ -134,6 +144,18 @@ def main() -> None:
                 print(
                     f"\nJ{j + 1} worst when holding: {found['hold'][0][j]:.2f} N*m at {q} deg"
                 )
+            # Gravity torque is a sum over the masses, so the worst poses with the payload also limit the payload.
+            gate = Gate(weight, swap)
+            jac = np.array(
+                [jacobians(gate.arm, q, gate.parts)[1] for q in found["hold"][1]]
+            )
+            print("\n| Efficiency | Payload for SF 2 | SF 1.5 |\n|---|---|---|")
+            for eff in EFFICIENCIES:
+                kg = [
+                    allowed_mass(len(gate.kg) - 1, gate.kg, jac, can * eff / sf)
+                    for sf in (2, 1.5)
+                ]
+                print(f"| {eff:.2f} | {kg[0]:.2f} kg | {kg[1]:.2f} kg |")
             for name in ("tip still", "tip push", "tip ramp", "tip sudden"):
                 q = np.degrees(found[name][1][0]).round().astype(int).tolist()
                 print(f"\n{name}: factor {1 / found[name][0][0]:.2f} at {q} deg")

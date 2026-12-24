@@ -21,6 +21,7 @@ from robotic_arm.controller import Controller
 from robotic_arm.kinematics import load_arm
 from robotic_arm.loads import load_loads
 from robotic_arm.motion import load_drives
+from robotic_arm.workspace import config_hash
 
 PAGE = Path(__file__).with_name("ui.html")
 # The 3D view. A fixed list, so no request can reach another file. three.js r188 is a copy
@@ -92,6 +93,7 @@ def run_command(controller: Controller, path: str, body: dict) -> dict:
 def make_server(controller: Controller, port: int = PORT) -> ThreadingHTTPServer:
     """HTTP server for one controller, not started yet. Port 0 picks a free port."""
     arm, drives, loads = load_arm(), load_drives(), load_loads()
+    map_hash = config_hash(arm, controller.bodies)
 
     class Handler(BaseHTTPRequestHandler):
         """GET / (page), /web/ (3D view), /state, /bodies and /analysis, POST commands with a JSON body."""
@@ -120,6 +122,10 @@ def make_server(controller: Controller, port: int = PORT) -> ThreadingHTTPServer
                     for n, g in groups
                 }
                 self._json(200, data)
+            elif (
+                self.path == "/workspace/hash"
+            ):  # the map is outdated if it has another one
+                self._json(200, {"config": map_hash})
             elif self.path == "/analysis":
                 q = np.radians(controller.state()["angles_deg"])
                 self._json(200, analyse(arm, drives, loads, q))

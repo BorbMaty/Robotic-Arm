@@ -44,19 +44,30 @@ class Mass:
     kg: float
 
 
-def load_loads(path: Path = LOADS_CONFIG) -> dict:
+def load_loads(path: Path = LOADS_CONFIG, swap: Path | None = None) -> dict:
     """Read and check the load config.
 
     Args:
         path: config file, `config/loads.toml` in the repo by default.
+        swap: file with masses that replace the ones of the same name, to try another part.
     Returns:
         The config as nested dicts.
     Raises:
         FileNotFoundError, tomllib.TOMLDecodeError, KeyError: missing file or key.
-        ValueError: a joint outside 1-6, a negative mass, or not six motor torques.
+        ValueError: a joint outside 1-6, a negative mass, not six motor torques, or a swap for an unknown mass.
     """
     with path.open("rb") as f:
         cfg = tomllib.load(f)
+    if swap:
+        new = {
+            m["name"]: m
+            for m in tomllib.loads(swap.read_text(encoding="utf-8"))["mass"]
+        }
+        if unknown := new.keys() - {m["name"] for m in cfg["mass"]}:
+            raise ValueError(
+                f"{swap}: no such mass in {path.name}: {', '.join(unknown)}"
+            )
+        cfg["mass"] = [new.get(m["name"], m) for m in cfg["mass"]]
     six(cfg["motors"]["usable_torque_nm"], "usable_torque_nm", path)
     for m in cfg["mass"]:
         if m["after_joint"] not in range(1, 7):

@@ -110,8 +110,8 @@ def _check_height(arm: Arm, q_from: np.ndarray, q_to: np.ndarray) -> None:
     Why sampling the joints is enough: links are straight, so a link is never lower than
     its ends.
 
-    shortcut: checks the centre lines only, against a flat table; add can radii and the
-    base box when the CAD gives the real shapes.
+    shortcut: checks the centre lines only, against a flat table. `collision.Bodies` knows the
+    real shapes, but only the UI's controller uses it; use it here before anything else drives the real arm.
 
     Args:
         arm: geometry and minimum height.

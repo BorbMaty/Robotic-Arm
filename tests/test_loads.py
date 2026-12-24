@@ -141,6 +141,12 @@ def test_tipping_of_one_mass_by_hand() -> None:
     accel = np.array([0, 10.0, 0, 0, 0, 0])
     tips = (G + 10 * 0.31) * 0.21
     assert_allclose(tipping_at(cfg, part, pos, jac, accel=accel), G * 0.4 / tips)
+    # Straight up, the same acceleration pushes the mass sideways at its full height; its weight now holds the base down.
+    pos, jac = jacobians(arm, np.radians([0, 90, 0, 0, 0, 0]), part)
+    push = 10 * (pos[0, 2] - arm.shoulder_height)  # N, 1 kg at a = 10 rad/s^2 * lever
+    assert_allclose(
+        tipping_at(cfg, part, pos, jac, accel=accel), G * 0.5 / (push * pos[0, 2])
+    )
 
 
 @pytest.mark.parametrize(

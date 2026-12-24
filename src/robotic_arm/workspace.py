@@ -14,9 +14,15 @@ from pathlib import Path
 
 import numpy as np
 
-from robotic_arm.collision import BODIES, Bodies
-from robotic_arm.config import DEFAULT_CONFIG
-from robotic_arm.kinematics import UnreachableError, inverse, load_arm, rot_y, rot_z
+from robotic_arm.collision import PAIRS, Bodies
+from robotic_arm.kinematics import (
+    Arm,
+    UnreachableError,
+    inverse,
+    load_arm,
+    rot_y,
+    rot_z,
+)
 
 OUT = Path(__file__).with_name("web") / "workspace.json"
 CELL_M = 0.02
@@ -25,12 +31,29 @@ TOP_M = 0.60  # above shoulder height + full stretch
 TILTS_DEG = {"down": (-90,), "any": (-90, -60, -30, 0, 30, 60, 90)}
 
 
-def config_hash() -> str:
-    """Changes with the geometry, limits or bodies, so an outdated map can be noticed."""
-    data = b"".join(
-        p.read_bytes().replace(b"\r\n", b"\n") for p in (DEFAULT_CONFIG, BODIES)
-    )
-    return hashlib.sha256(data).hexdigest()[:12]
+def config_hash(arm: Arm, bodies: Bodies) -> str:
+    """Changes with everything the map is made from, so an outdated one can be noticed. Not with encoder offsets
+    or comments, which are in the same files. shortcut: a changed formula in the code isn't seen, only the test samples that."""
+    lengths = [
+        arm.shoulder_height,
+        arm.upper_arm,
+        arm.forearm,
+        arm.tool,
+        arm.side_offset,
+        arm.min_height,
+    ]
+    data = [
+        [
+            round(float(x), 6)
+            for x in (*lengths, *arm.q_min, *arm.q_max, bodies.margin_m)
+        ],
+        {
+            n: [g.cylinders.round(6).tolist(), g.boxes.round(6).tolist()]
+            for n, g in bodies.groups.items()
+        },
+        [PAIRS, TILTS_DEG, CELL_M, TOP_M],
+    ]
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()[:12]
 
 
 def grid(reach_m: float) -> np.ndarray:
@@ -108,7 +131,11 @@ def main() -> None:
             print(
                 f"  z {z * 100:4.0f} cm: straight ahead {x[0]:.0f} to {x[-1]:.0f} cm ({len(x)} cells)"
             )
-    data = {"config": config_hash(), "cell_mm": CELL_M * 1000}
+    checker = Checker()
+    data = {
+        "config": config_hash(checker.arm, checker.bodies),
+        "cell_mm": CELL_M * 1000,
+    }
     data |= {
         name: np.round(p * 1000).astype(int).ravel().tolist()
         for name, p in found.items()

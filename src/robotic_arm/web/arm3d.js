@@ -95,7 +95,11 @@ async function init() {
 
   // Workspace map, from robotic_arm.workspace. Taps go round: off, tool pointing down, any tilt.
   const space = await load("workspace.json").then(r => r.json()).catch(() => null);
-  if (space) {
+  const wanted = space && await fetch("/workspace/hash").then(r => r.json()).catch(() => null);
+  if (space && wanted?.config !== space.config) {
+    // Made for another arm: say so instead of showing it. New map: uv run python -m robotic_arm.workspace
+    Object.assign(document.getElementById("showSpace"), { hidden: false, disabled: true, textContent: "Munkatér: elavult" });
+  } else if (space) {
     const button = document.getElementById("showSpace"), off = button.textContent;
     const cloud = (cells, color, opacity, cut) => {
       // One cube per cell, only the skin (a free neighbour): the inside can't be seen anyway.

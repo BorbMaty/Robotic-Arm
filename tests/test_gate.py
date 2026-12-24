@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from robotic_arm.gate import Gate, _search
-from robotic_arm.loads import capacity
+from robotic_arm.loads import LOADS_CONFIG, capacity, load_loads
 
 WORST_DEG = {  # found by `uv run python -m robotic_arm.gate`
     "J2": [-100, 0, 0, -5, -10, 88],
@@ -23,14 +23,32 @@ def test_worst_poses_keep_their_margin(weight, torque_sf) -> None:
         assert gate.free(q), name
         found = gate.rate(q)
         assert np.all(found["hold"] * torque_sf <= can), name
-        assert 1 / found["tip still"][0] > 2
-        assert 1 / found["tip sudden"][0] > 1.4
+        # Limits of the base box: hardware/base_slim/checks.py.
+        assert 1 / found["tip still"][0] >= 2
+        assert 1 / found["tip push"][0] >= 1.5
+        assert 1 / found["tip ramp"][0] >= 1.5
+        assert 1 / found["tip sudden"][0] >= 1.4
 
 
 def test_search_finds_the_known_worst() -> None:
     """A short search gets within 3 % of the worst J2 torque, and only keeps collision-free poses."""
     gate = Gate("expected")
-    value, poses = _search(("expected", 0, 1500))["hold"]
+    value, poses = _search(("expected", None, 0, 1500))["hold"]
     known = gate.rate(np.radians(WORST_DEG["J2"]))["hold"][1]
     assert value[1] == pytest.approx(known, rel=0.03)
     assert all(gate.free(q) for q in poses)
+
+
+def test_swap_replaces_one_mass(tmp_path) -> None:
+    """The planned gripper is heavier than the present one; a misspelt name is refused."""
+    swap = LOADS_CONFIG.with_name("loads_parallel_gripper.toml")
+    assert Gate("expected", swap).kg.sum() - Gate("expected").kg.sum() == pytest.approx(
+        0.036
+    )
+    bad = tmp_path / "bad.toml"
+    bad.write_text(
+        swap.read_text(encoding="utf-8").replace("gripper and", "griper and"),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="no such mass"):
+        load_loads(swap=bad)
