@@ -1,0 +1,13 @@
+# The first gripper, which opened in a V, to compare: `uv run python -m robotic_arm.gate config/loads_old_gripper.toml`.
+# Each [[mass]] replaces the one with the same name in loads.toml. CAD of 2026-12-23.
+
+[[mass]]
+name = "gripper and flange"
+after_joint = 6
+x = 0.0640
+y = 0.0006
+z = -0.0023
+light_kg = 0.099
+expected_kg = 0.124
+heavy_kg = 0.148
+source = "cad"

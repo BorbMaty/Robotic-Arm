@@ -14,12 +14,16 @@ public static class SimSetup
 {
     const string ScenePath = "Assets/Scenes/Sim.unity", Generated = "Assets/Generated";
     const float MmToM = 0.001f;
+    const float OpeningMm = 83f;   // hardware/arm/slim/gripper_parallel/README.md
     static readonly float[] StartPose = { 0f, 60f, -90f, 0f, -60f, 0f };   // START_DEG of robotic_arm.ui
 
     // ---- the export's JSON (arm.json, box.json, display.json)
-    [Serializable] class Export { public float obj_unit_mm; public float[] origin_m, bbox_mm, grip_mm; public Joint[] joints; public Part[] parts; }
+    [Serializable] class Export { public float obj_unit_mm; public float[] origin_m, bbox_mm, grip_mm; public Joint[] joints; public Part[] parts; public Gripper gripper; }
     [Serializable] class Joint { public string name; public float[] point_mm, axis; }
     [Serializable] class Part { public string path, file, obj; public int after_joint; public bool @internal; public float[] matrix; }
+
+    [Serializable] class Gripper { public float open_deg; public Move[] moves; }
+    [Serializable] class Move { public string node; public string[] paths; public float[] pivot_mm, axis, arm_mm; public float ratio; }
 
     // ---- Logs/fk_poses.json (tools/fk_poses.py): 5 points x 3 per pose, robot base frame
     [Serializable] class Poses { public Pose[] poses; }
@@ -115,19 +119,21 @@ public static class SimSetup
         }
         view.grip = Empty("Grip", parent, Point(export, export.grip_mm));
         Place("Arm", view.transform, view.joints);
-        view.fingerA = Finger("S6.FingerA");
-        view.fingerB = Finger("S6.FingerB");
+        view.movers = export.gripper.moves.Select(m => Mover(export, m, parent)).ToArray();
         view.gameObject.AddComponent<FormulaPanel>().arrows =
             Enumerable.Range(0, 6).Select(i => Arrow(view.joints[i], view.axes[i])).ToArray();
     }
 
-    /// <summary>Pivot for a finger: the part's own origin is on its hinge, but its axes are turned.</summary>
-    static Transform Finger(string name)
+    /// <summary>Pivot for the gripper parts that move together.</summary>
+    static ArmView.Mover Mover(Export export, Move move, Transform tool)
     {
-        var part = GameObject.Find(name).transform;
-        var pivot = Empty(name + ".Pivot", part.parent, part.position);
-        part.SetParent(pivot, true);
-        return pivot;
+        var pivot = Empty(move.node, tool, Point(export, move.pivot_mm));
+        foreach (var path in move.paths)
+        {
+            var part = GameObject.Find(path.Replace('/', '.')) ?? throw new InvalidDataException($"gripper part {path} was not exported");
+            part.transform.SetParent(pivot, true);
+        }
+        return new ArmView.Mover { name = move.node, pivot = pivot, axis = V(move.axis), arm = V(move.arm_mm) * MmToM, rest = pivot.localPosition, ratio = move.ratio };
     }
 
     /// <summary>Thin rod with a ball at the +a_i end: the axis the panel's formulas use.</summary>
@@ -181,9 +187,9 @@ public static class SimSetup
     static Material PartMat(string file)
     {
         bool Has(params string[] words) => words.Any(w => file.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
-        if (Has("Brg", "Dowel", "Pins.", "PlanetPin", "Screw", "Motor_", "Magnet", "AS5600", "Servo", "_D_"))
+        if (Has("Brg", "Dowel", "Pins.", "Pin4x", "Pin5x", "PlanetPin", "Screw", "Motor_", "Magnet", "AS5600", "Servo", "_D_"))
             return Mat("Metal", new Color(0.55f, 0.56f, 0.58f), 0.6f, 0.5f);
-        if (Has("Ribbon", "Belt")) return Mat("Black", new Color(0.06f, 0.06f, 0.07f), 0f, 0.3f);
+        if (Has("Ribbon", "Belt", "Pad")) return Mat("Black", new Color(0.06f, 0.06f, 0.07f), 0f, 0.3f);
         if (Has("Can", "Cover", "Hood", "Front", "Lid")) return Mat("Purple", new Color(0.36f, 0.16f, 0.62f), 0f, 0.45f);
         return Mat("White", new Color(0.88f, 0.88f, 0.86f), 0f, 0.4f);
     }
@@ -227,13 +233,16 @@ public static class SimSetup
             worst = Mathf.Max(worst, Vector3.Distance(side, RobotFrame.ToUnity(V(pose.points_m, 12))));
         }
         view.SetAngles(new float[6]);
-        // The CAD opens about 39 mm at the grip point (j6/README.md); a wrong hinge or direction gives another number.
-        Vector3 a = view.fingerA.InverseTransformPoint(view.grip.position), b = view.fingerB.InverseTransformPoint(view.grip.position);
-        view.SetGrip(40f);
-        float opening = (view.fingerB.TransformPoint(b).x - view.fingerA.TransformPoint(a).x) * 1000f;   // Unity X = robot right, A is left
+        // A wrong hinge, direction or ratio gives another opening than the CAD, or jaws that shift sideways or turn.
+        Transform a = view.movers.Single(m => m.name == "JawA").pivot, b = view.movers.Single(m => m.name == "JawB").pivot;
+        Vector3 closed = b.position - a.position;
+        view.SetGrip(Load("Arm").gripper.open_deg);
+        Vector3 shift = b.position - a.position - closed;
+        float opening = shift.magnitude * 1000f;
+        bool apart = Vector3.Dot(shift, closed) > 0f;
         view.SetGrip(0f);
         Debug.Log($"[Sim] Gripper opens {opening:0.0} mm");
-        if (!(Mathf.Abs(opening - 39f) < 1f)) throw new Exception("[Sim] gripper opening differs from the CAD (39 mm)");
+        if (!apart || !(Mathf.Abs(opening - OpeningMm) < 0.5f)) throw new Exception($"[Sim] gripper opening differs from the CAD ({OpeningMm} mm)");
         Debug.Log($"[Sim] FK check: {poses.Length} poses, worst difference {worst * 1000f:0.0000} mm");
         if (poses.Length == 0 || !(worst < 1e-4f)) throw new Exception("[Sim] FK check FAILED: limit 0.1 mm");
     }
@@ -277,7 +286,7 @@ public static class SimSetup
         var cam = Camera.main;
         void Shot(string name, Vector3 from, params float[] deg)
         {
-            view.SetGrip(name == "gripper_open" ? 40f : 0f);
+            view.SetGrip(name.StartsWith("gripper_open") ? Load("Arm").gripper.open_deg : name == "gripper_half" ? Load("Arm").gripper.open_deg / 2f : 0f);
             view.SetAngles(deg);
             Look(cam, from);
             Render(cam, name, 1400, 1000);
@@ -304,7 +313,8 @@ public static class SimSetup
         }
         Shot("start", new Vector3(0.9f, 0.7f, 1.1f), 0, 60, -90, 0, -60, 0);
         Shot("zero_side", new Vector3(1.6f, 0.3f, 0.1f), 0, 0, 0, 0, 0, 0);
-        Shot("gripper_open", new Vector3(0.5f, 0.35f, 1.0f), 0, 40, -40, 0, 0, 90);
+        foreach (var name in new[] { "gripper_closed", "gripper_half", "gripper_open" })
+            Shot(name, new Vector3(0.5f, 0.35f, 1.0f), 0, 40, -40, 0, 0, 90);
         view.SetNear("J5", "Box");
         Shot("near_box", new Vector3(0.9f, 0.7f, 1.1f), -114, 60, -90, 0, -60, 0);
         view.SetNear("", "");

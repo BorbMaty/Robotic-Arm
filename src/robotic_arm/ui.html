@@ -336,7 +336,7 @@ function show() {
   });
   const chips = $("tip").children;
   ["X", "Y", "Z"].forEach((a, i) => { chips[i].textContent = `${a} ${hu(state.tip_m[i] * 1000, 0)} mm`; });
-  chips[3].textContent = state.grip_deg === 0 ? "Megfogó zárva" : "Megfogó nyitva";
+  chips[3].textContent = state.grip_mm === 0 ? "Megfogó zárva" : `Megfogó ${state.grip_mm.toFixed(0)} mm`;
   document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === state.speed));
   showLists();
   window.arm3d?.show(state);

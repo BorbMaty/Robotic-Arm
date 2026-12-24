@@ -11,6 +11,7 @@ from robotic_arm.controller import (
     JOG_TIMEOUT_S,
     RAMP_S,
     Controller,
+    opening_mm,
 )
 from robotic_arm.kinematics import load_arm
 from robotic_arm.motion import load_drives
@@ -57,6 +58,13 @@ def test_jog_ramps_up_and_stops_when_not_renewed(ctl) -> None:
     path = np.vstack([held, after[1:]])
     assert_ramped(path)
     assert path[-1, 0] > START[0] and not ctl.state()["moving"]
+
+
+def test_opening_matches_the_cad() -> None:
+    """Values of hardware/arm/slim/gripper_parallel/README.md."""
+    assert opening_mm(0) == 0
+    assert opening_mm(GRIP_OPEN_DEG / 2) == pytest.approx(41.5, abs=0.05)
+    assert opening_mm(GRIP_OPEN_DEG) == pytest.approx(83.0, abs=0.05)
 
 
 def test_gripper_opens_closes_and_holds_on_stop(ctl) -> None:

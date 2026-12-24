@@ -36,7 +36,7 @@ def test_singular_poses_are_named(q_deg, words) -> None:
 
 
 def test_level_arm_needs_the_documented_torque() -> None:
-    """docs/kinematics.md, section 5, by hand: J2 9.81 x 0.557 kg*m = 5.47 N*m, 11.55 available."""
+    """docs/kinematics.md, section 5, by hand: J2 9.81 x 0.571 kg*m = 5.60 N*m, 11.55 available."""
     data = analyse(ARM, load_drives(), load_loads(), np.zeros(6))
-    assert_allclose(data["torque_nm"][1], 5.47, atol=0.01)
+    assert_allclose(data["torque_nm"][1], 5.60, atol=0.01)
     assert_allclose(data["available_nm"][1], 11.55, atol=0.01)

@@ -43,16 +43,17 @@ def test_simplify_keeps_size_and_sharp_edges() -> None:
     np.testing.assert_allclose(np.abs(normals).max(1), 1)
 
 
-def test_check_refuses_lost_fingers_and_a_wrong_size() -> None:
-    """A renamed finger or a changed arm stops the script instead of drawing it wrong."""
+def test_check_refuses_lost_jaws_and_a_wrong_size() -> None:
+    """A renamed jaw or a changed arm stops the script instead of drawing it wrong."""
     arm, corners = load_arm(), cube(20)[0].reshape(-1, 3)
     reach = (arm.upper_arm + arm.forearm + arm.tool) * 1000
     export = {"bbox_mm": [-20] * 3 + [20] * 3, "origin_m": [0, 0, arm.shoulder_height]}
     export["grip_mm"] = [reach, 0, 0]
-    both = {"J6", "FingerA", "FingerB"}
+    export["gripper"] = {"moves": [{"node": "JawA"}, {"node": "JawB"}]}
+    both = {"J6", "JawA", "JawB"}
     web_model.check(export, arm, corners, both)
-    with pytest.raises(ValueError, match="FingerB"):
-        web_model.check(export, arm, corners, both - {"FingerB"})
+    with pytest.raises(ValueError, match="JawB"):
+        web_model.check(export, arm, corners, both - {"JawB"})
     with pytest.raises(ValueError, match="grip point"):
         web_model.check(export | {"grip_mm": [reach + 1, 0, 0]}, arm, corners, both)
     with pytest.raises(ValueError, match="mesh size"):

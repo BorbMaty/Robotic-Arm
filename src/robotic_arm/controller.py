@@ -32,16 +32,25 @@ RAMP_S = 0.3
 # The page renews every 100 ms, so two lost messages are tolerated.
 JOG_TIMEOUT_S = 0.35
 JOG_M_S = 0.03  # X/Y/Z jog speed; below the 50 mm/s typical in docs/requirements.md
-# Gripper finger angle when open, 0 = closed: the CAD's range (hardware/arm/slim/j6/README.md),
-# about 39 mm at the grip point.
-GRIP_OPEN_DEG = 40.0
+# Parallel gripper (hardware/arm/slim/gripper_parallel/README.md): angle of its links when open, 0 = closed.
+GRIP_OPEN_DEG = 84.03
+GRIP_LINK_MM = 31.0
 CHECK_TIMEOUT_S = (
     15  # a program whose check takes longer is refused; the page gives up at 20 s
 )
-GRIP_DEG_S = 80.0  # half a second per stroke; a guess, the servo isn't measured yet
+GRIP_DEG_S = 168.0  # half a second per stroke; a guess, the servo isn't measured yet
 NEAR_M = 0.002  # the pictures warn this much before the margin; standing parts are 3 mm outside it
 MAX_NAME = 20  # characters; longer names don't fit the 7" screen
 _AXES = ("x", "y", "z")
+
+
+def opening_mm(grip_deg: float) -> float:
+    """Distance between the jaws, mm, for the link angle from closed. Each jaw moves by the sine of its links' angle
+    to the tool axis, which runs from minus to plus half the stroke."""
+    half = np.radians(GRIP_OPEN_DEG / 2)
+    return float(
+        2 * GRIP_LINK_MM * (np.sin(np.radians(grip_deg) - half) + np.sin(half))
+    )
 
 
 class Controller:
@@ -71,7 +80,7 @@ class Controller:
         self._legs: list[tuple[np.ndarray, float | None]] = []
         self._scale = 1.0  # speed chosen on the screen, fraction of full speed
         self._name: str | None = None  # sequence or pose being played
-        self._grip = self._grip_target = 0.0  # finger angle, deg
+        self._grip = self._grip_target = 0.0  # link angle, deg
         self._poses, self._sequences = self._load()
 
     # --- commands from the screen ---
@@ -259,7 +268,8 @@ class Controller:
                 "clearance_mm": round(near.distance_m * 1000, 1),
                 "near_a": near.a if is_near else "",  # what the pictures paint red
                 "near_b": near.b if is_near else "",
-                "grip_deg": round(self._grip, 1),
+                "grip_deg": round(self._grip, 2),
+                "grip_mm": round(opening_mm(self._grip), 1),
                 "speed": self._scale,
                 "moving": self._speed > 0,
                 "stopped": self._stopped,

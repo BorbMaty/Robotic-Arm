@@ -19,7 +19,7 @@ MOVING = ("J1", "J2", "J3", "Forearm", "J4", "J5", "J6")  # J3 = the elbow housi
 # Which groups can meet. Neighbours share a joint, and J3-J5 and J4-J6 are close inside the wrist by design: their
 # range was checked with the real CAD shapes (hardware/arm/slim/README.md, "Collision and range check"). The same goes
 # for the elbow housing, which passes the shoulder at a fixed 12 mm, and for the shoulder (J1), which turns above the
-# box at a fixed height. Recheck J4-J6 when the gripper changes.
+# box at a fixed height. J4-J6 were rechecked for the parallel gripper (hardware/arm/slim/gripper_parallel/README.md).
 PAIRS = {
     "J2": ("J0", "Box", "Display"),
     "J3": ("J0", "Box", "Display"),
@@ -31,7 +31,7 @@ PAIRS = {
 # Longest way any part may move between two checks of a path. The middle is at most half of it from a checked pose.
 PATH_STEP_M = 0.012
 # No part is farther than this from the axis of the joint, m: turns joint angles into the longest way moved.
-LEVER_M = np.array([0.42, 0.42, 0.33, 0.12, 0.12, 0.06])
+LEVER_M = np.array([0.425, 0.425, 0.34, 0.135, 0.135, 0.075])
 SPACING_M = 0.008  # between surface points; an edge can slip between two of them by less than half of this
 
 

@@ -21,12 +21,11 @@ CELL_MM = 0.8
 PIXEL_MM = 2.0  # grid of the visibility test
 VIEWS = 60  # directions it looks from
 LIMIT_MM = 0.5  # largest difference from the CAD, as in SimSetup.Check
-FINGERS = ("FingerA", "FingerB")
 
 # Same rules and order as PartMat in simulation/Assets/Scripts/Editor/SimSetup.cs: first match wins.
 COLOURS = {
-    "metal": "Brg Dowel Pins. PlanetPin Screw Motor_ Magnet AS5600 Servo _D_",
-    "black": "Ribbon Belt",
+    "metal": "Brg Dowel Pins. Pin4x Pin5x PlanetPin Screw Motor_ Magnet AS5600 Servo _D_",
+    "black": "Ribbon Belt Pad",
     "purple": "Can Cover Hood Front Lid",
 }
 
@@ -57,6 +56,32 @@ def read_obj(path: Path) -> tuple[np.ndarray, np.ndarray]:
             )
     index = np.array(corners) - 1
     return np.array(v)[index[..., 0]], np.array(vn)[index[..., 1]]
+
+
+def gripper_places(
+    export: dict, path: str, points: np.ndarray, steps: int = 9
+) -> list[np.ndarray]:
+    """Where the points of an arm part go while the gripper opens: `steps` copies, or one if it isn't a moving part.
+
+    Args:
+        export: arm.json. path: the part. points: (n, 3), mm, at its place with the gripper closed.
+    """
+    move = next((m for m in export["gripper"]["moves"] if path in m["paths"]), None)
+    if move is None:
+        return [points]
+    x, y, z = move["axis"]
+    cross = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+    pivot, arm = np.array(move["pivot_mm"]), np.array(move["arm_mm"])
+    places = []
+    for deg in np.linspace(0, export["gripper"]["open_deg"], steps):
+        turn = np.radians(move["ratio"] * deg)
+        r = (
+            np.eye(3) + np.sin(turn) * cross + (1 - np.cos(turn)) * cross @ cross
+        )  # Rodrigues
+        places.append(
+            points + r @ arm - arm if arm.any() else (points - pivot) @ r.T + pivot
+        )
+    return places
 
 
 def visible(points: np.ndarray) -> np.ndarray:
@@ -143,9 +168,9 @@ def check(export: dict, arm: Arm, corners: np.ndarray, nodes: set[str]) -> None:
         corners: (n, 3), mm, every corner of the arm's meshes in the zero pose.
         nodes: moving groups that have meshes.
     Raises:
-        ValueError: a finger is missing (the page would draw it fixed), or the sizes differ.
+        ValueError: a moving gripper part is missing (the page would draw it fixed), or the sizes differ.
     """
-    if missing := set(FINGERS) - nodes:
+    if missing := {m["node"] for m in export["gripper"]["moves"]} - nodes:
         raise ValueError(
             f"no mesh for {sorted(missing)}: were the gripper parts renamed?"
         )
@@ -166,6 +191,9 @@ def main() -> None:
     arm = json.loads((MODELS / "Arm/arm.json").read_text(encoding="utf-8"))
     joints = arm["joints"]
     pivots = {f"J{i + 1}": j["point_mm"] for i, j in enumerate(joints)}
+    moves = arm["gripper"]["moves"]
+    mover = {path: m["node"] for m in moves for path in m["paths"]}
+    pivots |= {m["node"]: m["pivot_mm"] for m in moves}
     groups: dict[tuple[str, str], list] = {}
     before, arm_corners = 0, []
     for name in ("Arm", "Box"):  # not the display: the page is shown on it
@@ -178,10 +206,8 @@ def main() -> None:
             node = f"J{part['after_joint']}" if part["after_joint"] else "base"
             if name == "Box":
                 node = "Box"  # its own group, so the page can paint it red
-            if part["path"] in [f"S6/{f}" for f in FINGERS]:
-                node = part["path"][3:]
-                # The part's own origin is on its hinge.
-                pivots[node] = m[:3, 3].tolist()
+            if name == "Arm":
+                node = mover.pop(part["path"], node)
             points, normals = read_obj(MODELS / name / part["obj"])
             before += len(points)
             points = points @ m[:3, :3].T * data["obj_unit_mm"] + m[:3, 3] + shift
@@ -189,6 +215,10 @@ def main() -> None:
             group.append((points, normals @ m[:3, :3].T))
             if name == "Arm":
                 arm_corners.append(points.reshape(-1, 3))
+    if mover:
+        raise ValueError(
+            f"the gripper moves parts that were not exported: {list(mover)}"
+        )
     check(arm, load_arm(), np.concatenate(arm_corners), {n for n, _ in groups})
     blob, meshes, after = bytearray(), [], 0
     joined = {
@@ -230,6 +260,13 @@ def main() -> None:
         "pivots_m": {k: (np.array(v) / 1000).tolist() for k, v in pivots.items()},
         "reach_m": arm["grip_mm"][0] / 1000,  # stretched out, from the J1 axis
         "axes": [j["axis"] for j in joints],
+        "gripper": {
+            "moves": [
+                {k: m[k] for k in ("node", "axis", "ratio")}
+                | {"arm_m": [v / 1000 for v in m["arm_mm"]]}
+                for m in moves
+            ]
+        },
         "meshes": meshes,
     }
     OUT.mkdir(exist_ok=True)

@@ -17,8 +17,18 @@ public class ArmView : MonoBehaviour
     public Vector3[] axes;
     [Tooltip("Grip point")]
     public Transform grip;
-    [Tooltip("Pivots of the two gripper fingers (set by SimSetup)")]
-    public Transform fingerA, fingerB;
+    [Tooltip("Moving parts of the gripper (set by SimSetup from the CAD export)")]
+    public Mover[] movers;
+
+    /// <summary>A gripper part. Links and gears turn; a jaw hangs on parallel links, so it only shifts.</summary>
+    [Serializable]
+    public class Mover
+    {
+        public string name;
+        public Transform pivot;
+        public Vector3 axis, arm, rest;   // axis and arm: robot frame, m; arm = from the link's hinge to the jaw, zero for turning parts
+        public float ratio;
+    }
 
     const float PollS = 0.03f;   // s between requests; the controller itself moves the arm in small time steps
     string status = "Connecting...", red = "";
@@ -42,11 +52,16 @@ public class ArmView : MonoBehaviour
             joints[i].localRotation = RobotFrame.Turn(axes[i], deg[i]);
     }
 
-    /// <summary>Opens the gripper by `deg` per finger, 0 = closed. The fingers are geared together, so they mirror.</summary>
+    /// <summary>Turns the links of the gripper by `deg` from closed; gears and jaws follow.</summary>
     public void SetGrip(float deg)
     {
-        fingerA.localRotation = RobotFrame.Turn(Vector3.forward, deg);   // robot +Z: finger A swings to the left (+Y)
-        fingerB.localRotation = RobotFrame.Turn(Vector3.forward, -deg);
+        foreach (var m in movers)
+        {
+            var turn = RobotFrame.Turn(m.axis, m.ratio * deg);
+            var arm = RobotFrame.ToUnity(m.arm);
+            if (m.arm == Vector3.zero) m.pivot.localRotation = turn;
+            else m.pivot.localPosition = m.rest + turn * arm - arm;
+        }
     }
 
     /// <summary>Paints two groups of the collision check red, "" for none. Names as in config/collision.toml.</summary>

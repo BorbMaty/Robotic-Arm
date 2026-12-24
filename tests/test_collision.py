@@ -8,9 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from robotic_arm.collision import FIXED, PAIRS, Bodies
-from robotic_arm.controller import GRIP_OPEN_DEG
-from robotic_arm.kinematics import link_points, load_arm, rot_z
+from robotic_arm.collision import FIXED, LEVER_M, PAIRS, Bodies
+from robotic_arm.kinematics import joint_axes, link_points, load_arm
 
 ARM = load_arm()
 BODIES = Bodies(ARM)
@@ -23,8 +22,9 @@ PATH = Path(__file__).resolve().parents[1] / "simulation/tools/web_model.py"
     [
         ([0, 135, 115, 0, 90, 0], "Box"),  # found with the CAD: gripper hits the base
         ([150, 45, -90, 0, -45, 0], "Box"),
-        ([0, 90, 114, 0, 0, 0], "J1"),  # 2.8 mm left in the CAD
+        ([0, 90, -114, 0, 0, 0], "J1"),  # 7.9 mm left in the CAD
         ([0, 30, -90, 0, 0, 0], "Floor"),
+        ([-113, -6, -1, -20, 34, 78], "Display"),  # jaws open sideways
     ],
 )
 def test_known_collisions(q_deg, other) -> None:
@@ -69,7 +69,7 @@ def test_a_way_out_of_the_margin_is_allowed() -> None:
 
 def test_no_cad_part_sticks_out_of_the_bodies() -> None:
     """Every corner of the CAD is inside a body of its link, or of a neighbour that hides it.
-    The fingers are checked closed and open."""
+    The gripper is checked from closed to open."""
     if not (PATH.parents[1] / "Assets/Models/Arm/arm.json").exists():
         pytest.skip("CAD meshes are not in git, run export_unity.py")
     spec = importlib.util.spec_from_file_location("web_model", PATH)
@@ -84,17 +84,12 @@ def test_no_cad_part_sticks_out_of_the_bodies() -> None:
         for part in data["parts"]:
             m = np.array(part["matrix"]).reshape(4, 4)
             local = web.read_obj(folder / part["obj"])[0].reshape(-1, 3)
-            turns = [0.0]
-            if part["path"] in ("S6/FingerA", "S6/FingerB"):
-                turns.append(
-                    GRIP_OPEN_DEG if part["path"].endswith("A") else -GRIP_OPEN_DEG
-                )
-            for turn in turns:
-                r = rot_z(np.radians(turn)) @ m[:3, :3]
-                p = (local @ r.T + m[:3, 3]) / 1000 + data["origin_m"]
-                corners[f"J{part['after_joint']}" if name == "Arm" else name].append(
-                    (part["path"], p)
-                )
+            p = local @ m[:3, :3].T + m[:3, 3]
+            places = web.gripper_places(data, part["path"], p) if name == "Arm" else [p]
+            link = f"J{part['after_joint']}" if name == "Arm" else name
+            corners[link] += [
+                (part["path"], x / 1000 + data["origin_m"]) for x in places
+            ]
     neighbours = {f"J{i}": [f"J{i - 1}", f"J{i}", f"J{i + 1}"] for i in range(7)}
     np.testing.assert_allclose(frames["J0"][1], origin)
     for link, parts in corners.items():
@@ -116,3 +111,24 @@ def test_no_cad_part_sticks_out_of_the_bodies() -> None:
 def test_pairs_name_existing_groups() -> None:
     """A typo would raise only in the pose that needs it."""
     assert set(PAIRS) | set(FIXED) | {"J1"} == set(BODIES.groups)
+
+
+def test_no_body_is_farther_from_a_joint_than_the_path_check_assumes() -> None:
+    """Too short a lever would make the steps along a path longer than PATH_STEP_M. Poses with the arm stretched and
+    the wrist bent are the farthest for one of the joints each."""
+    farthest = np.zeros(6)
+    for q in np.random.default_rng(0).uniform(ARM.q_min, ARM.q_max, (300, 6)) * [
+        [1, 1, 0.3, 1, 1, 1]
+    ]:
+        pivots, axes = joint_axes(ARM, q)
+        frames = BODIES.frames(q)
+        links = ["J1", "J2", "J3", "Forearm", "J4", "J5", "J6"]
+        for joint in range(6):
+            for name in links[joint if joint < 3 else joint + 1 :]:
+                r, o = frames[name]
+                p = BODIES.groups[name].points @ r.T + o - pivots[joint]
+                farthest[joint] = max(
+                    farthest[joint],
+                    np.linalg.norm(np.cross(p, axes[joint]), axis=1).max(),
+                )
+    assert np.all(farthest <= LEVER_M), farthest.round(3)

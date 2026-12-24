@@ -3,7 +3,7 @@
 Run after a change to the bodies or the CAD: `uv run python simulation/tools/check_bodies.py [poses]`; 300 take about half a
 minute. Needs the CAD export (simulation/README.md). Exits with an error if a CAD contact was missed.
 
-It looks at the pairs in `collision.PAIRS` and at the floor, and leaves out parts marked as internal. A contact is
+The gripper counts closed, half open and open at once, like its bodies. It looks at the pairs in `collision.PAIRS` and at the floor, and leaves out parts marked as internal. A contact is
 less than 4 mm between CAD surfaces (points about 3 mm apart), or 1 mm below the floor.
 """
 
@@ -12,7 +12,7 @@ import sys
 from collections import Counter, defaultdict
 
 import numpy as np
-from web_model import MODELS, read_obj
+from web_model import MODELS, gripper_places, read_obj
 
 from robotic_arm.collision import PAIRS, Bodies
 from robotic_arm.kinematics import load_arm
@@ -45,7 +45,12 @@ def cad_points(rng: np.random.Generator) -> dict[str, np.ndarray]:
                 @ m[:3, :3].T
                 * data["obj_unit_mm"]
             )
-            tri += m[:3, 3] + shift - pivots[joint]
+            tri += m[:3, 3]
+            if name == "Arm":
+                tri = np.concatenate(
+                    gripper_places(data, part["path"], tri.reshape(-1, 3), 3)
+                ).reshape(-1, 3, 3)
+            tri += shift - pivots[joint]
             # Corners, plus random points on each triangle: one per 16 mm^2.
             e1, e2 = tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
             area = np.linalg.norm(np.cross(e1, e2), axis=1) / 2

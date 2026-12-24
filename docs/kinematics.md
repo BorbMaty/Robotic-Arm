@@ -120,12 +120,12 @@ Worst case for J2 is the level arm, where every lever is longest. There $J_{z,k}
 | J4 drive and output | 0.454 | 0.170 | 0.0773 |
 | J5 drive and output | 0.392 | 0.264 | 0.1035 |
 | J6 drive | 0.241 | 0.303 | 0.0730 |
-| Gripper and flange | 0.124 | 0.354 | 0.0439 |
+| Gripper and flange | 0.160 | 0.358 | 0.0573 |
 | **Payload** | 0.500 | 0.390 | **0.1951** |
-| Sum | | | 0.557 |
+| Sum | | | 0.571 |
 
-$\tau_2 = 9.81 \cdot 0.557 = 5.47$ N m, available $0.25 \cdot 66 \cdot 0.7 = 11.55$ N m, so $SF = 2.11$. The payload alone is 35 % of it.
-In the example pose J2 needs 3.44 N m and J3 2.37 N m.
+$\tau_2 = 9.81 \cdot 0.571 = 5.60$ N m, available $0.25 \cdot 66 \cdot 0.7 = 11.55$ N m, so $SF = 2.06$. The payload alone is 34 % of it.
+In the example pose J2 needs 3.53 N m and J3 2.44 N m.
 
 Code: `loads.jacobians`, `loads.capacity`, `analysis.analyse`.
 
@@ -155,7 +155,7 @@ For every edge of the footprint, $d_k$ is the distance of mass $k$ from the edge
 
 $$SF_{tip} = \frac{\sum_{d_k > 0} m_k\,g\,d_k}{\sum_{d_k < 0} m_k\,g\,|d_k|}$$
 
-Below 1 the box tips. Lowest value with the arm level and 500 g, over the whole J1 range: **2.32**, and **1.56** with an extra
+Below 1 the box tips. Lowest value with the arm level and 500 g, over the whole J1 range: **2.25**, and **1.53** with an extra
 5 N push down at the grip point. This assumes a hard, flat floor. A sudden stop: `docs/simulation-report.md`.
 
 Code: `loads.tipping_at`, `loads.tipping_factor`.

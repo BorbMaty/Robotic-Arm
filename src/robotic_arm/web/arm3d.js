@@ -43,7 +43,10 @@ async function init() {
   hang("base", scene, origin.clone().negate());
   hang("Box", nodes.base, at.base);
   for (let i = 1; i <= 6; i++) hang("J" + i, nodes[i > 1 ? "J" + (i - 1) : "base"], at[i > 1 ? "J" + (i - 1) : "base"]);
-  for (const f of ["FingerA", "FingerB"]) hang(f, nodes.J6, at.J6);
+  // Gripper: links and gears turn with the opening, the jaws only shift (parallel links).
+  const moves = head.gripper.moves.map(m => ({ ...m, axis: new THREE.Vector3(...m.axis), arm: new THREE.Vector3(...m.arm_m) }));
+  for (const m of moves) { hang(m.node, nodes.J6, at.J6); m.rest = nodes[m.node].position.clone(); m.slides = m.arm.lengthSq() > 0; }
+  const turned = new THREE.Quaternion();
   const parts = {}, alarm = new THREE.MeshLambertMaterial({ color: 0xe02424, side: THREE.DoubleSide });
   const materials = Object.fromEntries(Object.entries(COLOURS).map(([k, color]) =>
     [k, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })]));
@@ -57,7 +60,7 @@ async function init() {
     (parts[m.node] ??= []).push(mesh);
     nodes[m.node].add(mesh);
   }
-  const axes = head.axes.map(a => new THREE.Vector3(...a)), up = new THREE.Vector3(0, 0, 1);
+  const axes = head.axes.map(a => new THREE.Vector3(...a));
 
   // The bodies of the collision check, drawn over the arm on request.
   const shells = [], ghost = new THREE.MeshBasicMaterial({ color: 0x00a3a3, transparent: true, opacity: 0.22, depthWrite: false });
@@ -151,8 +154,11 @@ async function init() {
       now = now.map((v, i) => { const d = goal[i] - v; left = Math.max(left, Math.abs(d)); return v + d * (1 - Math.exp(-dt / FOLLOW_S)); });
       if (left > 0.02) ask(); else now = goal.slice();
       axes.forEach((a, i) => nodes["J" + (i + 1)].quaternion.setFromAxisAngle(a, now[i] * Math.PI / 180));
-      nodes.FingerA.quaternion.setFromAxisAngle(up, now[6] * Math.PI / 180);
-      nodes.FingerB.quaternion.setFromAxisAngle(up, -now[6] * Math.PI / 180);
+      for (const m of moves) {
+        turned.setFromAxisAngle(m.axis, m.ratio * now[6] * Math.PI / 180);
+        if (m.slides) nodes[m.node].position.copy(m.arm).applyQuaternion(turned).sub(m.arm).add(m.rest);
+        else nodes[m.node].quaternion.copy(turned);
+      }
     }
     renderer.render(scene, camera);
   }
@@ -171,6 +177,7 @@ async function init() {
     if (red !== s.near_a + s.near_b) {
       red = s.near_a + s.near_b;
       const near = [s.near_a, s.near_b].map(n => groupNode[n] ?? n);
+      if (near.includes("J6")) near.push(...moves.map(m => m.node));
       for (const [node, meshes] of Object.entries(parts))
         for (const m of meshes) m.material = near.includes(node) ? alarm : m.userData.own;
       ask();

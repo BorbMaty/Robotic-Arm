@@ -110,15 +110,17 @@ expected_kg = 0.241
 heavy_kg = 0.289
 source = "cad"
 
+# 42.7 g tool flange and J6 output + 117.6 g parallel gripper, closed (CAD, hardware/arm/slim/gripper_parallel/README.md).
+# masses.json still lists the old gripper.
 [[mass]]
 name = "gripper and flange"
 after_joint = 6
-x = 0.0640
-y = 0.0006
-z = -0.0023
-light_kg = 0.099
-expected_kg = 0.124
-heavy_kg = 0.148
+x = 0.0677
+y = -0.0003
+z = 0.0051
+light_kg = 0.128
+expected_kg = 0.160
+heavy_kg = 0.192
 source = "cad"
 
 [payload]
