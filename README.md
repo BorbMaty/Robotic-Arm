@@ -38,6 +38,10 @@ uv run python -m robotic_arm.teleop_sim   # interactive: joint and pose sliders
 uv run python -m robotic_arm.ui           # touchscreen UI on the simulated arm: http://127.0.0.1:8000
 uv run python -m robotic_arm.loads        # joint torques and tipping per weight scenario
 ```
+The 3D view of the touchscreen UI needs `uv run python simulation/tools/web_model.py` once, and again after a CAD export
+(`simulation/README.md`); without it the page works, only the picture is missing.
+On the Pi, copy `src/robotic_arm/web/model.json` and `model.bin` from the PC: the script needs the CAD export, which is not in git.
+
 `uv run robotic-arm` is a placeholder until the control loop exists.
 
 ## Test and lint

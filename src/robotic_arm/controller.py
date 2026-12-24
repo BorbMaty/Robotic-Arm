@@ -14,7 +14,13 @@ from pathlib import Path
 
 import numpy as np
 
-from robotic_arm.kinematics import Arm, UnreachableError, forward, inverse, link_points
+from robotic_arm.kinematics import (
+    Arm,
+    UnreachableError,
+    forward,
+    inverse,
+    link_points,
+)
 from robotic_arm.motion import Drives, plan_move
 
 # Ramp from standstill to full speed, s. Same as start_time_s in config/loads.toml, where
@@ -24,6 +30,11 @@ RAMP_S = 0.3
 # The page renews every 100 ms, so two lost messages are tolerated.
 JOG_TIMEOUT_S = 0.35
 JOG_M_S = 0.03  # X/Y/Z jog speed; below the 50 mm/s typical in docs/requirements.md
+# Gripper finger angle when open, 0 = closed: the CAD's range (hardware/arm/slim/j6/README.md),
+# about 39 mm at the grip point.
+GRIP_OPEN_DEG = 40.0
+GRIP_DEG_S = 80.0  # half a second per stroke; a guess, the servo isn't measured yet
+MAX_NAME = 20  # characters; longer names don't fit the 7" screen
 _AXES = ("x", "y", "z")
 
 
@@ -47,8 +58,11 @@ class Controller:
         self._message = ""
         self._jog: tuple[str, int] | None = None
         self._jog_age = 0.0  # s since the last renewal
-        self._legs: list[np.ndarray] = []  # targets still to reach, rad
+        # Targets still to reach: angles (rad) and the finger angle to set there (deg, None = leave).
+        self._legs: list[tuple[np.ndarray, float | None]] = []
+        self._scale = 1.0  # speed chosen on the screen, fraction of full speed
         self._name: str | None = None  # sequence or pose being played
+        self._grip = self._grip_target = 0.0  # finger angle, deg
         self._poses, self._sequences = self._load()
 
     # --- commands from the screen ---
@@ -93,44 +107,97 @@ class Controller:
             if self._speed > 0:
                 raise ValueError("the arm is still moving")
             names = self._sequences.get(name, [name])
-            targets = [np.radians(self._poses[n]) for n in names]
+            # A pose saved before the gripper existed has six numbers: it leaves the fingers alone.
+            legs = [
+                (np.radians(p[:6]), p[6] * GRIP_OPEN_DEG if len(p) > 6 else None)
+                for p in (self._poses[n] for n in names)
+            ]
             q = self._q
-            for n, target in zip(names, targets, strict=True):
+            for n, (target, _) in zip(names, legs, strict=True):
                 try:
                     plan_move(self._arm, self._drives, q, target)
                 except ValueError as e:
                     raise ValueError(f"{n}: {e}") from e
                 q = target
-            self._legs, self._name, self._message = targets, name, ""
+            self._legs, self._name, self._message = legs, name, ""
+
+    def grip(self, is_open: bool) -> None:
+        """Open or close the gripper; the arm may move meanwhile.
+
+        Raises:
+            TypeError: `is_open` is not a bool.
+            ValueError: STOP is active, or a sequence is running.
+        """
+        if not isinstance(is_open, bool):
+            raise TypeError("open must be true or false")
+        with self._lock:
+            self._check_free()
+            self._grip_target = GRIP_OPEN_DEG if is_open else 0.0
 
     def stop(self) -> None:
-        """Ramp down to standstill and refuse motion until `release`."""
+        """Ramp down to standstill and refuse motion until `release`. The fingers stay where
+        they are, so a held object isn't dropped."""
         with self._lock:
             self._stopped = True
+            self._grip_target = self._grip
 
     def release(self) -> None:
         """Allow motion again after `stop`. Nothing resumes by itself."""
         with self._lock:
             if self._speed > 0:
                 raise ValueError("the arm is still moving")
+            # A program waiting for the fingers stands still too: drop it here, not only in the next tick.
+            self._legs, self._name, self._jog = [], None, None
             self._stopped = False
 
-    def save_pose(self) -> str:
-        """Store the current angles under the next free name (P1, P2, ...)."""
+    def set_speed(self, fraction: float) -> None:
+        """Slow down every motion: 0.1 to 1 of full speed. Works while moving, with a ramp."""
+        if isinstance(fraction, bool) or not isinstance(fraction, (int, float)):
+            raise TypeError("speed must be a number")
+        if not 0.1 <= fraction <= 1:
+            raise ValueError("speed must be 0.1 to 1")
         with self._lock:
-            if self._speed > 0:
-                raise ValueError("the arm is still moving")
-            name = _next_name("P", self._poses)
-            angles = [round(float(a), 3) for a in np.degrees(self._q)]
-            self._save({**self._poses, name: angles}, self._sequences)
+            self._scale = float(fraction)
+
+    def save_pose(self, name: str = "") -> str:
+        """Store the current angles and gripper; without a name as the next free P1, P2, ..."""
+        with self._lock:
+            self._check_idle()
+            name = self._new_name(name) if name else _next_name("P", self._used())
+            pose = [round(float(a), 3) for a in np.degrees(self._q)]
+            pose.append(round(self._grip / GRIP_OPEN_DEG, 3))  # 0 closed, 1 open
+            self._save({**self._poses, name: pose}, self._sequences)
             return name
+
+    def rename(self, old: str, new: str) -> None:
+        """Rename a pose (also inside the sequences that use it) or a sequence.
+
+        Raises:
+            KeyError: no pose or sequence called `old`.
+            TypeError, ValueError: `new` is not usable, or something is moving.
+        """
+        with self._lock:
+            self._check_idle()
+            if old not in self._used():
+                raise KeyError(old)
+            new = self._new_name(new)
+
+            def swap(n: str) -> str:
+                """The name after the change."""
+                return new if n == old else n
+
+            self._save(
+                {swap(n): p for n, p in self._poses.items()},
+                {swap(n): [swap(m) for m in s] for n, s in self._sequences.items()},
+            )
 
     def save_sequence(self, names: list[str]) -> str:
         """Store a list of pose names under the next free name (S1, S2, ...)."""
         with self._lock:
+            self._check_idle()
             if not names or any(n not in self._poses for n in names):
                 raise ValueError("a sequence needs one or more stored poses")
-            name = _next_name("S", self._sequences)
+            name = _next_name("S", self._used())
             self._save(self._poses, {**self._sequences, name: list(names)})
             return name
 
@@ -139,9 +206,10 @@ class Controller:
 
         Raises:
             KeyError: no such name.
-            ValueError: the pose is used by a sequence.
+            ValueError: the pose is used by a sequence, or something is moving.
         """
         with self._lock:
+            self._check_idle()
             poses, sequences = dict(self._poses), dict(self._sequences)
             if name in sequences:
                 del sequences[name]
@@ -155,26 +223,37 @@ class Controller:
     def state(self) -> dict:
         """Everything the screen shows, ready for JSON. Angles in deg, lengths in m."""
         with self._lock:
+            tip = forward(self._arm, self._q)
             return {
                 "angles_deg": np.degrees(self._q).round(2).tolist(),
-                "tip_m": forward(self._arm, self._q)[:3, 3].round(4).tolist(),
+                "tip_m": tip[:3, 3].round(4).tolist(),
                 "points_m": link_points(self._arm, self._q).round(4).tolist(),
                 "min_deg": np.degrees(self._arm.q_min).round(1).tolist(),
                 "max_deg": np.degrees(self._arm.q_max).round(1).tolist(),
+                "grip_deg": round(self._grip, 1),
+                "speed": self._scale,
                 "moving": self._speed > 0,
                 "stopped": self._stopped,
                 "playing": self._name,
                 "message": self._message,
                 "poses": list(self._poses),
+                "pose_grip": {n: (p + [None])[6] for n, p in self._poses.items()},
                 "sequences": self._sequences,
             }
 
     # --- motion ---
 
-    def tick(self, dt: float) -> None:
-        """Advance the motion by `dt` seconds."""
+    def tick(self, dt: float, elapsed: float | None = None) -> None:
+        """Advance the motion by `dt` seconds.
+
+        Args:
+            dt: how far to move on, s.
+            elapsed: time that really passed, s, if `dt` was cut short: the jog timeout counts this.
+        """
         with self._lock:
-            self._jog_age += dt
+            self._jog_age += dt if elapsed is None else elapsed
+            step = GRIP_DEG_S * dt
+            self._grip += float(np.clip(self._grip_target - self._grip, -step, step))
             if self._legs:
                 self._tick_leg(dt)
             elif self._jog:
@@ -182,16 +261,23 @@ class Controller:
 
     def _tick_leg(self, dt: float) -> None:
         """Move along the current leg: all joints in proportion, ramped at both ends."""
-        delta = self._legs[0] - self._q
+        target, grip = self._legs[0]
+        delta = target - self._q
         # Time left at full speed, set by the slowest joint.
         left_s = float(np.max(np.abs(delta) / self._top_speed()))
-        self._ramp(0.0 if self._stopped else _braking_speed(left_s, dt), dt)
+        wanted = min(self._scale, _braking_speed(left_s, dt))
+        self._ramp(0.0 if self._stopped else wanted, dt)
         if self._stopped and self._speed == 0:
             self._legs, self._name = [], None
             return
         step_s = max(self._speed, 0.02) * dt  # the floor makes sure the end is reached
         if step_s >= left_s:
-            self._q, self._speed = self._legs.pop(0), 0.0
+            self._q, self._speed = target, 0.0
+            if grip is not None and not self._stopped:
+                self._grip_target = grip
+                if abs(self._grip - grip) > 1e-6:
+                    return  # wait for the fingers before moving on
+            self._legs.pop(0)
             if not self._legs:
                 self._name = None
             return
@@ -201,12 +287,12 @@ class Controller:
         """Move the jogged joint or the grip point; ramp down once it isn't renewed."""
         held = self._jog_age <= JOG_TIMEOUT_S and not self._stopped
         axis, sign = self._jog
-        wanted = 1.0
+        wanted = self._scale
         if axis not in _AXES:  # slow down before the joint limit
             j = int(axis[1]) - 1
             limit = self._arm.q_max[j] if sign > 0 else self._arm.q_min[j]
             left_s = max(0.0, sign * (limit - self._q[j]) / self._top_speed()[j])
-            wanted = _braking_speed(left_s, dt)
+            wanted = min(wanted, _braking_speed(left_s, dt))
         self._ramp(wanted if held else 0.0, dt)
         if self._speed == 0:
             self._jog = None
@@ -254,7 +340,35 @@ class Controller:
         if self._legs:
             raise ValueError("a sequence is running")
 
+    def _check_idle(self) -> None:
+        """Raise ValueError while anything moves. Saving waits for the disk with the lock held,
+        and STOP must never have to wait for that."""
+        if self._legs:
+            raise ValueError("a sequence is running")
+        if self._speed > 0 or self._jog or self._grip != self._grip_target:
+            raise ValueError("the arm is still moving")
+
     # --- storage ---
+
+    def _used(self) -> dict:
+        """Every name in use: poses and sequences share one list, `play` takes either."""
+        return {**self._poses, **self._sequences}
+
+    def _new_name(self, name: str) -> str:
+        """A name from the screen, without outer spaces.
+
+        Raises:
+            TypeError: not text.
+            ValueError: empty, too long, control characters, or already used.
+        """
+        if not isinstance(name, str):
+            raise TypeError("the name must be text")
+        name = name.strip()
+        if not 0 < len(name) <= MAX_NAME or not name.isprintable():
+            raise ValueError(f"a name needs 1 to {MAX_NAME} characters")
+        if name in self._used():
+            raise ValueError(f"{name} already exists")
+        return name
 
     def _load(self) -> tuple[dict, dict]:
         """Read and check the stored poses and sequences; empty if there is no file yet."""
@@ -263,10 +377,14 @@ class Controller:
         try:
             data = json.loads(self._store.read_text(encoding="utf-8"))
             poses, sequences = data["poses"], data["sequences"]
-            for name, angles in poses.items():
-                if np.shape(angles) != (6,) or not np.all(np.isfinite(angles)):
-                    raise ValueError(f"{name} needs six angles")
+            for name, pose in poses.items():
+                if len(pose) not in (6, 7) or not np.all(np.isfinite(pose)):
+                    raise ValueError(f"{name} needs six angles and the gripper")
+                if len(pose) == 7 and not 0 <= pose[6] <= 1:
+                    raise ValueError(f"{name}: gripper outside 0 to 1")
             for name, names in sequences.items():
+                if name in poses:
+                    raise ValueError(f"{name} is both a pose and a sequence")
                 if not names or any(n not in poses for n in names):
                     raise ValueError(f"{name} uses an unknown pose")
         except (AttributeError, KeyError, TypeError, ValueError) as e:

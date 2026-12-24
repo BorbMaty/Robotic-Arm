@@ -57,3 +57,21 @@ config/poses.tmp
 
 # Maker's model of the display, licence unknown
 hardware/display_case/DC_D_Display.ipt
+
+# 3D model of the touchscreen page, rebuilt by simulation/tools/web_model.py
+src/robotic_arm/web/model.*
+
+# Unity simulation: caches, and everything rebuilt by export_unity.py and SimSetup.Run
+simulation/Library/
+simulation/Temp/
+simulation/Logs/
+simulation/UserSettings/
+simulation/obj/
+simulation/*.csproj
+simulation/*.sln*
+simulation/Assets/Models/
+simulation/Assets/Models.meta
+simulation/Assets/Generated/
+simulation/Assets/Generated.meta
+simulation/Assets/Scenes/
+simulation/Assets/Scenes.meta

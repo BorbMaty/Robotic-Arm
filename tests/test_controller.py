@@ -6,7 +6,12 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from robotic_arm.controller import JOG_TIMEOUT_S, RAMP_S, Controller
+from robotic_arm.controller import (
+    GRIP_OPEN_DEG,
+    JOG_TIMEOUT_S,
+    RAMP_S,
+    Controller,
+)
 from robotic_arm.kinematics import load_arm
 from robotic_arm.motion import load_drives
 
@@ -52,6 +57,25 @@ def test_jog_ramps_up_and_stops_when_not_renewed(ctl) -> None:
     path = np.vstack([held, after[1:]])
     assert_ramped(path)
     assert path[-1, 0] > START[0] and not ctl.state()["moving"]
+
+
+def test_gripper_opens_closes_and_holds_on_stop(ctl) -> None:
+    """Full stroke both ways; STOP freezes the fingers and release doesn't resume them."""
+    ctl.grip(True)
+    run(ctl, 1)
+    assert ctl.state()["grip_deg"] == GRIP_OPEN_DEG
+    ctl.grip(False)
+    run(ctl, 0.2)
+    ctl.stop()
+    held = ctl.state()["grip_deg"]
+    with pytest.raises(ValueError, match="STOP"):
+        ctl.grip(False)
+    ctl.release()
+    run(ctl, 1)
+    assert 0 < held < GRIP_OPEN_DEG and ctl.state()["grip_deg"] == held
+    ctl.grip(False)
+    run(ctl, 1)
+    assert ctl.state()["grip_deg"] == 0
 
 
 def test_lifting_the_finger_ramps_down_at_once(ctl) -> None:
@@ -106,6 +130,155 @@ def test_sequence_plays_every_pose_in_order(ctl) -> None:
     assert ctl.state()["playing"] is None
 
 
+def test_pick_and_place_waits_for_the_fingers(ctl) -> None:
+    """A pose stores the gripper: it changes only after arriving, and the arm waits for it."""
+    ctl.save_pose("place")
+    run(ctl, 1, ("j1", 1))
+    run(ctl, 1)
+    ctl.grip(True)
+    run(ctl, 1)
+    ctl.save_pose("open")
+    ctl.save_sequence(["place", "open", "place"])
+    ctl.play("S1")
+    q, grip = [], []
+    for _ in range(500):
+        ctl.tick(DT)
+        q.append(ctl._q[0])
+        grip.append(ctl._grip)
+    changing = np.abs(np.diff(grip)) > 0
+    assert changing.any() and np.all(np.diff(q)[changing] == 0)
+    assert max(grip) == GRIP_OPEN_DEG and ctl.state()["grip_deg"] == 0
+    assert ctl.state()["playing"] is None
+
+
+@pytest.mark.parametrize("ticks", [0, 1])
+def test_stop_while_waiting_for_the_fingers(ctl, ticks) -> None:
+    """Regression: a release before the next tick let the program go on."""
+    ctl.save_pose("closed")
+    run(ctl, 1, ("j1", 1))
+    run(ctl, 1)
+    ctl.save_pose("away")
+    ctl.save_sequence(["closed", "away"])
+    ctl.grip(True)
+    run(ctl, 1)
+    ctl.play("S1")
+    while ctl.state()["grip_deg"] == GRIP_OPEN_DEG:
+        ctl.tick(DT)
+    before = ctl.state()
+    assert before["playing"] and not before["moving"] and before["grip_deg"] > 0
+    ctl.stop()
+    run(ctl, ticks * DT)
+    ctl.release()
+    run(ctl, 2)
+    after = ctl.state()
+    assert after["playing"] is None
+    assert after["angles_deg"] == before["angles_deg"]
+    assert after["grip_deg"] == before["grip_deg"]
+
+
+def test_nothing_is_saved_while_moving(ctl) -> None:
+    """Saving holds the lock during the disk write, so STOP would have to wait for it."""
+    ctl.save_pose()
+    ctl.save_sequence(["P1"])
+
+    def refused() -> None:
+        """Every command that writes the file."""
+        for command in (
+            ctl.save_pose,
+            lambda: ctl.save_sequence(["P1"]),
+            lambda: ctl.rename("P1", "x"),
+            lambda: ctl.delete("S1"),
+        ):
+            with pytest.raises(ValueError, match="moving|running"):
+                command()
+
+    run(ctl, 1, ("j1", 1))
+    refused()
+    run(ctl, 1)
+    ctl.grip(True)
+    refused()
+    run(ctl, 1)
+    ctl.play("S1")
+    refused()
+
+
+def test_failed_save_keeps_the_old_data(ctl, tmp_path, monkeypatch) -> None:
+    """Disk full: the file and the list on the screen stay as they were."""
+    ctl.save_pose()
+    before = (tmp_path / "poses.json").read_text()
+
+    def full(_) -> None:
+        """Stands in for os.fsync."""
+        raise OSError("disk full")
+
+    monkeypatch.setattr("robotic_arm.controller.os.fsync", full)
+    with pytest.raises(OSError, match="disk full"):
+        ctl.save_pose()
+    assert (tmp_path / "poses.json").read_text() == before
+    assert ctl.state()["poses"] == ["P1"]
+
+
+def test_speed_change_during_a_move_is_ramped(ctl) -> None:
+    """Slower and faster again on the way: no jump, and the move still arrives."""
+    ctl.save_pose()
+    run(ctl, 3, ("j1", 1))
+    run(ctl, 1)
+    ctl.play("P1")
+    path = [run(ctl, 0.5)]
+    for speed in (0.1, 1, 0.3, 1):
+        ctl.set_speed(speed)
+        path.append(run(ctl, 0.3)[1:])
+    path.append(run(ctl, 10)[1:])
+    assert_ramped(np.vstack(path))
+    assert_allclose(path[-1][-1], START, atol=1e-4)
+
+
+def test_jog_timeout_counts_real_time(ctl) -> None:
+    """A stalled motion thread cuts `dt` short; the dead-man timeout must not stretch with it."""
+    run(ctl, 0.2, ("j1", 1))
+    speed = ctl._speed
+    ctl.tick(DT, elapsed=JOG_TIMEOUT_S + 0.1)
+    assert ctl._speed < speed
+
+
+def test_six_number_poses_still_play(tmp_path) -> None:
+    """Files from before the gripper load, and such a pose leaves the fingers alone."""
+    store = tmp_path / "poses.json"
+    pose = {"P1": [10, 60, -90, 0, -60, 0]}
+    store.write_text(json.dumps({"poses": pose, "sequences": {}}))
+    ctl = Controller(ARM, DRIVES, store, START)
+    ctl.grip(True)
+    run(ctl, 1)
+    ctl.play("P1")
+    run(ctl, 2)
+    assert_allclose(angles(ctl)[0], 10)
+    assert ctl.state()["grip_deg"] == GRIP_OPEN_DEG
+
+
+def test_rename_follows_into_sequences(ctl) -> None:
+    """The sequence keeps working; bad and taken names are refused."""
+    ctl.save_pose()
+    ctl.save_sequence(["P1"])
+    ctl.rename("P1", " Felvétel ")
+    assert ctl.state()["sequences"] == {"S1": ["Felvétel"]}
+    ctl.save_pose()
+    for bad in ("", "x" * 21, "a\nb", "S1", "Felvétel"):
+        with pytest.raises(ValueError):
+            ctl.rename("P1", bad)
+    with pytest.raises(KeyError):
+        ctl.rename("nope", "x")
+
+
+def test_speed_setting_scales_the_jog(ctl) -> None:
+    """Quarter speed: J1 never turns faster than a quarter of its top speed."""
+    ctl.set_speed(0.25)
+    path = run(ctl, 1, ("j1", 1))
+    assert_allclose(np.diff(path[:, 0]).max() / DT, TOP[0] / 4)
+    for bad in (0, 1.5, float("nan")):
+        with pytest.raises(ValueError):
+            ctl.set_speed(bad)
+
+
 def test_reversing_a_jog_waits_for_standstill(ctl) -> None:
     """Switching from + to - never flips the speed at once."""
     path = np.vstack([run(ctl, 1, ("j1", 1)), run(ctl, 2, ("j1", -1))[1:]])
@@ -152,6 +325,8 @@ def test_store_survives_a_restart_and_protects_used_poses(ctl, tmp_path) -> None
     "data",
     [
         {"poses": {"P1": [0, 0]}, "sequences": {}},
+        {"poses": {"P1": [0, 60, -90, 0, -60, 0, 1.1]}, "sequences": {}},
+        {"poses": {"P1": [0] * 6}, "sequences": {"P1": ["P1"]}},
         {"poses": {}, "sequences": {"S1": ["P9"]}},
         {"poses": {}},
         [],

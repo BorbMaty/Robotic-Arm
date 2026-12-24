@@ -7,6 +7,7 @@ login, and whoever reaches it can move the arm.
 
 import json
 import logging
+import os
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,12 +15,25 @@ from pathlib import Path
 
 import numpy as np
 
+from robotic_arm.analysis import analyse
 from robotic_arm.config import DEFAULT_CONFIG
 from robotic_arm.controller import Controller
 from robotic_arm.kinematics import load_arm
+from robotic_arm.loads import load_loads
 from robotic_arm.motion import load_drives
 
 PAGE = Path(__file__).with_name("ui.html")
+# The 3D view. A fixed list, so no request can reach another file. three.js r188 is a copy
+# (MIT, web/THREE_LICENSE.txt), because the Pi has to work without internet.
+WEB = Path(__file__).with_name("web")
+WEB_FILES = {
+    "/web/arm3d.js": "text/javascript",
+    "/web/three.module.js": "text/javascript",
+    "/web/three.core.js": "text/javascript",
+    "/web/OrbitControls.js": "text/javascript",
+    "/web/model.json": "application/json",
+    "/web/model.bin": "application/octet-stream",
+}
 # User data, not calibration, so it stays out of git (.gitignore).
 STORE = DEFAULT_CONFIG.with_name("poses.json")
 HOST, PORT = "127.0.0.1", 8000
@@ -27,6 +41,14 @@ TICK_S = 0.02
 MAX_BODY = 10_000  # bytes; the longest real command is a short list of pose names
 START_DEG = (0, 60, -90, 0, -60, 0)  # upper arm up, tool pointing down
 log = logging.getLogger(__name__)
+
+
+class Server(ThreadingHTTPServer):
+    """One server per port. On Windows address reuse lets a second one start on the same port,
+    and STOP could reach the wrong controller; elsewhere it only skips the wait after a restart."""
+
+    allow_reuse_address = os.name != "nt"
+    daemon_threads = True
 
 
 def run_command(controller: Controller, path: str, body: dict) -> dict:
@@ -45,12 +67,18 @@ def run_command(controller: Controller, path: str, body: dict) -> dict:
             controller.end_jog()
         case "/play":
             controller.play(body["name"])
+        case "/grip":
+            controller.grip(body["open"])
         case "/stop":
             controller.stop()
         case "/release":
             controller.release()
         case "/pose":
-            return {"name": controller.save_pose()}
+            return {"name": controller.save_pose(body.get("name", ""))}
+        case "/rename":
+            controller.rename(body["old"], body["new"])
+        case "/speed":
+            controller.set_speed(body["fraction"])
         case "/sequence":
             return {"name": controller.save_sequence(body["names"])}
         case "/delete":
@@ -62,17 +90,29 @@ def run_command(controller: Controller, path: str, body: dict) -> dict:
 
 def make_server(controller: Controller, port: int = PORT) -> ThreadingHTTPServer:
     """HTTP server for one controller, not started yet. Port 0 picks a free port."""
+    arm, drives, loads = load_arm(), load_drives(), load_loads()
 
     class Handler(BaseHTTPRequestHandler):
-        """GET / (page), GET /state, POST commands with a JSON body."""
+        """GET / (page), /web/ (3D view), /state and /analysis, POST commands with a JSON body."""
 
         def do_GET(self) -> None:
             if not self._local():
                 return
             if self.path == "/":
                 self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif self.path in WEB_FILES:
+                file = WEB / self.path.removeprefix("/web/")
+                if (
+                    file.exists()
+                ):  # the model isn't in git, see simulation/tools/web_model.py
+                    self._send(200, file.read_bytes(), WEB_FILES[self.path])
+                else:
+                    self._json(404, {"error": f"{file.name} is missing"})
             elif self.path == "/state":
                 self._json(200, controller.state())
+            elif self.path == "/analysis":
+                q = np.radians(controller.state()["angles_deg"])
+                self._json(200, analyse(arm, drives, loads, q))
             else:
                 self._json(404, {"error": "not found"})
 
@@ -116,15 +156,15 @@ def make_server(controller: Controller, port: int = PORT) -> ThreadingHTTPServer
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            # No other site may show the page in a frame and trick a click into moving the arm.
+            self.send_header("X-Frame-Options", "DENY")
             self.end_headers()
             self.wfile.write(data)
 
         def log_message(self, *args) -> None:
             """No line per request: the page asks for the state ten times a second."""
 
-    server = ThreadingHTTPServer((HOST, port), Handler)
-    server.daemon_threads = True
-    return server
+    return Server((HOST, port), Handler)
 
 
 def _run_motion(controller: Controller) -> None:
@@ -134,7 +174,7 @@ def _run_motion(controller: Controller) -> None:
         time.sleep(TICK_S)
         now = time.monotonic()
         # Capped so a paused computer doesn't make the arm jump.
-        controller.tick(min(now - last, 0.1))
+        controller.tick(min(now - last, 0.1), now - last)
         last = now
 
 

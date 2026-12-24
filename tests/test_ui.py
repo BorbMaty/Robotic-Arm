@@ -44,10 +44,24 @@ def test_page_state_and_commands(server) -> None:
     status, page = ask(server, "GET", "/")
     assert status == 200 and b"STOP" in page
     assert ask(server, "POST", "/pose", {}) == (200, b'{"name": "P1"}')
+    assert ask(server, "POST", "/grip", {"open": True})[0] == 200
     assert ask(server, "POST", "/stop", {})[0] == 200
     state = json.loads(ask(server, "GET", "/state")[1])
     assert state["poses"] == ["P1"] and state["stopped"]
     assert ask(server, "POST", "/jog", {"axis": "j1", "sign": 1})[0] == 409
+
+
+def test_second_server_on_the_port_is_refused(server) -> None:
+    """Two controllers on one port: STOP could reach the wrong one."""
+    with pytest.raises(OSError):
+        make_server(None, port=server.server_port)
+
+
+def test_3d_files_are_served_and_nothing_else(server) -> None:
+    """The page's imports resolve; a path that climbs out of the folder doesn't."""
+    for name in ("arm3d.js", "three.module.js", "three.core.js", "OrbitControls.js"):
+        assert ask(server, "GET", f"/web/{name}")[0] == 200
+    assert ask(server, "GET", "/web/../ui.py")[0] == 404
 
 
 @pytest.mark.parametrize(
@@ -57,6 +71,11 @@ def test_page_state_and_commands(server) -> None:
         ("/jog", {}, 404),  # missing field
         ("/jog", {"axis": "j9", "sign": 1}, 409),
         ("/jog", {"axis": ["j1"], "sign": 1}, 409),
+        ("/grip", {}, 404),
+        ("/speed", {"fraction": True}, 409),
+        ("/pose", {"name": 5}, 409),
+        ("/rename", {"old": "P9", "new": "x"}, 404),
+        ("/grip", {"open": "yes"}, 409),
         ("/play", {"name": "P9"}, 404),
         ("/sequence", {"names": []}, 409),
         ("/stop", [], 409),  # not an object
@@ -66,6 +85,14 @@ def test_bad_commands_get_an_error(server, path, body, status) -> None:
     """Bad input is answered with an error, and the server keeps running."""
     assert ask(server, "POST", path, body)[0] == status
     assert ask(server, "GET", "/state")[0] == 200
+
+
+def test_analysis_describes_the_current_pose(server) -> None:
+    """The formula panel gets the Jacobian and torques of the pose the arm is in."""
+    status, body = ask(server, "GET", "/analysis")
+    data = json.loads(body)
+    assert status == 200 and data["angles_deg"] == list(START_DEG)
+    assert len(data["jacobian"]) == 36 and data["singular"] == ""
 
 
 def test_other_web_pages_cannot_move_the_arm(server) -> None:
