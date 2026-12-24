@@ -41,8 +41,10 @@ async function init() {
     parent.add(nodes[name]);
   };
   hang("base", scene, origin.clone().negate());
+  hang("Box", nodes.base, at.base);
   for (let i = 1; i <= 6; i++) hang("J" + i, nodes[i > 1 ? "J" + (i - 1) : "base"], at[i > 1 ? "J" + (i - 1) : "base"]);
   for (const f of ["FingerA", "FingerB"]) hang(f, nodes.J6, at.J6);
+  const parts = {}, alarm = new THREE.MeshLambertMaterial({ color: 0xe02424, side: THREE.DoubleSide });
   const materials = Object.fromEntries(Object.entries(COLOURS).map(([k, color]) =>
     [k, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })]));
   for (const m of head.meshes) {
@@ -50,9 +52,77 @@ async function init() {
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(data, m.offset, m.vertices * 3), 3));
     g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(data, normals, m.vertices * 4), 4, true));
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(data, index, m.indices), 1));
-    nodes[m.node].add(new THREE.Mesh(g, materials[m.colour]));
+    const mesh = new THREE.Mesh(g, materials[m.colour]);
+    mesh.userData.own = mesh.material;
+    (parts[m.node] ??= []).push(mesh);
+    nodes[m.node].add(mesh);
   }
   const axes = head.axes.map(a => new THREE.Vector3(...a)), up = new THREE.Vector3(0, 0, 1);
+
+  // The bodies of the collision check, drawn over the arm on request.
+  const shells = [], ghost = new THREE.MeshBasicMaterial({ color: 0x00a3a3, transparent: true, opacity: 0.22, depthWrite: false });
+  const line = new THREE.LineBasicMaterial({ color: 0x007a7a });
+  const groupNode = { J0: "base", Display: "base", Forearm: "J3" };   // the others have the name of their node
+  const bodies = await fetch("/bodies").then(r => r.json());
+  for (const [name, b] of Object.entries(bodies)) {
+    const add = (g, position, turn) => {
+      const shell = new THREE.Mesh(g, ghost);
+      shell.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), line));
+      shell.position.copy(position);
+      if (turn) shell.quaternion.copy(turn);
+      shell.visible = false;
+      shells.push(shell);
+      nodes[groupNode[name] ?? name].add(shell);
+    };
+    for (const c of b.cylinders) {
+      const from = new THREE.Vector3(...c.slice(0, 3)), axis = new THREE.Vector3(...c.slice(3, 6)).sub(from);
+      add(new THREE.CylinderGeometry(c[6], c[6], axis.length(), 32), from.clone().addScaledVector(axis, 0.5),
+        new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.clone().normalize()));
+    }
+    for (const c of b.boxes) {
+      const lo = new THREE.Vector3(...c.slice(0, 3)), size = new THREE.Vector3(...c.slice(3)).sub(lo);
+      add(new THREE.BoxGeometry(size.x, size.y, size.z), lo.addScaledVector(size, 0.5));
+    }
+  }
+  const toggle = document.getElementById("showBodies");
+  toggle.hidden = false;
+  toggle.onclick = () => {
+    const on = toggle.classList.toggle("on");
+    toggle.setAttribute("aria-pressed", on);
+    shells.forEach(s => { s.visible = on; });
+    ask();
+  };
+
+  // Workspace map, from robotic_arm.workspace. Taps go round: off, tool pointing down, any tilt.
+  const space = await load("workspace.json").then(r => r.json()).catch(() => null);
+  if (space) {
+    const button = document.getElementById("showSpace"), off = button.textContent;
+    const cloud = (cells, color, opacity, cut) => {
+      // One cube per cell, only the skin (a free neighbour): the inside can't be seen anyway.
+      const step = space.cell_mm, key = (x, y, z) => `${x},${y},${z}`, all = new Set(), kept = [], skin = [];
+      for (let i = 0; i < cells.length; i += 3) if (!cut || cells[i + 1] >= 0) kept.push(cells.slice(i, i + 3));
+      for (const c of kept) all.add(key(...c));
+      const sides = [[step, 0, 0], [-step, 0, 0], [0, step, 0], [0, -step, 0], [0, 0, step], [0, 0, -step]];
+      for (const [x, y, z] of kept) if (sides.some(([a, b, c]) => !all.has(key(x + a, y + b, z + c)))) skin.push([x, y, z]);
+      const size = step / 1000, cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(size, size, size),
+        new THREE.MeshLambertMaterial({ color, transparent: true, opacity }), skin.length);
+      skin.forEach(([x, y, z], i) => cubes.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x / 1000, y / 1000, z / 1000)));
+      cubes.visible = false;
+      scene.add(cubes);
+      return cubes;
+    };
+    // The big one is cut open along the middle, or it would hide the arm.
+    const maps = [["Munkatér: lefelé", cloud(space.down, 0x2aa876, 0.4, false)], ["Bármilyen dőlés (fele)", cloud(space.any, 0xf0a040, 0.4, true)]];
+    let shown = -1;
+    button.hidden = false;
+    button.onclick = () => {
+      shown = shown + 1 < maps.length ? shown + 1 : -1;
+      maps.forEach(([, cubes], i) => { cubes.visible = i === shown; });
+      button.textContent = shown < 0 ? off : maps[shown][0];
+      button.classList.toggle("on", shown >= 0);
+      ask();
+    };
+  }
 
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
@@ -92,7 +162,15 @@ async function init() {
     ask();
   }).observe(canvas);
 
+  let red = "";
   const show = s => {
+    if (red !== s.near_a + s.near_b) {
+      red = s.near_a + s.near_b;
+      const near = [s.near_a, s.near_b].map(n => groupNode[n] ?? n);
+      for (const [node, meshes] of Object.entries(parts))
+        for (const m of meshes) m.material = near.includes(node) ? alarm : m.userData.own;
+      ask();
+    }
     const next = [...s.angles_deg, s.grip_deg];
     if (goal && next.every((v, i) => v === goal[i])) return;
     goal = next; ask();

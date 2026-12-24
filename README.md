@@ -49,6 +49,10 @@ The 3D view of the touchscreen UI needs `uv run python simulation/tools/web_mode
 (`simulation/README.md`); without it the page works, only the picture is missing.
 On the Pi, copy `src/robotic_arm/web/model.json` and `model.bin` from the PC: the script needs the CAD export, which is not in git.
 
+**Collisions and workspace:** `config/collision.toml` holds simple bodies around the CAD parts; jogs brake before contact and
+programs are checked before they start. After a change there or in `config/arm.toml`, run `uv run python -m robotic_arm.workspace`
+to update the workspace map of the page.
+
 **Unity:** start the UI, open `simulation/` in Unity 6000.6.3f1 and press Play: the arm follows the page. The first time,
 and after a CAD change, rebuild the scene as described in `simulation/README.md`.
 

@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -19,7 +21,8 @@ public class ArmView : MonoBehaviour
     public Transform fingerA, fingerB;
 
     const float PollS = 0.03f;   // s between requests; the controller itself moves the arm in small time steps
-    string status = "Connecting...";
+    string status = "Connecting...", red = "";
+    readonly List<Renderer> painted = new();
 
     /// <summary>The part of the /state answer used here.</summary>
     [Serializable]
@@ -27,7 +30,7 @@ public class ArmView : MonoBehaviour
     {
         public float[] angles_deg;
         public float grip_deg;
-        public string message;
+        public string message, near_a, near_b;
     }
 
     /// <summary>Puts the arm at six joint angles, degrees, software convention.</summary>
@@ -44,6 +47,31 @@ public class ArmView : MonoBehaviour
     {
         fingerA.localRotation = RobotFrame.Turn(Vector3.forward, deg);   // robot +Z: finger A swings to the left (+Y)
         fingerB.localRotation = RobotFrame.Turn(Vector3.forward, -deg);
+    }
+
+    /// <summary>Paints two groups of the collision check red, "" for none. Names as in config/collision.toml.</summary>
+    public void SetNear(string a, string b)
+    {
+        if (red == a + b) return;
+        red = a + b;
+        foreach (var r in painted) r.SetPropertyBlock(null);
+        painted.Clear();
+        var paint = new MaterialPropertyBlock();
+        paint.SetColor("_BaseColor", new Color(0.88f, 0.1f, 0.1f));
+        painted.AddRange(new[] { a, b }.SelectMany(Parts));
+        foreach (var r in painted) r.SetPropertyBlock(paint);
+    }
+
+    /// <summary>Everything visible that moves with one group.</summary>
+    IEnumerable<Renderer> Parts(string group)
+    {
+        if (string.IsNullOrEmpty(group)) return Enumerable.Empty<Renderer>();
+        if (group is "Box" or "Display" or "Floor")
+            return GameObject.Find(group) is GameObject go ? go.GetComponentsInChildren<Renderer>() : Enumerable.Empty<Renderer>();
+        int joint = group == "Forearm" ? 3 : group[1] - '0';   // J0 is the fixed column, right under this object
+        var root = joint == 0 ? transform : joints[joint - 1];
+        var next = joint < joints.Length ? joints[joint] : null;
+        return root.GetComponentsInChildren<Renderer>().Where(r => (next == null || !r.transform.IsChildOf(next)) && r.sharedMaterial.name != "Axis");
     }
 
     /// <summary>Polls the controller for as long as the scene plays. Without an answer the arm keeps its last pose and
@@ -72,6 +100,7 @@ public class ArmView : MonoBehaviour
             var state = JsonUtility.FromJson<State>(json);
             SetAngles(state.angles_deg);
             SetGrip(state.grip_deg);
+            SetNear(state.near_a ?? "", state.near_b ?? "");
             status = string.Join("   ", Array.ConvertAll(state.angles_deg, a => a.ToString("0.0"))) + " deg   " + state.message;
         }
         catch (ArgumentException e) { status = "BAD ANSWER: " + e.Message; }

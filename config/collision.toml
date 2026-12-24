@@ -1,0 +1,41 @@
+# Simple bodies around the CAD parts, for the collision check (robotic_arm.collision).
+# Millimetres, zero pose, measured from the joint the body moves with (J0 = fixed column, from the shoulder point).
+# X forward, Y left, Z up. Fitted to the CAD of 2026-12-24; tests/test_collision.py checks that no part sticks out.
+#   cylinder = [axis start x, y, z, axis end x, y, z, radius]     box = [min x, y, z, max x, y, z]
+
+margin_mm = 8 # stop this far before contact: print and assembly errors, cables, backlash
+
+[J0]
+cylinders = [[0, 0, -174.4, 0, 0, -129, 75.5], [0, 0, -130, 0, 0, -54, 60]]
+
+[J1]
+cylinders = [[0, 0, -57, 0, 0, -40, 57], [0, -70.5, 0, 0, 56.5, 0, 44.5]]
+boxes = [[-45, -13, -51, 45, 57, -38]] # square foot of the shoulder housing
+
+[J2]
+cylinders = [[0, 9, 0, 0, 81.5, 0, 43], [90, 33, 0, 90, 81.5, 0, 37]]
+boxes = [[0, 57, -43, 91, 81.5, 43]]
+
+[J3]
+cylinders = [[0, -52.5, 0, 0, 56.5, 0, 36.6]]
+
+[Forearm] # moves with J3 too, apart from its housing: only the forearm can swing into the shoulder
+cylinders = [[30, 0, 0, 70, 0, 0, 35], [65, 0, 0, 128.5, 0, 0, 39.5]]
+boxes = [[0, -20, -31, 42.5, 57, 31], [16, -6, 0, 56, 57, 38]] # housing corner; cable hood
+
+[J4]
+cylinders = [[-95, 0, 0, -60, 0, 0, 34], [0, -43.5, 0, 0, 48.5, 0, 35]]
+boxes = [[-73, -43.5, -34.5, 0, 48.5, 34.5]]
+
+[J5]
+boxes = [[-23, -39, -29, 58, 39, 38]]
+
+[J6]
+boxes = [[13, -19, -19, 58, 19, 19], [56, -29, -30, 107, 31, 29]]
+
+# Fixed things around the arm, from the shoulder point too.
+[Box]
+boxes = [[-236, -143.5, -181, -84, 143.5, -51], [-86, -121, -181, 101, 121, -151], [-236, -159, -181, -84, 149, -54]] # box, J1 tile, plugs
+
+[Display]
+boxes = [[-316, -639, -181, -159, -379, -41]]

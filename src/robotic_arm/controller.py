@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
+from robotic_arm.collision import Bodies, Clearance, too_close
 from robotic_arm.kinematics import (
     Arm,
     UnreachableError,
@@ -34,6 +35,7 @@ JOG_M_S = 0.03  # X/Y/Z jog speed; below the 50 mm/s typical in docs/requirement
 # about 39 mm at the grip point.
 GRIP_OPEN_DEG = 40.0
 GRIP_DEG_S = 80.0  # half a second per stroke; a guess, the servo isn't measured yet
+NEAR_M = 0.002  # the pictures warn this much before the margin; standing parts are 3 mm outside it
 MAX_NAME = 20  # characters; longer names don't fit the 7" screen
 _AXES = ("x", "y", "z")
 
@@ -51,6 +53,8 @@ class Controller:
 
     def __init__(self, arm: Arm, drives: Drives, store: Path, q) -> None:
         self._arm, self._drives, self._store = arm, drives, store
+        self.bodies = Bodies(arm)
+        self._clear: tuple[np.ndarray, Clearance] | None = None  # last checked pose
         self._lock = threading.RLock()
         self._q = np.array(q, dtype=float)
         self._speed = 0.0  # fraction of full speed, 0..1
@@ -96,7 +100,8 @@ class Controller:
     def play(self, name: str) -> None:
         """Go to a stored pose, or run a stored sequence.
 
-        Every leg is checked before the first one starts.
+        Every leg is checked before the first one starts, also for collisions. That takes a while, so it
+        runs without the lock: STOP must not wait for it.
 
         Raises:
             KeyError: no such pose or sequence.
@@ -112,13 +117,18 @@ class Controller:
                 (np.radians(p[:6]), p[6] * GRIP_OPEN_DEG if len(p) > 6 else None)
                 for p in (self._poses[n] for n in names)
             ]
-            q = self._q
-            for n, (target, _) in zip(names, legs, strict=True):
-                try:
-                    plan_move(self._arm, self._drives, q, target)
-                except ValueError as e:
-                    raise ValueError(f"{n}: {e}") from e
-                q = target
+            start = q = self._q
+        for n, (target, _) in zip(names, legs, strict=True):
+            try:
+                plan_move(self._arm, self._drives, q, target)
+                self.bodies.check_path(q, target)
+            except ValueError as e:
+                raise ValueError(f"{n}: {e}") from e
+            q = target
+        with self._lock:
+            self._check_free()
+            if self._q is not start or self._speed > 0:
+                raise ValueError("the arm is still moving")
             self._legs, self._name, self._message = legs, name, ""
 
     def grip(self, is_open: bool) -> None:
@@ -223,13 +233,17 @@ class Controller:
     def state(self) -> dict:
         """Everything the screen shows, ready for JSON. Angles in deg, lengths in m."""
         with self._lock:
-            tip = forward(self._arm, self._q)
+            tip, near = forward(self._arm, self._q), self._clearance()
+            is_near = near.distance_m < self.bodies.margin_m + NEAR_M
             return {
                 "angles_deg": np.degrees(self._q).round(2).tolist(),
                 "tip_m": tip[:3, 3].round(4).tolist(),
                 "points_m": link_points(self._arm, self._q).round(4).tolist(),
                 "min_deg": np.degrees(self._arm.q_min).round(1).tolist(),
                 "max_deg": np.degrees(self._arm.q_max).round(1).tolist(),
+                "clearance_mm": round(near.distance_m * 1000, 1),
+                "near_a": near.a if is_near else "",  # what the pictures paint red
+                "near_b": near.b if is_near else "",
                 "grip_deg": round(self._grip, 1),
                 "speed": self._scale,
                 "moving": self._speed > 0,
@@ -293,6 +307,8 @@ class Controller:
             limit = self._arm.q_max[j] if sign > 0 else self._arm.q_min[j]
             left_s = max(0.0, sign * (limit - self._q[j]) / self._top_speed()[j])
             wanted = min(wanted, _braking_speed(left_s, dt))
+        if held and (close := self._blocked_ahead(axis, sign, dt)):
+            wanted, self._message = 0.0, too_close(close)
         self._ramp(wanted if held else 0.0, dt)
         if self._speed == 0:
             self._jog = None
@@ -305,12 +321,37 @@ class Controller:
                 q[j] += sign * self._top_speed()[j] * self._speed * dt
                 q[j] = np.clip(q[j], self._arm.q_min[j], self._arm.q_max[j])
             plan_move(self._arm, self._drives, self._q, q)  # limits and table height
+            before, now = self._clearance(), self.bodies.clearance(q)
+            if self.bodies.blocks(before, now):
+                raise ValueError(too_close(now))
         except (UnreachableError, ValueError) as e:
-            # shortcut: at the table, the edge of the reach or a singular pose the jog stops
-            # at once, without a ramp; add look-ahead before this drives the real arm.
+            # shortcut: at the edge of the reach or a singular pose the jog stops
+            # at once, without a ramp (near an obstacle it has slowed down before); add look-ahead before this drives the real arm.
             self._jog, self._speed, self._message = None, 0.0, str(e)
             return
-        self._q = q
+        self._q, self._clear = q, (q, now)
+
+    def _blocked_ahead(self, axis: str, sign: int, dt: float) -> Clearance | None:
+        """What the arm would get too close to if it started braking only after this tick."""
+        if axis in _AXES:
+            try:
+                rate = (self._step_xyz(axis, sign * JOG_M_S * dt, dt) - self._q) / dt
+            except (UnreachableError, ValueError):
+                return None  # the step itself decides, at its real speed
+        else:
+            rate = np.zeros(6)
+            rate[int(axis[1]) - 1] = sign * self._top_speed()[int(axis[1]) - 1]
+        speed = min(self._scale, self._speed + dt / RAMP_S)
+        # Way of one more tick plus braking, as in _braking_speed.
+        q = self._q + rate * (speed * dt + speed**2 * RAMP_S / 2)
+        ahead = self.bodies.clearance(np.clip(q, self._arm.q_min, self._arm.q_max))
+        return ahead if self.bodies.blocks(self._clearance(), ahead) else None
+
+    def _clearance(self) -> Clearance:
+        """Clearance of the current pose, measured once per pose."""
+        if self._clear is None or self._clear[0] is not self._q:
+            self._clear = (self._q, self.bodies.clearance(self._q))
+        return self._clear[1]
 
     def _step_xyz(self, axis: str, distance: float, dt: float) -> np.ndarray:
         """Joint angles after moving the grip point `distance` m along a base axis."""

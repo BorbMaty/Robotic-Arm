@@ -7,6 +7,7 @@ Stage 1: look and move. Stage 2 (collisions, reach, torque, tipping) is not buil
 1. `uv run python -m robotic_arm.ui`, then open http://127.0.0.1:8000 in the browser.
 2. Open `simulation/` in Unity Hub, open `Assets/Scenes/Sim.unity`, press Play. The scene is not in git: on a fresh clone do "Rebuild" below first.
 3. Jog the arm in the browser: Unity follows. In Unity: drag turns the view, the wheel zooms, R shows everything again, F hides the formulas.
+   Parts that got too close to each other turn red, as on the page (`config/collision.toml`).
 
 Unity only shows the arm. Limits, speed and STOP stay in the Python controller, the code that will drive the real arm.
 If the controller isn't running, the screen says NOT CONNECTED and the arm keeps its last pose.

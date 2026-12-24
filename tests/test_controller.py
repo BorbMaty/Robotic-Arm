@@ -233,6 +233,40 @@ def test_speed_change_during_a_move_is_ramped(ctl) -> None:
     assert_allclose(path[-1][-1], START, atol=1e-4)
 
 
+def test_jog_brakes_before_the_box_and_can_leave_again(ctl) -> None:
+    """The gripper swings towards the box: a ramped stop at the margin, a message, and a way out."""
+    path = run(ctl, 8, ("j1", 1))
+    state = ctl.state()
+    assert_ramped(path)
+    margin_mm = ctl.bodies.margin_m * 1000
+    assert margin_mm - 0.1 <= state["clearance_mm"] < margin_mm + 2
+    assert state["near_b"] == "Box" and state["message"].startswith("too close")
+    run(ctl, 1, ("j1", -1))
+    assert ctl.state()["clearance_mm"] > state["clearance_mm"]
+
+
+@pytest.mark.parametrize("q1", [0, 45, 90])
+@pytest.mark.parametrize("axis", ["j2", "j3", "x", "y", "z"])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_no_jog_gets_into_the_margin(ctl, q1, axis, sign) -> None:
+    """Held as long as you like, in any direction: always stops before contact."""
+    ctl._q = np.radians([q1, 60, -90, 0, -60, 0])
+    run(ctl, 3, (axis, sign))
+    assert ctl.state()["clearance_mm"] >= ctl.bodies.margin_m * 1000 - 0.1
+
+
+def test_play_refuses_a_way_through_the_box(tmp_path) -> None:
+    """Refused before the first step, and the arm stays usable."""
+    store = tmp_path / "poses.json"
+    pose = {"P1": [150, 60, -90, 0, -60, 0]}
+    store.write_text(json.dumps({"poses": pose, "sequences": {}}))
+    ctl = Controller(ARM, DRIVES, store, START)
+    with pytest.raises(ValueError, match="P1: too close: J. and Box"):
+        ctl.play("P1")
+    assert ctl.state()["playing"] is None
+    assert_allclose(run(ctl, 0.5)[-1], START)
+
+
 def test_jog_timeout_counts_real_time(ctl) -> None:
     """A stalled motion thread cuts `dt` short; the dead-man timeout must not stretch with it."""
     run(ctl, 0.2, ("j1", 1))
@@ -288,6 +322,7 @@ def test_reversing_a_jog_waits_for_standstill(ctl) -> None:
 
 def test_jog_stops_at_the_joint_limit(ctl) -> None:
     """J1 brakes before its limit and ends on it, however long the button is held."""
+    ctl._q = np.radians([0, 90, 0, 0, 0, 0])  # straight up, clear of the box
     ctl._q[0] = ARM.q_max[0] - 1
     path = run(ctl, 5, ("j1", 1))
     assert_ramped(path)

@@ -305,6 +305,9 @@ public static class SimSetup
         Shot("start", new Vector3(0.9f, 0.7f, 1.1f), 0, 60, -90, 0, -60, 0);
         Shot("zero_side", new Vector3(1.6f, 0.3f, 0.1f), 0, 0, 0, 0, 0, 0);
         Shot("gripper_open", new Vector3(0.5f, 0.35f, 1.0f), 0, 40, -40, 0, 0, 90);
+        view.SetNear("J5", "Box");
+        Shot("near_box", new Vector3(0.9f, 0.7f, 1.1f), -114, 60, -90, 0, -60, 0);
+        view.SetNear("", "");
         Shot("back", new Vector3(-0.9f, 0.8f, -1.0f), 40, 70, -80, 30, -40, 20);
     }
 

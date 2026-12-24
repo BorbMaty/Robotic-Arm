@@ -176,6 +176,8 @@ def main() -> None:
         for part in data["parts"]:
             m = np.array(part["matrix"]).reshape(4, 4)
             node = f"J{part['after_joint']}" if part["after_joint"] else "base"
+            if name == "Box":
+                node = "Box"  # its own group, so the page can paint it red
             if part["path"] in [f"S6/{f}" for f in FINGERS]:
                 node = part["path"][3:]
                 # The part's own origin is on its hinge.

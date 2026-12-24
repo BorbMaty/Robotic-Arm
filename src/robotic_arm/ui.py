@@ -32,6 +32,7 @@ WEB_FILES = {
     "/web/three.core.js": "text/javascript",
     "/web/OrbitControls.js": "text/javascript",
     "/web/model.json": "application/json",
+    "/web/workspace.json": "application/json",
     "/web/model.bin": "application/octet-stream",
 }
 # User data, not calibration, so it stays out of git (.gitignore).
@@ -93,7 +94,7 @@ def make_server(controller: Controller, port: int = PORT) -> ThreadingHTTPServer
     arm, drives, loads = load_arm(), load_drives(), load_loads()
 
     class Handler(BaseHTTPRequestHandler):
-        """GET / (page), /web/ (3D view), /state and /analysis, POST commands with a JSON body."""
+        """GET / (page), /web/ (3D view), /state, /bodies and /analysis, POST commands with a JSON body."""
 
         def do_GET(self) -> None:
             if not self._local():
@@ -110,6 +111,15 @@ def make_server(controller: Controller, port: int = PORT) -> ThreadingHTTPServer
                     self._json(404, {"error": f"{file.name} is missing"})
             elif self.path == "/state":
                 self._json(200, controller.state())
+            elif (
+                self.path == "/bodies"
+            ):  # for drawing what the collision check works with, m
+                groups = controller.bodies.groups.items()
+                data = {
+                    n: {"cylinders": g.cylinders.tolist(), "boxes": g.boxes.tolist()}
+                    for n, g in groups
+                }
+                self._json(200, data)
             elif self.path == "/analysis":
                 q = np.radians(controller.state()["angles_deg"])
                 self._json(200, analyse(arm, drives, loads, q))

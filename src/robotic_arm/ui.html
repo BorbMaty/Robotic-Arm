@@ -38,7 +38,8 @@
   .lost #arm { opacity: .3; }
   #tip { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; pointer-events: none; }
   #tip span { padding: 4px 10px; border-radius: 99px; background: #ffffffd9; font-variant-numeric: tabular-nums; }
-  #viewReset { position: absolute; right: 8px; top: 8px; padding: 0 12px; }
+  #viewReset, #showBodies, #showSpace { position: absolute; right: 8px; top: 8px; padding: 0 12px; }
+  #showBodies { top: 62px; } #showSpace { top: 116px; }
   #hint { position: absolute; left: 12px; bottom: 6px; font-size: 13px; color: var(--dim); pointer-events: none; }
   #tools { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
   #tools svg { width: 26px; height: 26px; vertical-align: middle; margin-right: 6px; }
@@ -106,6 +107,8 @@
     <canvas id="arm" aria-label="A kar 3D-s képe"></canvas>
     <div id="tip"><span></span><span></span><span></span><span></span></div>
     <button id="viewReset">Alapnézet</button>
+    <button id="showBodies" aria-pressed="false" hidden>Burkolótestek</button>
+    <button id="showSpace" hidden>Munkatér</button>
     <div id="hint">3D-modell betöltése…</div>
   </div>
   <div id="tools">
@@ -149,23 +152,26 @@ function el(tag, props = {}, ...children) {
 function button(text, onclick, className = "") { return el("button", { textContent: text, onclick, className }); }
 
 // The controller answers in English; the common refusals in Hungarian, the rest as it is.
+const PARTS = { J0: "az oszlop", J1: "a váll", J2: "a felkar", J3: "a könyök", Forearm: "az alkar", J4: "a csukló", J5: "a csukló",
+  J6: "a megfogó", Box: "a doboz", Display: "a kijelző", Floor: "a padló" };
 const TEXTS = [
   [/STOP is active/, "a STOP be van nyomva"], [/sequence is running/, "éppen egy program fut"],
   [/still moving/, "a kar még mozog"], [/^(.*) already exists/, "már van ilyen név: $1"],
   [/used by (.*)/, "ez a program használja: $1"], [/turn too fast/, "itt egy ízületnek túl gyorsan kellene fordulnia; mozgasd ízületenként"],
+  [/too close: (\w+) and (\w+)/, (_, a, b) => `túl közel: ${PARTS[a]} és ${PARTS[b]}`],
   [/arm down to z/, "túl közel lenne a padlóhoz"], [/joint limit/, "egy ízület a határán túl fordulna"],
   [/out of reach|inside the side/, "a kar ide nem ér el"], [/name needs/, "a név 1–20 karakter legyen"],
 ];
 function translate(text) {
-  for (const [pattern, words] of TEXTS) { const m = text.match(pattern); if (m) return words.replace("$1", m[1] ?? ""); }
+  for (const [pattern, words] of TEXTS) { const m = text.match(pattern); if (m) return typeof words === "string" ? words.replace("$1", m[1] ?? "") : words(...m); }
   return text;
 }
 function say(text) { notice = text; noticeUntil = Date.now() + 5000; showStatus(); }
 
-async function send(path, body = {}) {
+async function send(path, body = {}, timeout = 1000) {
   try {
     const r = await fetch(path, { method: "POST", body: JSON.stringify(body),
-      headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(1000) });
+      headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(timeout) });
     const data = await r.json();
     if (!r.ok) say("Nem lehet: " + translate(data.error));
     return r.ok;
@@ -279,6 +285,9 @@ const edit = old => openSheet(old, async name => {
 });
 $("savePose").onclick = () => openSheet(null, name => send("/pose", name ? { name } : {}));
 
+// Checking the whole way for collisions can take seconds on the Pi.
+const play = name => send("/play", { name }, 20000);
+
 function showLists() {
   const now = JSON.stringify([state.poses, state.sequences, state.pose_grip, state.playing, draft]);
   if (now === listed) return;   // rebuilding on every poll would swallow taps
@@ -292,12 +301,12 @@ function showLists() {
   const parts = [el("h2", { textContent: "Helyzetek" })];
   if (!state.poses.length) parts.push(el("div", { className: "note", textContent: "Még nincs. Állítsd be a kart és a megfogót, majd mentsd el." }));
   parts.push(el("div", { className: "cards" }, ...state.poses.map(n => card(n, grip(n), false,
-    button("Oda", () => send("/play", { name: n })), button("+ Sor", () => { draft.push(n); showLists(); }), more(n)))));
+    button("Oda", () => play(n)), button("+ Sor", () => { draft.push(n); showLists(); }), more(n)))));
   if (draft.length) parts.push(el("h2", { textContent: "Új program" }), el("div", { textContent: draft.join(" → ") }),
     el("div", { className: "pair", style: "margin-top:6px" }, button("Utolsó törlése", () => { draft.pop(); showLists(); }), saveDraft));
   const programs = Object.entries(state.sequences);
   if (programs.length) parts.push(el("h2", { textContent: "Programok" }), el("div", { className: "cards" }, ...programs.map(([n, names]) =>
-    card(n, names.join(" → "), true, button("▶ Indítás", () => send("/play", { name: n })), more(n)))));
+    card(n, names.join(" → "), true, button("▶ Indítás", () => play(n)), more(n)))));
   $("lists").replaceChildren(...parts);
 }
 
