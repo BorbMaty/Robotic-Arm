@@ -120,11 +120,7 @@ def main():
     t6 = 0.08 * 5 * 0.88
     joint(t6, 6.3, 3, 4, 6.3, 3, 14.6, 2.0 * 2.2, d=4.0)
     chk("column screws, pull each at 1 N*m", 1000 / (6.3 * 1.5), 500, "N")
-    print("Gripper, 500 g between two fingers, friction 0.4 (assumed)")
-    grip = 0.5 * 9.81 / 2 / 0.4 * 1.5  # N per finger, with a reserve of 1.5
-    chk("servo torque for both fingers", 2 * grip * 25.6 / 1000, 0.9, "N*m")
-    chk("finger root, across the layers", grip * 26 / (12 * 5**2 / 6), 15)
-    chk("finger pin seat", seat(grip * 25.6 / 12, 4, 3.4, 4.9), 33)
+    # The gripper has its own check: gripper_parallel/layout.py
     print("\nFAILS: " + ", ".join(BAD) if BAD else "\nall within limits")
 
 

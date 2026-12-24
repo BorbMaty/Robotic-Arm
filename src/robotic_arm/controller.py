@@ -143,13 +143,15 @@ class Controller:
                 self.bodies.check_path(q, target)
             except ValueError as e:
                 raise ValueError(f"{n}: {e}") from e
+            if self._request != request:
+                break  # refused below
             if time.monotonic() - began > CHECK_TIMEOUT_S:
                 raise ValueError("checking the way took too long")
             q = target
         with self._lock:
-            self._check_free()
             if self._request != request:
-                raise ValueError("cancelled during the check")
+                raise ValueError(f"{name}: cancelled during the check")
+            self._check_free()
             if self._q is not start or self._speed > 0:
                 raise ValueError("the arm is still moving")
             self._legs, self._name, self._message = legs, name, ""

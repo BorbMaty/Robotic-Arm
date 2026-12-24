@@ -13,7 +13,6 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "arm" / "slim"))
-import json
 
 import loads
 
@@ -32,7 +31,7 @@ PRINT_KG = 0.56  # light print; the solid prints weigh more, which only helps
 def tipping(name: str) -> list[float]:
     """Tipping factor still and with a 5 N push, arm level, worst J1 angle."""
     x0, x1, hw, _, xf = BOX_MM[name]
-    rows = json.loads((loads.HERE / "masses.json").read_text())
+    rows = loads.cad_rows()
     cfg = load_loads()
     cfg["base"]["turret_kg"] = sum(r[6] for r in rows if r[2] <= 1) / 1000
     cfg["base"]["box_kg"] = ELECTRONICS_KG + PRINT_KG

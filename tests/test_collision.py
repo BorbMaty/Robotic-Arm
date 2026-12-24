@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from robotic_arm.collision import FIXED, LEVER_M, PAIRS, Bodies
+from robotic_arm.controller import GRIP_OPEN_DEG, opening_mm
 from robotic_arm.kinematics import joint_axes, link_points, load_arm
 
 ARM = load_arm()
@@ -67,14 +68,33 @@ def test_a_way_out_of_the_margin_is_allowed() -> None:
         BODIES.check_path(near, deep)
 
 
-def test_no_cad_part_sticks_out_of_the_bodies() -> None:
-    """Every corner of the CAD is inside a body of its link, or of a neighbour that hides it.
-    The gripper is checked from closed to open."""
+def load_web_model():
+    """The script that reads the CAD export; skips the test without one."""
     if not (PATH.parents[1] / "Assets/Models/Arm/arm.json").exists():
         pytest.skip("CAD meshes are not in git, run export_unity.py")
     spec = importlib.util.spec_from_file_location("web_model", PATH)
     web = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(web)
+    return web
+
+
+def test_gripper_opens_as_in_the_cad() -> None:
+    """The controller's own formula, from closed to open, against the moves in the export."""
+    web = load_web_model()
+    export = json.loads((web.MODELS / "Arm/arm.json").read_text(encoding="utf-8"))
+    assert export["gripper"]["open_deg"] == pytest.approx(GRIP_OPEN_DEG, abs=0.01)
+    a, b = (
+        np.array(web.gripper_places(export, f"SG/Jaw{n}", np.zeros((1, 3))))[:, 0]
+        for n in "AB"
+    )
+    want = [opening_mm(q) for q in np.linspace(0, GRIP_OPEN_DEG, len(a))]
+    np.testing.assert_allclose(np.linalg.norm(a - b, axis=1), want, atol=0.05)
+
+
+def test_no_cad_part_sticks_out_of_the_bodies() -> None:
+    """Every corner of the CAD is inside a body of its link, or of a neighbour that hides it.
+    The gripper is checked from closed to open."""
+    web = load_web_model()
     frames = BODIES.frames(np.zeros(6))
     corners = defaultdict(list)
     origin = np.array([0, 0, ARM.shoulder_height])

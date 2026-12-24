@@ -159,7 +159,7 @@ const TEXTS = [
   [/still moving/, "a kar még mozog"], [/^(.*) already exists/, "már van ilyen név: $1"],
   [/used by (.*)/, "ez a program használja: $1"], [/turn too fast/, "itt egy ízületnek túl gyorsan kellene fordulnia; mozgasd ízületenként"],
   [/too close: (\w+) and (\w+)/, (_, a, b) => `túl közel: ${PARTS[a]} és ${PARTS[b]}`],
-  [/cancelled during/, "közben mást kértél, ezért nem indult el"], [/took too long/, "túl sokáig tartott az út ellenőrzése"],
+  [/^(.*): cancelled during/, "$1 nem indult el, mert közben mást kértél"], [/took too long/, "túl sokáig tartott az út ellenőrzése"],
   [/arm down to z/, "túl közel lenne a padlóhoz"], [/joint limit/, "egy ízület a határán túl fordulna"],
   [/out of reach|inside the side/, "a kar ide nem ér el"], [/name needs/, "a név 1–20 karakter legyen"],
 ];
@@ -287,12 +287,13 @@ const edit = old => openSheet(old, async name => {
 $("savePose").onclick = () => openSheet(null, name => send("/pose", name ? { name } : {}));
 
 // Checking the whole way for collisions can take seconds on the Pi.
-let checking = null;   // name of the program; a second tap would only start the same check again
+let checking = null;   // name of the program; a second tap on it would only start the same check again, another program replaces it
 async function play(name) {
-  if (checking) return;
+  if (checking === name) return;
   checking = name; showStatus();
   await send("/play", { name }, 20000);
-  checking = null; showStatus();
+  if (checking === name) checking = null;
+  showStatus();
 }
 
 function showLists() {

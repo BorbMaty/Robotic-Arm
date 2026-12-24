@@ -19,7 +19,7 @@ and elbow (J3) drop below the target. Neither the efficiency nor the motor torqu
 | J2 / J3 holding, CAD masses, 60 % | SF 1.77 / 1.83 | 2 | **no** |
 | J2 / J3 holding, 20 % heavier, 60 % | SF 1.56 / 1.64 | 1.5 | yes |
 | Tipping, worst pose, still | 2.25 (2.09 heavier) | 2 | yes |
-| Tipping with the normal 0.3 s ramp | 2.14 (1.99) | 1.5 | yes |
+| Tipping with the normal 0.3 s ramp | 2.14 (1.99) | 1.5, as for the push | yes |
 | Tipping with a 5 N push down | 1.52 (**1.49** heavier) | 1.5 for the CAD masses | yes, barely |
 | Tipping in a 0.05 s stop | 1.54 (1.48) | above 1: never used, see finding 1 | yes |
 | Collisions | all 66 contacts in 300 random poses found | none missed | yes |
@@ -62,8 +62,10 @@ It is 36 g heavier than the old one, which opened in a V. The old one had J2 / J
    front of the grip point, so straight down the grip point stays at least 12 mm above the floor.
 4. **The elbow folds to about -104 and +94 deg, not 114:** the forearm comes too close to the shoulder. The 8 mm margin
    for print errors and play is a choice (`config/collision.toml`). With the arm low, the floor or box stops it sooner.
-5. **The open gripper can just touch the display** where it stands in the model (nearest corner 412 mm from the J1 axis). The collision
-   check stops the arm before it; 2 cm farther away the display would be out of reach.
+5. **The display stands at the edge of the reach.** The check stops the arm before it, because the simplified bodies would meet; the
+   real parts stay at least 12 mm apart. 2 cm farther away the display would never stop the arm.
+6. **The gripper's flange screws pass the J6 encoder mount with only 0.2 mm of room.** The collision check does not see it (parts inside the
+   wrist). Fix it before printing: `hardware/arm/slim/gripper_parallel/README.md`, "Open points".
 
 ## Method
 
@@ -84,4 +86,5 @@ It is 36 g heavier than the old one, which opened in a V. The old one had J2 / J
 - Anything that drives the Unos without the UI's controller (`link.py`, `motion.move_to_pose`): it has no collision check yet.
 - Cables, a held object and contacts inside the wrist in the collision check.
 - What the arm does when the power is cut: the drives may turn backwards and let it sink. Try it in the J2 load test.
-- Speed of the collision check on the Raspberry Pi (3 to 5 ms of a 20 ms tick on the PC).
+- Speed of the collision check on the Raspberry Pi (3 to 5 ms of a 20 ms tick on the PC). A program is refused if checking all its
+  legs takes over 15 s (`CHECK_TIMEOUT_S`); about 0.2 s per long leg on the PC.

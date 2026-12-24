@@ -25,7 +25,7 @@ def test_worst_poses_keep_their_margin(weight, torque_sf) -> None:
         assert np.all(found["hold"] * torque_sf <= can), name
         # Limits of the base box (hardware/base_slim/checks.py), which are for the CAD masses. Arm parts 20 % heavier on
         # the light box reach 1.49 when pushed: known, docs/simulation-report.md.
-        push_limit = 1.5 if weight == "expected" else 1.4
+        push_limit = 1.5 if weight == "expected" else 1.45
         assert 1 / found["tip still"][0] >= 2
         assert 1 / found["tip push"][0] >= push_limit
         assert 1 / found["tip ramp"][0] >= 1.5

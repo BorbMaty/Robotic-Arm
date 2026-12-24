@@ -30,9 +30,20 @@ MOTOR = {2: 0.25, 3: 0.25, 4: 0.08, 5: 0.08, 6: 0.08}  # usable N*m, assumed
 PAYLOAD = 0.5
 
 
+# masses.json still lists the first gripper; the parallel one replaces it here (gripper_parallel/README.md, closed).
+OLD_GRIPPER = ("GripBase", "Servo", "FingerPin", "FingerA", "FingerB")
+GRIPPER = [6, "ParallelGripper", 6, 366.7, -0.3, 6.9, 117.6]
+
+
+def cad_rows():
+    """Rows of masses.json with the present gripper: joint assembly, part, moving group, x, y, z in mm, mass in g."""
+    rows = json.loads((HERE / "masses.json").read_text())
+    return [r for r in rows if not (r[0] == 6 and r[1] in OLD_GRIPPER)] + [GRIPPER]
+
+
 def parts(k=1.0):
     """Moving masses as (group, xyz mm, kg); k scales everything but the payload."""
-    rows = json.loads((HERE / "masses.json").read_text())
+    rows = cad_rows()
     done = {r[0] for r in rows}
     out = [(r[2], tuple(r[3:6]), r[6] / 1000 * k) for r in rows if r[2] >= 2]
     # the study stops at 281 mm: move its wrist to the detailed forearm length
@@ -60,7 +71,7 @@ def parts(k=1.0):
 
 def tipping():
     """Print the tipping factor on the present base box footprint (docs/: box mass and footprint from config/loads.toml)."""
-    rows = json.loads((HERE / "masses.json").read_text())
+    rows = cad_rows()
     cfg = load_loads()
     cfg["base"]["turret_kg"] = sum(r[6] for r in rows if r[2] <= 1) / 1000
     arm = replace(
@@ -84,7 +95,7 @@ def tipping():
 
 def main():
     """Print the needed torque and SF for expected and +20 % masses."""
-    rows = json.loads((HERE / "masses.json").read_text())
+    rows = cad_rows()
     p, _ = parts()
     inertia = sum(m * (x * x + y * y) for _, (x, y, _), m in p) / 1e6
     inertia += (

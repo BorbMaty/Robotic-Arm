@@ -32,7 +32,7 @@ boxes = [[-23, -39, -29, 58, 39, 38]]
 
 [J6]
 # Gripper, everything it sweeps from closed to open: tool flange, base, servo, jaws. One size for every opening is
-# simpler and safe; a closed gripper is refused up to 25 mm too early on its narrow sides.
+# simpler and safe; a closed gripper is refused up to 41 mm too early at the sides of its jaws.
 boxes = [
     [13, -19, -19, 58, 19, 19],
     [56, -29, -29, 70, 29, 29],

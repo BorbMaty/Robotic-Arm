@@ -21,7 +21,8 @@ Two gears, as in the present gripper, do not work here: they need 24 to 28 mm pi
 | Tool at most 120 g | **117.6 g**: printed parts solid from CAD volume, servo 55 g (typical) |
 | Grip point at most 100 mm from the wrist centre | 100.0 at 41.5 mm opening, 92.0 closed and fully open; jaw tips 11 mm further |
 | Own parts and tooth mesh | no overlap in 15 positions and 11 steps within one tooth pitch; only press fits and screw threads |
-| Wrist and forearm, J5 +-100, J6 +-95, J4 0 and +-95 / +-45 | no overlap, closed, half and open (879 checks); smallest distance 21 mm, to the J5 fork |
+| Wrist and forearm, J5 +-100, J6 +-95, J4 0 and +-95 / +-45 | no overlap, closed, half and open (879 checks); smallest distance to the J5 fork 21 mm |
+| Flange screws to the J6 encoder mount | **only 0.2 mm** along the axis: no overlap, but too little for a print. See "Open points" |
 | On the tool flange | no overlap |
 | Start pose | clear of the arm; jaw tips above the table 49 mm closed and open, 41 mm half open; 6 mm more on the base box |
 | Width | 135 mm open |
@@ -74,11 +75,13 @@ Steel: 8 dowels 4x16, 1 dowel 5x12, 9 M3x8 (3 countersunk). Horn screws and rubb
 - Changing the tool needs the servo out, because it covers two of the three flange screws, as on the present gripper.
 
 ## Open points
+- **Flange screws, before printing:** the 3 countersunk M3x8 stick out 1 mm behind the tool flange (x = 56.3 mm) and pass the fixed encoder mount
+  of J6 (up to 56.1 mm) when J6 turns. Proposal: M3x6, which end inside the flange with 3 of its 4 mm of thread in use.
 - **Blocked jaw, not decided:** proposal is to limit the servo travel in software and keep the module 1 gears. A travel limit does not help if an object blocks only one jaw.
 - Measure the MG996R before printing; its sizes are typical values. Only 2.4 g are left up to the limit.
 - Pin and tooth fits need a test print, see `../test/`.
 - Servo cable route from the body to the flange window, and servo heat while holding.
-- Base box and held objects are not in the collision check.
+- Held objects are not in the collision check.
 
 ## Rebuild
 In the Inventor MCP session: `base.py`, `sd.py`, `gripper_parallel.py` from `../cad/`, then `g_params()`, `tryp("G", JGP + JGB)`, `g_asm()`, `g_fit()`, `g_stl()`.

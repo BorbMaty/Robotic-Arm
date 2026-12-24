@@ -311,6 +311,27 @@ def test_nothing_starts_after_its_check_was_overtaken(tmp_path, meanwhile) -> No
     assert run(ctl, 1)[-1, 0] == pytest.approx(START[0])
 
 
+def test_an_overtaken_check_ends_at_once(tmp_path) -> None:
+    """Not only after the last leg: until then the page would wait for an answer."""
+    store = tmp_path / "poses.json"
+    poses = {"P1": [10, 60, -90, 0, -60, 0], "P2": [0, 70, -90, 0, -60, 0]}
+    store.write_text(
+        json.dumps({"poses": poses, "sequences": {"S1": ["P1", "P2", "P1"]}})
+    )
+    ctl = Controller(ARM, DRIVES, store, START)
+    checked = []
+
+    def check(q_from, q_to) -> None:
+        """STOP comes during the first leg."""
+        checked.append(q_to)
+        _stop_and_release(ctl)
+
+    ctl.bodies.check_path = check
+    with pytest.raises(ValueError, match="S1: cancelled"):
+        ctl.play("S1")
+    assert len(checked) == 1
+
+
 def test_a_check_that_took_too_long_starts_nothing(ctl, monkeypatch) -> None:
     """The page has given up by then, so nobody expects the arm to move."""
     ctl.save_pose()
