@@ -4,7 +4,12 @@ A 6-DOF robotic arm with a spherical wrist and a gripper, built from a salvaged 
 3D printer: its steppers, drivers and electronics are reused, the mechanics are designed from
 scratch in Inventor and 3D printed. Target: 500 g payload at ~30 cm reach.
 
-Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requirements.md`.
+**Status (2026-12-24):** the slim arm is a CAD draft, not printed yet. The software runs against a simulated arm;
+nothing drives the real motors from the UI yet, and the gripper servo has no firmware.
+
+![Touchscreen UI with the arm in 3D](docs/img/ui.png)
+
+Order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requirements.md`.
 
 ## Architecture
 - **Host:** Raspberry Pi 4, Python 3.12. Kinematics (closed-form FK/IK), trajectory timing and
@@ -13,19 +18,21 @@ Status and order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requ
 - **Firmware:** 2x Arduino Uno + CNC Shield V3 + A4988. Uno A drives J1-J3, Uno B drives
   J4-J6 and the MG996R gripper servo. The host keeps them in step by sending equal-duration
   moves; step generation stays on the Unos.
-- **Mechanics:** every joint is a printed cycloidal drive (J2/J3 with a 3:1 gear stage in front, J6 planetary) inside a round "can"
-  (UR3-style look), motor off-axis with a hollow centre for the encoder magnet.
-  Sizing and ratios: `docs/mechanics.md`.
+- **Mechanics:** slim, UR3-like arm with round joint "cans": `hardware/arm/slim/README.md` (ratios, masses, safety
+  factors, open points). Every drive is printed. `docs/mechanics.md` still describes the arm before the switch of 2026-12-22.
+- **Simulation:** one Python controller owns motion, limits and STOP. The touchscreen page (three.js) and the Unity
+  scene both read its state, so they show the same movement.
 - **Power:** 24 V S-360-24 PSU -> 5 A fuse -> both shields; XL4015 5 V buck for the servo.
   The mains inlet switch is the power stop. Details: `docs/wiring.md`, `docs/psu.md`.
 
 ## Layout
-- `src/robotic_arm/` - host package: `kinematics`, `motion`, `encoders`, `config`, simulators, touch UI (`controller`, `ui`), serial link to the Unos (`link`)
-- `config/arm.toml` - hardware calibration (link lengths, drive ratios, joint limits, encoder offsets)
+- `src/robotic_arm/` - host package: `kinematics`, `motion`, `encoders`, `loads`, `analysis` (Jacobian, singularity, torque), `config`, simulators, touch UI (`controller`, `ui`, `web/`), serial link to the Unos (`link`)
+- `config/` - `arm.toml`: hardware calibration (link lengths, drive ratios, joint limits, encoder offsets); `loads.toml`: masses and motor torques
+- `simulation/` - Unity scene of the arm, box and display from the original CAD (`simulation/README.md`)
 - `firmware/joint_controller/` - PlatformIO project: jog test and joint controller (`firmware/README.md`)
-- `hardware/` - Inventor models and STLs: `arm/` (one folder per joint: `j1/`, `j2/`, `j3/`),
-  `base/` (electronics enclosure), `test_rig/` (M1 torque drum), `archive/` (superseded CAD). Each has a README.
-- `docs/` - wiring, PSU, BOM, mechanics, roadmap; LaTeX guides in `assembly/base/`,
+- `hardware/` - Inventor models: `arm/slim/` (current arm, one folder per joint), `base_slim/` (two-storey electronics
+  box), `display_case/`, `test_rig/` (M1 torque drum). Kept as reference: the other folders in `arm/`, `base/`, `archive/`.
+- `docs/` - wiring, PSU, BOM, mechanics, roadmap, the formulas behind the arm (`kinematics.md`); LaTeX guides in `assembly/base/`,
   `tests/m1_torque/` and `wiring_hu/` (Hungarian), build with `latexmk -pdf`
 - `tests/` - pytest suite
 - `Component_Inventory.xlsx` - parts on hand; `docs/bom.md` - roles and what to buy
@@ -41,6 +48,11 @@ uv run python -m robotic_arm.loads        # joint torques and tipping per weight
 The 3D view of the touchscreen UI needs `uv run python simulation/tools/web_model.py` once, and again after a CAD export
 (`simulation/README.md`); without it the page works, only the picture is missing.
 On the Pi, copy `src/robotic_arm/web/model.json` and `model.bin` from the PC: the script needs the CAD export, which is not in git.
+
+**Unity:** start the UI, open `simulation/` in Unity 6000.6.3f1 and press Play: the arm follows the page. The first time,
+and after a CAD change, rebuild the scene as described in `simulation/README.md`.
+
+**STOP** on the page stops at one tap; hold it for 1 s to release. It is a software stop only, the mains switch cuts the power.
 
 `uv run robotic-arm` is a placeholder until the control loop exists.
 
