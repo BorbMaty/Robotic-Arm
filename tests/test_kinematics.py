@@ -5,12 +5,14 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
+from old_arm import OLD_ARM
 
 from robotic_arm.kinematics import (
     SEAM_MARGIN_DEG,
     UnreachableError,
     forward,
     inverse,
+    jacobian,
     largest_step,
     link_points,
     load_arm,
@@ -26,15 +28,15 @@ WIDE = replace(ARM, q_min=np.full(6, -np.pi), q_max=np.full(6, np.pi))
 
 def test_config_loads_si_values() -> None:
     """The config gives lengths in m and limits converted to rad."""
-    assert ARM.upper_arm == 0.11 and ARM.side_offset == 0.071
+    assert ARM.upper_arm == 0.09 and ARM.forearm == 0.2002
     assert_allclose(ARM.q_max[0], 150 * DEG)
 
 
 def test_zero_pose_is_straight_out_along_x() -> None:
-    """All zeros: tool along +X, grip point at L2 + L3 + L_tool, shifted by the side offset."""
+    """All zeros: tool along +X, grip point at L2 + L3 + L_tool, shoulder height."""
     pose = forward(ARM, np.zeros(6))
     assert_allclose(pose[:3, :3], np.eye(3), atol=ATOL)
-    assert_allclose(pose[:3, 3], [0.31, 0.071, 0.16], atol=ATOL)
+    assert_allclose(pose[:3, 3], [0.3902, 0, 0.1804], atol=ATOL)
 
 
 def test_matches_cad_skeleton_check_pose() -> None:
@@ -57,7 +59,7 @@ def test_matches_cad_skeleton_check_pose() -> None:
 
 def test_base_yaw_turns_the_side_offset_too() -> None:
     """q1 = 90 deg rotates the whole arm, offset included, about +Z."""
-    pose = forward(ARM, np.array([90, 0, 0, 0, 0, 0]) * DEG)
+    pose = forward(OLD_ARM, np.array([90, 0, 0, 0, 0, 0]) * DEG)
     assert_allclose(pose[:3, 3], [-0.071, 0.31, 0.16], atol=ATOL)
 
 
@@ -96,9 +98,9 @@ def test_wrist_singularity_shares_the_roll_within_limits() -> None:
     """Regression: q4 + q6 = 178 deg from q4 = 0 put q6 past 175 deg, so the pose was
     dropped and J1 swung 141 deg. J4 must take the excess instead."""
     q = np.radians([0, 40, -70, 10, 0, 168])
-    best = inverse(ARM, forward(ARM, q))[0]
+    best = inverse(OLD_ARM, forward(OLD_ARM, q))[0]
     assert_allclose(np.degrees(best), [0, 40, -70, 3, 0, 175], atol=1e-6)
-    assert_allclose(forward(ARM, best), forward(ARM, q), atol=ATOL)
+    assert_allclose(forward(OLD_ARM, best), forward(OLD_ARM, q), atol=ATOL)
 
 
 @pytest.mark.parametrize("q5", [0, np.pi])
@@ -124,7 +126,7 @@ def test_solution_exactly_at_a_limit_is_kept() -> None:
     poses came back unreachable or in another arm shape."""
     rng = np.random.default_rng(1)
     for _ in range(200):
-        q = rng.uniform(-np.pi / 2, np.pi / 2, 6)
+        q = rng.uniform(ARM.q_min, ARM.q_max)
         q[0] = ARM.q_max[0]
         best = inverse(ARM, forward(ARM, q), q_current=q)[0]
         assert_allclose(best, q, atol=1e-6)
@@ -142,9 +144,9 @@ def test_out_of_reach_raises() -> None:
 def test_wrist_inside_offset_cylinder_raises() -> None:
     """The wrist centre can't come closer to the base axis than the side offset."""
     pose = np.eye(4)
-    pose[:3, 3] = [ARM.tool, 0, 0.30]  # wrist centre on the base axis
-    with pytest.raises(UnreachableError):
-        inverse(ARM, pose)
+    pose[:3, 3] = [OLD_ARM.tool, 0, 0.30]  # wrist centre on the base axis
+    with pytest.raises(UnreachableError, match="side-offset"):
+        inverse(OLD_ARM, pose)
 
 
 def test_joint_limits_filter_solutions() -> None:
@@ -218,6 +220,20 @@ def test_load_arm_rejects_bad_limits(tmp_path, limits) -> None:
     cfg.write_text(f"[geometry]\n{geometry}\n[limits]\n{limits}\n")
     with pytest.raises(ValueError):
         load_arm(cfg)
+
+
+@pytest.mark.parametrize("arm", [ARM, OLD_ARM])
+def test_jacobian_matches_numeric_derivative(arm) -> None:
+    """Every column equals the measured change of the pose per rad of that joint."""
+    rng = np.random.default_rng(0)
+    h = 1e-6
+    for q in rng.uniform(arm.q_min, arm.q_max, (30, 6)):
+        rot = forward(arm, q)[:3, :3]
+        for i, d in enumerate(np.eye(6) * h):
+            slope = (forward(arm, q + d) - forward(arm, q - d)) / (2 * h)
+            w = slope[:3, :3] @ rot.T  # skew matrix of the angular velocity
+            expected = [*slope[:3, 3], w[2, 1], w[0, 2], w[1, 0]]
+            assert_allclose(jacobian(arm, q)[:, i], expected, atol=1e-8)
 
 
 def test_largest_step_names_the_joint() -> None:

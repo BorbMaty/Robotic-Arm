@@ -98,8 +98,8 @@ AS5600 reports a magnet that is too weak or too strong.
 | C1 | 1 m stepper cables: real length, wire count, plug type at each end | must fit the wrist motors | |
 | C2 | Largest plug on those cables: width x height | the J2 cable slot is 8 x 14 mm | |
 | C3 | Thickness of one stepper cable (its bundle of wires) | motor and encoder cables share one route | |
-| C4 | Free desk area: width x depth, and free height above | base is 435 x 285 mm; the arm reaches ~41 cm around J1 | |
-| C5 | Size of the W7 object where the gripper holds it | gripper opening | |
+| C4 | Free desk area: width x depth, and free height above | base is 435 x 285 mm; the arm reaches ~41 cm around J1 | 1200 x 600 mm, height adjustable 700-1300 mm; planned as empty for now (Mara, 2026-12-24). The arm starts on the floor, in the simulation and for real. Free height above: not given |
+| C5 | Size of the W7 object where the gripper holds it | gripper opening | thickest object: 78 mm (Mara, 2026-12-24) |
 
 ## 6. Screws (C014)
 

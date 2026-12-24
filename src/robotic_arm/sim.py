@@ -20,8 +20,8 @@ Q_START = np.radians([0, 60, -90, 0, -60, 0])
 
 
 def square_path(
-    centre: tuple[float, float, float] = (0.15, 0.0, 0.10),
-    side: float = 0.10,
+    centre: tuple[float, float, float] = (0.235, 0.0, 0.10),
+    side: float = 0.08,
     steps_per_side: int = 40,
 ) -> list[np.ndarray]:
     """Grip-point poses tracing a horizontal square, tool pointing down.

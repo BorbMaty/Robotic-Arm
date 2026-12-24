@@ -149,6 +149,40 @@ def forward(arm: Arm, q) -> np.ndarray:
     return pose
 
 
+def joint_axes(arm: Arm, q) -> tuple[np.ndarray, np.ndarray]:
+    """Where each joint turns and about which direction, base frame.
+
+    Returns:
+        pivots: 6x3, m, a point on each axis (J1: base origin, not the offset shoulder).
+        axes: 6x3 unit vectors; a right-hand turn about them is +q.
+    """
+    q1, q2, q3, q4, q5, _ = q
+    r1 = rot_z(q1)
+    r3 = r1 @ rot_y(-(q2 + q3))
+    r4 = r3 @ rot_x(q4)
+    r5 = r4 @ rot_y(-q5)
+    # J2, J3 and J5 lift about their link's -Y; J4 and J6 roll about +X.
+    axes = np.array([[0, 0, 1], -r1[:, 1], -r1[:, 1], r3[:, 0], -r4[:, 1], r5[:, 0]])
+    return link_points(arm, q)[[1, 2, 3, 4, 4, 4]], axes
+
+
+def jacobian(arm: Arm, q) -> np.ndarray:
+    """Geometric Jacobian of the grip point (Craig ch. 5): [v; w] = J @ dq/dt.
+
+    Column i is [a_i x (p - p_i); a_i] for a joint turning about axis a_i through p_i.
+    Its transpose turns a force at the grip point into joint torques: tau = J^T @ F.
+
+    Args:
+        arm: geometry.
+        q: six joint angles, rad.
+    Returns:
+        6x6: rows 0-2 velocity (m/rad), rows 3-5 angular velocity (rad/rad), base frame.
+    """
+    pivots, axes = joint_axes(arm, q)
+    tip = link_points(arm, q)[-1]
+    return np.vstack([np.cross(axes, tip - pivots).T, axes.T])
+
+
 def _wrist_solutions(
     m: np.ndarray, q4_hint: float, q6_limits: tuple[float, float]
 ) -> list[tuple[float, float, float]]:

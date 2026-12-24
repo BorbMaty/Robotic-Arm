@@ -6,91 +6,120 @@
 #    centre. y: sideways from the arm plane, z: up when the arm is at its zero pose.
 # source: measured, slicer, cad or estimate. Replace estimates as docs/measurements.md fills up.
 
-# Rides on J1 only: no J2 torque, but it counts for tipping and J1 inertia. CAD review
-# 2026-12-21: 1.285 kg printed solid, centre 56 mm to the -Y side of the J1 axis.
+# CAD masses of the slim arm (hardware/arm/slim/masses.json, 2026-12-23), summed per joint and link.
+# expected: printed parts solid. heavy: +20 %. light: -20 %, an estimate for prints with infill.
+# Wires between the joints and covers are not in the CAD masses.
+
 [[mass]]
-name = "J2 shoulder drive"
+name = "J2 shoulder drive, fixed side"
 after_joint = 1
-x = 0.0
-y = -0.127 # -0.056 from the J1 axis, minus the 0.071 side offset of the arm plane
-light_kg = 0.85
-expected_kg = 1.0 # prints with infill
-heavy_kg = 1.285
+x = -0.0001
+y = -0.0093
+z = -0.0021
+light_kg = 0.763
+expected_kg = 0.954
+heavy_kg = 1.145
+source = "cad"
+
+# masses.json holds these parts at q2 = +90 deg; turned back to the zero pose here (2026-12-24).
+[[mass]]
+name = "J2 output and upper arm link"
+after_joint = 2
+x = 0.0183
+y = 0.0464
+z = -0.0003
+light_kg = 0.230
+expected_kg = 0.287
+heavy_kg = 0.345
 source = "cad"
 
 [[mass]]
-name = "upper arm link"
+name = "J3 side on the upper arm"
 after_joint = 2
-x = 0.055
-light_kg = 0.10
-expected_kg = 0.15 # docs/mechanics.md
-heavy_kg = 0.20
-source = "estimate"
+x = 0.0900
+y = 0.0290
+z = -0.0000
+light_kg = 0.085
+expected_kg = 0.106
+heavy_kg = 0.127
+source = "cad"
 
 [[mass]]
 name = "J3 elbow drive"
-after_joint = 2
-x = 0.11
-light_kg = 0.45 # docs/mechanics.md
-expected_kg = 0.60 # weight budget (docs/mechanics.md)
-heavy_kg = 0.75 # budget + 25 %
-source = "estimate"
-
-[[mass]]
-name = "forearm link"
 after_joint = 3
-x = 0.05
-light_kg = 0.10
-expected_kg = 0.15 # docs/mechanics.md
-heavy_kg = 0.20
-source = "estimate"
+x = 0.0018
+y = -0.0047
+z = -0.0001
+light_kg = 0.434
+expected_kg = 0.542
+heavy_kg = 0.651
+source = "cad"
 
 [[mass]]
-name = "motor and encoder cables"
+name = "J4 roll drive"
 after_joint = 3
-x = 0.05
-light_kg = 0.0 # docs/mechanics.md leaves them out
-expected_kg = 0.05
-heavy_kg = 0.10
-source = "estimate"
-
-# The J6 drive sits past the wrist centre, so it loads J5.
-[[mass]]
-name = "J4 drive"
-after_joint = 3
-x = 0.03 # beside the elbow, to keep its motor's weight close to the shoulder
-light_kg = 0.39
-expected_kg = 0.49 # weight budget; the C004 motor alone is 0.22
-heavy_kg = 0.59
-source = "estimate"
+x = 0.0756
+y = 0.0012
+z = 0.0008
+light_kg = 0.302
+expected_kg = 0.377
+heavy_kg = 0.453
+source = "cad"
 
 [[mass]]
-name = "J5 drive"
+name = "J4 output"
 after_joint = 4
-x = 0.0
-y = 0.035 # beside the forearm axis, so it loads the J4 roll (concept model)
-light_kg = 0.20
-expected_kg = 0.25 # weight budget
-heavy_kg = 0.32
-source = "estimate"
+x = -0.0966
+y = -0.0000
+z = -0.0000
+light_kg = 0.062
+expected_kg = 0.077
+heavy_kg = 0.093
+source = "cad"
+
+[[mass]]
+name = "J5 pitch drive"
+after_joint = 4
+x = -0.0300
+y = 0.0142
+z = -0.0000
+light_kg = 0.271
+expected_kg = 0.339
+heavy_kg = 0.407
+source = "cad"
+
+[[mass]]
+name = "J5 output"
+after_joint = 5
+x = -0.0009
+y = 0.0130
+z = -0.0001
+light_kg = 0.042
+expected_kg = 0.053
+heavy_kg = 0.064
+source = "cad"
 
 [[mass]]
 name = "J6 drive"
 after_joint = 5
-x = 0.057 # centre of the J6 block in the concept model
-light_kg = 0.20
-expected_kg = 0.25 # weight budget
-heavy_kg = 0.32
-source = "estimate"
+x = 0.0125
+y = -0.0007
+z = 0.0010
+light_kg = 0.192
+expected_kg = 0.241
+heavy_kg = 0.289
+source = "cad"
 
 [[mass]]
-name = "gripper"
+name = "gripper and flange"
 after_joint = 6
-x = 0.07 # 0.03 behind the grip point
-light_kg = 0.12 # tool budget, docs/requirements.md
-expected_kg = 0.12
-heavy_kg = 0.12
-source = "estimate"
+x = 0.0640
+y = 0.0006
+z = -0.0023
+light_kg = 0.099
+expected_kg = 0.124
+heavy_kg = 0.148
+source = "cad"
 
 [payload]
 after_joint = 6
@@ -100,8 +129,8 @@ masses_kg = [0.0, 0.25, 0.5]
 
 [motors]
 # Assumed, not measured (docs/roadmap.md, M1). Usable motor torque J1..J6, N*m.
-# J1 and J2 are C003, J3 and J4 C004, J5 the C005 pancake, J6 still to buy.
-usable_torque_nm = [0.25, 0.25, 0.25, 0.25, 0.08, 0.08]
+# J1 and J2 are C003, J3 is C004, J4 the C005 pancake, J5 and J6 a NEMA 14 still to buy.
+usable_torque_nm = [0.25, 0.25, 0.25, 0.08, 0.08, 0.08]
 efficiency = 0.7 # printed cycloid, estimate
 
 [forces]
@@ -110,14 +139,14 @@ sudden_stop_time_s = 0.05 # stop with almost no ramp
 push_n = 5.0 # a bump at the grip point, in the worst direction
 
 [j2_bearing]
-# Sideways distance from the J2 ball race to the arm plane, m: 5 mm race to output face, 71 mm
-# output face to wrist centre (concept model).
-overhang = 0.076
+# Sideways distance from the middle of the J2 bearing pair to the arm plane, m. Negative: the
+# bearings sit 22.3 mm to the +Y side, towards the upper arm link (hardware/arm/slim/cad/j2.py).
+overhang = -0.0223
 
 [base]
-# Everything not listed above (docs/mechanics.md, "Tipping"). x: forward of J1.
-turret_kg = 0.8 # J1 turret + J1 drive and motor, on the J1 axis (estimate)
-box_kg = 1.91 # prints at 0.56 kg; solid they are 1.35 kg, which only adds stability
-box_x = -0.19
-# Outline that stands on the desk, corners in order (hardware/base/README.md).
-footprint = [[0.100, 0.120], [-0.100, 0.142], [-0.335, 0.142], [-0.335, -0.142], [-0.100, -0.142], [0.100, -0.120]]
+# Everything not listed above. x: forward of J1.
+turret_kg = 1.173 # J1 foot, drive and turret, on the J1 axis (CAD)
+box_kg = 1.91 # 1.35 kg electronics + 0.56 kg light print; solid prints only add stability
+box_x = -0.164 # hardware/base_slim/checks.py
+# Outline that stands on the desk, corners in order (two-storey box, hardware/base_slim/README.md).
+footprint = [[0.100, 0.120], [-0.085, 0.1425], [-0.235, 0.1425], [-0.235, -0.1425], [-0.085, -0.1425], [0.100, -0.120]]

@@ -11,7 +11,7 @@ Everything below this section describes the arm before the switch, unless it say
 - [ ] Detail design joint by joint, J2 first, with cable channel, clamps and connectors in each joint.
 - [ ] New lengths and ratios in `config/`, sizing in `docs/mechanics.md`, wiring for the second multiplexer (0x71).
 - [ ] Links, light covers, display case, full assembly.
-- [ ] Simulation gate in Unity with the real desk, also at 60 % drive efficiency.
+- [ ] Simulation gate in Unity, arm on the floor first (Mara, 2026-12-24; the desk comes later), also at 60 % drive efficiency.
 - [ ] Print only then: J2 stage under load and one cable chamber first.
 
 ## Redesign 2026-12-22 (P.Ö.T.Y.I., current order of work)

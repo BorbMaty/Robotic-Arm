@@ -5,6 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
+from old_arm import OLD_ARM
 
 from robotic_arm.kinematics import forward, load_arm
 from robotic_arm.loads import (
@@ -43,8 +44,9 @@ KG = np.array([m.kg for m in DOCS])
 
 @pytest.fixture(scope="module")
 def jac() -> np.ndarray:
-    """Jacobians of the docs masses over the whole pose grid."""
-    return np.array([jacobians(ARM, q, DOCS)[1] for q in sample_poses(ARM)])
+    """Jacobians of the docs masses over the whole pose grid (docs/mechanics.md still
+    describes the arm before the slim redesign)."""
+    return np.array([jacobians(OLD_ARM, q, DOCS)[1] for q in sample_poses(OLD_ARM)])
 
 
 def test_jacobian_matches_forward_kinematics() -> None:
@@ -88,14 +90,14 @@ def test_design_holds_500_g_with_margin() -> None:
 
 
 def test_start_torque_of_a_single_mass() -> None:
-    """1 kg at 0.31 m, J1 only: tau = m * r^2 * speed / time (r includes the side offset)."""
+    """1 kg at full stretch, J1 only: tau = m * r^2 * speed / time."""
     part = [Mass("tip", 6, (ARM.tool, 0, 0), 1.0)]
     _, j = jacobians(ARM, np.zeros(6), part)
     only_j1 = j.copy()
     only_j1[:, :, 1:] = 0
     tau = torque_cases(CFG, DRIVES, np.array([1.0]), only_j1[None])["start/stop"][0, 0]
     speed = DRIVES.max_step_rate_hz / DRIVES.steps_per_rad[0]
-    r2 = 0.31**2 + ARM.side_offset**2
+    r2 = 0.3902**2
     assert_allclose(tau, r2 * speed / CFG["forces"]["start_time_s"])
 
 
@@ -127,7 +129,7 @@ def test_tipping_of_one_mass_by_hand() -> None:
             "footprint": [[0.1, 0.1], [-0.1, 0.1], [-0.1, -0.1], [0.1, -0.1]],
         }
     }
-    arm = replace(ARM, side_offset=0.0)
+    arm = replace(OLD_ARM, side_offset=0.0)
     part = [Mass("tip", 6, (ARM.tool, 0, 0), 1.0)]
     assert_allclose(tipping_factor(cfg, arm, part)[0], 0.4 / 0.21)
     # The same force as a push on a weightless part tips the same.
@@ -137,7 +139,7 @@ def test_tipping_of_one_mass_by_hand() -> None:
 
 @pytest.mark.parametrize(
     ("old", "new"),
-    [("after_joint = 2", "after_joint = 7"), ("light_kg = 0.45", "light_kg = -1")],
+    [("after_joint = 2", "after_joint = 7"), ("light_kg = 0.230", "light_kg = -1")],
 )
 def test_bad_load_config_is_refused(tmp_path, old, new) -> None:
     """A typo in a joint number or a negative mass fails at load."""

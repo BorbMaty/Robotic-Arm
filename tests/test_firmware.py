@@ -138,8 +138,8 @@ def test_short_and_long_moves_lose_no_step(link, unos, steps) -> None:
 
 
 def _long_move(link) -> None:
-    """Start 90 deg on J1 and J4."""
-    link.start(plan_move(ARM, DRIVES, np.zeros(6), np.radians([90, 0, 0, 90, 0, 0])))
+    """Start 90 deg on J1, and J4 slower: J1 must set the pace to reach top speed."""
+    link.start(plan_move(ARM, DRIVES, np.zeros(6), np.radians([90, 0, 0, 30, 0, 0])))
 
 
 def _assert_ramped_stop(path: np.ndarray) -> None:

@@ -18,7 +18,15 @@ from pathlib import Path
 import numpy as np
 
 from robotic_arm.config import DEFAULT_CONFIG, six
-from robotic_arm.kinematics import Arm, link_points, load_arm, rot_x, rot_y, rot_z
+from robotic_arm.kinematics import (
+    Arm,
+    joint_axes,
+    link_points,
+    load_arm,
+    rot_x,
+    rot_y,
+    rot_z,
+)
 from robotic_arm.motion import Drives, load_drives
 
 LOADS_CONFIG = DEFAULT_CONFIG.with_name("loads.toml")
@@ -102,10 +110,7 @@ def jacobians(arm: Arm, q, parts: list[Mass]) -> tuple[np.ndarray, np.ndarray]:
     r6 = r5 @ rot_x(q6)
     rots = (r1, r2, r3, r4, r5, r6)
     starts = pts[[2, 2, 3, 4, 4, 4]]  # where each link begins
-    # A point on each joint axis: J1 turns about the base axis, not the offset shoulder.
-    pivots = pts[[1, 2, 3, 4, 4, 4]]
-    # J2, J3 and J5 lift about their link's -Y; J4 and J6 roll about +X.
-    axes = np.array([[0, 0, 1], -r1[:, 1], -r1[:, 1], r3[:, 0], -r4[:, 1], r5[:, 0]])
+    pivots, axes = joint_axes(arm, q)
 
     pos = np.array(
         [starts[m.after_joint - 1] + rots[m.after_joint - 1] @ m.offset for m in parts]
