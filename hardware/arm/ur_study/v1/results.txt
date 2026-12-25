@@ -1,0 +1,131 @@
+design checks below 0: none
+box parts that overlap: none
+MDH table against the model, 200 poses: largest difference 5.7e-14
+masses, kg:
+  link 0  0.308  J1 output side and foot
+  link 1  0.954  J1 drive, head shell est
+  link 1  0.197  J2 output, saddle est
+  link 2  0.954  J2 drive
+  link 2  0.126  upper arm tube est, wires 40 g est
+  link 2  0.542  J3 drive
+  link 3  0.106  J3 output
+  link 3  0.146  bend and forearm tube est, wires 30 g est
+  link 3  0.417  J4 drive est
+  link 4  0.092  J4 output est
+  link 4  0.428  J5 drive est
+  link 5  0.092  J5 output est
+  link 5  0.286  J6 drive, can est
+  link 6  0.042  J6 output and tool flange
+  link 6  0.118  parallel gripper
+  link 6  0.500  payload
+  arm without box and payload 4.81, moving with J2 3.35
+holding torque, masses x1.0: J2 6.07, J3 3.01, J4 1.01, J5 0.52 N*m
+  J2 66:1 SF 1.90 / 1.63 / 1.47   smallest ratio for SF 2 at 0.70: 69
+  J3 42:1 SF 2.44 / 2.09 / 1.88   smallest ratio for SF 2 at 0.70: 34
+  J4 42:1 SF 2.33 / 2.00 / 1.80   smallest ratio for SF 2 at 0.70: 36
+  J5 42:1 SF 4.55 / 3.90 / 3.51   smallest ratio for SF 2 at 0.70: 18
+holding torque, masses x1.2: J2 6.95, J3 3.39, J4 1.08, J5 0.53 N*m
+  J2 66:1 SF 1.66 / 1.42 / 1.28   smallest ratio for SF 2 at 0.70: 79
+  J3 42:1 SF 2.17 / 1.86 / 1.67   smallest ratio for SF 2 at 0.70: 39
+  J4 42:1 SF 2.17 / 1.86 / 1.67   smallest ratio for SF 2 at 0.70: 39
+  J5 42:1 SF 4.41 / 3.78 / 3.40   smallest ratio for SF 2 at 0.70: 19
+  grid check (30 deg steps, never higher): 6.07 3.01 1.01 0.51
+options, arm lengths and payload (NOT applied): J2 / J3 SF at 0.70, x1.0 and x1.2; reach = J2 axis to grip point, stretched
+  110+100, 0.5 kg: J2 1.90 1.66  J3 2.44 2.17  reach 296  tipping 2.51 / 1.76
+  100+100, 0.5 kg: J2 2.00 1.74  J3 2.44 2.17  reach 286  tipping 2.74 / 1.90
+  100+90, 0.5 kg: J2 2.07 1.81  J3 2.62 2.33  reach 276  tipping 2.97 / 2.04
+  120+110, 0.5 kg: J2 1.76 1.54  J3 2.29 2.03  reach 316  tipping 2.15 / 1.54
+  130+120, 0.5 kg: J2 1.64 1.43  J3 2.15 1.91  reach 336  tipping 1.87 / 1.36
+  140+130, 0.5 kg: J2 1.53 1.33  J3 2.03 1.80  reach 356  tipping 1.65 / 1.22
+  110+100, 0.25 kg: J2 2.20 1.89  J3 2.99 2.59  reach 296  tipping 3.17 / 2.07
+  140+130, 0.25 kg: J2 1.76 1.50  J3 2.46 2.12  reach 356  tipping 1.99 / 1.40
+other ways to J2 SF 2: payload 0.41 kg; 72:1 instead of 66:1 gives 2.08; J5 100 g lighter gives 1.97; both 2.15
+tipping, box 240 x 240: still 1.65, 5 N push 1.19, worst at J1/J4/J5 (155, -90, 90)
+tipping, box 256 x 256: still 1.92, 5 N push 1.37, worst at J1/J4/J5 (155, -90, 90)
+tipping, box 270 x 270: still 2.19, 5 N push 1.55, worst at J1/J4/J5 (155, -90, 90)
+tipping, box 285 x 285: still 2.51, 5 N push 1.76, worst at J1/J4/J5 (155, -90, 90)
+tipping, box 300 x 300: still 2.86, 5 N push 1.99, worst at J1/J4/J5 (155, -90, 90)
+PSU 40 W, room 25 C: case 39, bridge underside 33, electronics air 32 C
+PSU 100 W, room 25 C: case 52, bridge underside 41, electronics air 32 C
+PSU 100 W, room 30 C: case 57, bridge underside 46, electronics air 37 C
+PSU 150 W, room 30 C: case 67, bridge underside 53, electronics air 37 C
+7 N*m on the foot: grip point moves 0.12 mm from the columns, 0.60 from the ribs (129 mm if the 3 mm floor had to carry it alone); 58 N per column screw
+collision check:
+  control elbow folded 170 deg: (1, 3) overlaps by 46 mm
+  control arm straight down: (3, 'table') overlaps by 19 mm
+  control gripper turned into the forearm: (3, 6) overlaps by 24 mm
+  control gripper pushed into the box: (6, 'box') overlaps by 23 mm
+  level: smallest gap 0.0 mm at (1, 2)
+  upright, as the reference picture: smallest gap 0.0 mm at (1, 2)
+  bent, gripper down: smallest gap 0.0 mm at (1, 2)
+  [0, 0, 0, 0, 0, 0]: position 0.0000 mm, CAD 0 clashes, here [] 
+  [0, 90, 0, -90, 90, 0]: position 0.0000 mm, CAD 0 clashes, here [] 
+  [0, 60, -100, -50, 0, 0]: position 0.0000 mm, CAD 0 clashes, here [] 
+  [130, 45, -80, -55, 0, 90]: position 0.0000 mm, CAD 0 clashes, here [] 
+  [-70, 120, 60, -100, 60, 30]: position 0.0000 mm, CAD 0 clashes, here [] 
+  [45, 0, -40, -50, 0, 0]: position 0.0000 mm, CAD 0 clashes, here [] 
+  [20, 150, 80, -30, 100, 0]: position 0.0000 mm, CAD 4 clashes, here [(5, 'box'), (6, 'box')] 
+  [0, 90, 170, 0, 0, 0]: position 0.0000 mm, CAD 7 clashes, here [(1, 3), (1, 4), (1, 5)] 
+  [0, -60, 0, 0, 0, 0]: position 0.0000 mm, CAD 21 clashes, here [(1, 2), (1, 3), (0, 2)] 
+  [0, 90, 0, 90, -90, 0]: position 0.0000 mm, CAD 3 clashes, here [(2, 5), (2, 6), (3, 6)] 
+  [0, 150, 110, 10, 0, 0]: position 0.0000 mm, CAD 7 clashes, here [(1, 5), (2, 5), (0, 6)] 
+  [0, 0, 0, 60, 0, 0]: position 0.0000 mm, CAD 1 clashes, here [(2, 5)] 
+  J2, arm stretched, gripper in line: -23 to 192 deg
+  J2, arm stretched, J1 turned 45 deg: -24 to 194 deg
+  J3, upper arm up: -121 to 99 deg
+  J3, upper arm up, wrist straight on: -113 to 114 deg
+  J4, arm level at 45 deg: -180 to 40 deg
+  J4, gripper sideways: -180 to 22 deg
+  J5, arm at 45 deg: -180 to 180 deg (whole sweep)
+  J6, arm at 45 deg: -180 to 180 deg (whole sweep)
+  gripper down, leaning back 0 deg, grip point 15 mm high: J1 0: not possible; J1 45: not possible
+  gripper down, leaning back 0 deg, grip point 20 mm high: J1 0: not possible; J1 45: not possible
+  gripper down, leaning back 0 deg, grip point 30 mm high: J1 0: 191 to 284 mm, up to 129 past the box edge; J1 45: 218 to 284 mm, up to 108 past the box edge
+  gripper down, leaning back 0 deg, grip point 50 mm high: J1 0: 191 to 291 mm, up to 137 past the box edge; J1 45: 218 to 291 mm, up to 113 past the box edge
+  gripper down, leaning back 0 deg, grip point 80 mm high: J1 0: 203 to 297 mm, up to 143 past the box edge; J1 45: 217 to 297 mm, up to 118 past the box edge
+  gripper down, leaning back 20 deg, grip point 15 mm high: J1 0: 183 to 254 mm, up to 98 past the box edge; J1 45: 220 to 254 mm, up to 86 past the box edge
+  gripper down, leaning back 20 deg, grip point 20 mm high: J1 0: 184 to 256 mm, up to 100 past the box edge; J1 45: 220 to 256 mm, up to 87 past the box edge
+  gripper down, leaning back 20 deg, grip point 30 mm high: J1 0: 183 to 259 mm, up to 103 past the box edge; J1 45: 220 to 259 mm, up to 89 past the box edge
+  gripper down, leaning back 20 deg, grip point 50 mm high: J1 0: 184 to 263 mm, up to 108 past the box edge; J1 45: 221 to 263 mm, up to 92 past the box edge
+  gripper down, leaning back 20 deg, grip point 80 mm high: J1 0: 179 to 266 mm, up to 111 past the box edge; J1 45: 220 to 266 mm, up to 95 past the box edge
+  gripper down, leaning back 40 deg, grip point 15 mm high: J1 0: 180 to 220 mm, up to 61 past the box edge; J1 45: not possible
+  gripper down, leaning back 40 deg, grip point 20 mm high: J1 0: 179 to 221 mm, up to 63 past the box edge; J1 45: 221 to 221 mm, up to 61 past the box edge
+  gripper down, leaning back 40 deg, grip point 30 mm high: J1 0: 180 to 224 mm, up to 65 past the box edge; J1 45: 221 to 224 mm, up to 63 past the box edge
+  gripper down, leaning back 40 deg, grip point 50 mm high: J1 0: 180 to 227 mm, up to 69 past the box edge; J1 45: 221 to 227 mm, up to 65 past the box edge
+  gripper down, leaning back 40 deg, grip point 80 mm high: J1 0: 177 to 227 mm, up to 69 past the box edge; J1 45: 217 to 227 mm, up to 65 past the box edge
+  78624 poses: 33% free; table 7%, box 19%, arm with itself 62%
+    links (2, 5): 38.6%
+    links (2, 6): 35.0%
+    links (3, 6): 24.6%
+    links (1, 3): 17.9%
+    links (2, 4): 17.9%
+    links (1, 4): 12.8%
+    links (1, 6): 10.6%
+    links (1, 5): 9.0%
+  J2 deg:free %  -20:20 0:28 20:35 40:38 60:40 80:40 100:40 120:40 140:37 160:32 180:27 200:20
+  J3 deg:free %  -138:0 -115:23 -92:41 -69:43 -46:47 -23:48 0:50 23:47 46:45 69:40 92:31 115:16 138:0
+  J4 deg:free %  -120:57 -90:50 -60:59 -30:51 0:52 30:29 60:0 90:0 120:0
+  J5 deg:free %  -120:16 -80:17 -40:41 0:41 40:42 80:39 120:34
+option, wrist mirrored to the other side of the forearm (not in the CAD):
+  J2, arm stretched, gripper in line: -23 to 192 deg
+  J2, arm stretched, J1 turned 45 deg: -24 to 193 deg
+  J3, upper arm up: -121 to 121 deg
+  J3, upper arm up, wrist straight on: -121 to 121 deg
+  J4, arm level at 45 deg: -180 to 102 deg
+  J4, gripper sideways: -180 to 23 deg
+  J5, arm at 45 deg: -180 to 180 deg (whole sweep)
+  J6, arm at 45 deg: -180 to 180 deg (whole sweep)
+  78624 poses: 47% free; table 7%, box 19%, arm with itself 47%
+    links (3, 6): 30.2%
+    links (1, 3): 17.9%
+    links (1, 6): 10.2%
+    links (1, 4): 9.2%
+    links (0, 3): 7.7%
+    links (0, 4): 7.1%
+    links (1, 5): 6.0%
+    links (0, 6): 4.2%
+  J2 deg:free %  -20:29 0:38 20:49 40:54 60:56 80:56 100:56 120:56 140:53 160:47 180:37 200:28
+  J3 deg:free %  -138:0 -115:48 -92:54 -69:57 -46:61 -23:62 0:65 23:62 46:59 69:54 92:46 115:36 138:0
+  J4 deg:free %  -120:54 -90:54 -60:54 -30:53 0:50 30:40 60:42 90:40 120:34
+  J5 deg:free %  -120:68 -80:68 -40:67 0:62 40:25 80:18 120:17
+  tipping still 2.94, 5 N push 2.06
