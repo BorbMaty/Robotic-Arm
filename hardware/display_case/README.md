@@ -1,6 +1,6 @@
 # Desk case for the 7 inch display
 
-For the Waveshare 7HP-CAPQLED, standing free on the arm's right side, not fixed to the base box. **Draft: nothing printed, plugs not measured.**
+For the Waveshare 7HP-CAPQLED, standing free on the arm's right side, not fixed to the base box. **Draft: nothing printed. The measured plugs are in the CAD.**
 `DC_Case.iam` is the case, `DC_Scene.iam` shows it beside the box and the arm. All sizes are in `DC_Params.ipt`; its rule `DesignChecks` writes the number of failed checks into `chk_fail` (0 now).
 
 ![front](img/case_front.png)
@@ -27,7 +27,7 @@ Buttons from top to bottom: Power, Menu, Up/Left, Down/Right, Exit. The **upper*
 ## How it works
 - Four posts carry the ears (M3x8). The face stays 0.6 mm off the glass; a soft strip of up to 0.5 mm can go there. The opening is 0.5 mm larger than the picture on each side and chamfered, so a finger reaches the edge.
 - Five loose push pins pass the buttons through the left wall; the names are engraved beside them on the face (3 mm capitals).
-- **Hood on the right:** covers the plugs, set back 6.6 mm, open to the rear. All sockets are reachable from there without tools, also "Power Only". The cables bend once to the rear and are tied to the outer wall, so a pull does not reach the sockets.
+- **Hood on the right:** covers the plugs, set back 5.6 mm, open to the rear. All sockets are reachable from there without tools, also "Power Only". The cables bend once to the rear and are tied to the outer wall, so a pull does not reach the sockets.
   If the real plugs are larger, only the hood has to be printed again.
 - Tray between the legs: crossbar and box for ballast.
 
@@ -37,7 +37,7 @@ Buttons from top to bottom: Power, Menu, Up/Left, Down/Right, Exit. The **upper*
 |---|---|---|---|
 | Front | 190 x 139 x 23 | **A1 only** | face down; textured or smooth plate decides the look |
 | Back | 190 x 139 x 2.4 | **A1 only** | outside down |
-| Hood | 67 x 82 x 42 | both | front down |
+| Hood | 67 x 82 x 43 | both | front down |
 | Leg, 2x the same | 135 x 117 x 10 | both | flat |
 | Tray | 138 x 75 x 20 | both | floor down |
 | PushPin, 5x | dia 8 x 15 | both | thick end down, brim |
@@ -77,13 +77,13 @@ One metre each fits both. The maker's page shows a 35 cm micro USB cable in the 
 
 | Check | Result |
 |---|---|
-| Interference with the maker's model and with a simple one | none |
+| Interference with the maker's model and with a simple one, 2026-12-24 | none; HDMI plug 0.8 mm from the Hood (`chk_hood`), 0.7 mm from the Back |
 | Controls: hood 5 mm, pin 1 mm, display 1 mm, tray 4 mm out of place | all reported |
 | Flex: HDMI plug 46 mm long, plug 24 mm wide, display 0.5 mm larger, 55 and 70 deg | clear |
 | Flex: plug 50 mm long, display 2 mm larger, glass gap 0.2 mm | alarm, as intended |
 
 ## Open points
-- **Measure before printing the hood:** plug bodies (HDMI 21 x 12, micro USB 12 x 8, both 40 mm long, assumed), cable 7 mm, bend radius 25 mm.
+- The plug and cable sizes measured 2026-12-24 are in the CAD, only the bend radius, 25 mm, is assumed.
 - Heat: a shop lists 2.15 W for the display, the maker gives no value. Vents are there, nothing calculated.
 - Travel and force of the buttons are unknown; `g_pin` (0.3 mm) is the play before a pin touches.
 - `DC_D_Display.ipt` is the maker's model, converted. Its licence is unknown, so it is git-ignored: on a fresh clone `DC_Case.iam` asks for it, skip it or convert the maker's STEP again.

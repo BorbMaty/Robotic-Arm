@@ -1,5 +1,8 @@
 # Two-storey base box for the slim arm
 
+> **Replaced 2026-12-25 by the UR-type arm** (`hardware/base_ur/`). Kept as reference. `checks.py` needs the `robotic_arm` package
+> of commit `ef03561`: the present one calculates the new arm.
+
 PSU and mains below, electronics above (Mara, 2026-12-23). **Draft: nothing printed, no wiring checked. This text does not say that the box is safe to energise; Mara checks the wiring.**
 Replaces the flat box in `../base/`, which stays as reference. Open `BS_Box.iam`; all sizes are in `BS_Master.ipt` (rule `DesignChecks`, result in `chk_fail`, 0 now).
 
@@ -22,7 +25,7 @@ It passed every fallback check, so the flat layout was not needed. The thinnest 
 ## Layout
 - **Below:** PSU in the same direction, with the same four M4 screws, rails and exhaust as in the old box. Inlet on the +Y side. A closed wall runs along the whole front of the PSU.
 - **Channel, 12 mm:** between that wall and the front wall. The arm's wires come in at the front, turn up and go through a slot in the deck.
-- **Above:** Pi on a shelf at the arm's right (-Y), the two Unos in the middle, XL4015, multiplexer and two fuse holders at +Y.
+- **Above:** Pi on a shelf at the arm's right (-Y), the two Unos in the middle, XL4015 and two fuse holders at +Y. The multiplexer is not in the box, it goes on the J1 turret (Mara, 2026-12-24).
 - **PSU air:** slots in the right wall, a closed duct under the Pi shelf, a collar down to the PSU fan. Slots 1 764 mm2, collar about 2 100 mm2; the old lid grille had 1 555.
   Exhaust leaves only through the back wall below the deck. The same back wall got small extra slots for the 7 mm gap over the PSU.
 - **Electronics air:** the driver fan blows in from the front, out through the back wall above the deck.
@@ -47,9 +50,10 @@ It passed every fallback check, so the flat layout was not needed. The thinnest 
 
 | Cable | Way | Notes |
 |---|---|---|
-| HDMI, USB-C supply | straight into the Pi through the right wall | plug bodies **assumed** 15 x 9 and 12.5 x 7 mm: `hdmi_w`, `hdmi_h`, `usbc_w`, `usbc_h`. Side by side at most 14.8 mm on average |
+| HDMI, USB-C supply | straight into the Pi through the right wall | plug bodies measured 12.7 x 9.6 and 11.2 x 7.1 mm: `hdmi_w`, `hdmi_h`, `usbc_w`, `usbc_h`; 0.3 mm air on each side. Side by side at most 14.8 mm on average, now 11.95 |
 | Touch USB | from the Pi's USB socket, through the same insert | cable 5 mm assumed (`tch_d`) |
 | Arm wires, 33 | foot window, clamp on the tile, channel, deck slot, clamp inside | smallest bend about 6.5 mm for single wires; leave about 250 mm from the front wall |
+| USB-B at the Unos | straight plugs, 32 mm measured | free behind the plug: Uno A 15.4 mm to the back wall; Uno B 7.4 mm to the seam rib, 15.4 mm beside it. **Bend radius for a 5 mm cable (thickness assumed): Uno A about 13 mm; Uno B about 9 mm towards +Y, about 5 mm upwards.** Tight, try it with the real cables |
 | 24 V | gate, channel, second deck slot, fuses | about 200 mm |
 
 The insert is split at the plugs' middle: the opening is open at the top, so cables go in with their plugs on, and the lid closes it. Each cable is tied to a rest outside.
@@ -63,7 +67,7 @@ The display has its own case beside the box, outside the arm's reach: `../displa
 | J1_Tile | 185 x 240 x 28 | 351 | A1 only | flat |
 | Lid_L | 150 x 178.5 x 5 | 98 | A1; the mini only just | top face down |
 | Deck_L | 150 x 174.5 x 57 | 193 | both (tight on the mini) | floor down |
-| Deck_R, Tray_R, Lid_R | up to 150 x 111 x 57 | 158, 130, 63 | both | floor down, lid top down |
+| Deck_R, Tray_R, Lid_R | up to 150 x 111 x 57 | 156, 130, 63 | both | floor down, lid top down |
 | PiShelf, SeamBar, FanCollar | up to 143 x 80 | 44, 28, 8 | both | flat; collar flange down |
 | Insert_Low, Insert_Up | 140 long | 18, 19 | both | low: standing on the cable rest; up: standing |
 | LeadGate, ClampTile, ClampDeck | up to 40 | 1, 3, 2 | both | flat; gate standing |
@@ -86,7 +90,7 @@ With the lid off you reach the fuses, the potentiometers on the drivers, all USB
 |---|---|
 | Interference, 25 parts and stand-ins | none |
 | Controls: Uno stack 47 and 49 mm | clash and alarm |
-| Flex: driver fan 20 mm, PSU 51 mm high, HDMI plug 18 mm wide, storey 60 mm high | alarm in each case |
+| Flex: driver fan 20 mm, PSU 51 mm high, HDMI plug 19 mm wide, storey 60 mm high | alarm in each case |
 | Flex: HDMI plug 11 mm high, XL4015 70 x 43 mm | clear |
 | Arm, 395 + 104 poses, 128.5 mm high outline | free with J1 within +-90 as long as J2 does not lean back past 183 deg; level arm free at every J1 |
 | **Smallest gap at the side: 4.0 mm** | J1 +90, J2 lowered: outer face of the upper link (81 mm from the arm's plane) to the box front (85 mm). On the other side the closest part is the J2 can, 69.6 mm |
@@ -103,11 +107,13 @@ Tipping, heat and a second pose grid: `uv run python hardware/base_slim/checks.p
 | M3 countersunk x8 / x10 | 10 / 12 |
 | M3 nut / M3 heat-set insert | 16 / 12 |
 | M4x12 / M2.5x6 | 4 / 4 |
-| Cable ties, small | 7 |
+| Cable ties, small | 6 |
 
 ## Open points
-- **Measure before printing the decks and the insert:** HDMI and USB-C plug bodies, Uno stack height (45 assumed), driver fan thickness (10), XL4015 (66 x 39), multiplexer (36 x 22), fuse holders (46 x 18), USB-B plug length (38).
-- The first multiplexer is planned on the turret (`../arm/slim/j1/README.md`), but a holder is also here. **One of the two has to be chosen.**
+- **Measure before printing the decks:** fuse holders (46 x 18 mm, assumed).
+- Measured 2026-12-24 and now in the CAD: Uno stack, HDMI, USB-C and USB-B plugs, driver fan, XL4015.
+- **USB-C cable rest:** the measured plug is 28.6 mm long, but only 15.2 mm of it fits between the Pi and the rest outside the wall. The rest stands 1.7 mm into the plug's path. Solve before printing `Insert_Low`; measure the HDMI plug's length too.
+- The pictures above still show the old plugs, Uno stack and multiplexer holder.
 - Heat, sag of the deck and rattling: only a real print shows them. Measure the deck once with the PSU loaded.
 - `config/loads.toml` still holds the old footprint. **Not changed.**
 - Drawings of the box are not made.

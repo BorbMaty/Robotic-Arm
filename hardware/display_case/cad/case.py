@@ -32,12 +32,16 @@ DCQ = [
     ("bt_z", "-5.35 mm", "STEP: buttons"),
     ("gl_over", "1.5 mm", "maker's photo: glass past the board on the HDMI side"),
     ("d_big", "0 mm", "flex case: display larger than the STEP file"),
-    # assumed
-    ("hp_w", "21 mm", "ASSUMED: HDMI plug body"),
-    ("hp_h", "12 mm", "ASSUMED"),
-    ("up_w", "12 mm", "ASSUMED: micro USB plug body"),
-    ("plg_l", "40 mm", "ASSUMED: rigid length of the plugs outside the socket"),
-    ("cab_d", "7 mm", "ASSUMED: HDMI cable"),
+    # plugs and cable
+    ("hp_w", "20.6 mm", "MEASURED 2026-12-24: HDMI plug body"),
+    ("hp_h", "13.1 mm", "MEASURED 2026-12-24: HDMI plug body, height"),
+    ("up_w", "10.4 mm", "MEASURED 2026-12-24: micro USB plug body"),
+    (
+        "plg_l",
+        "37.2 mm",
+        "MEASURED 2026-12-24: rigid length of the longer plug, HDMI (micro USB 28)",
+    ),
+    ("cab_d", "4.5 mm", "MEASURED 2026-12-24: HDMI cable"),
     ("r_bnd", "25 mm", "ASSUMED: bend radius, middle of the cable"),
     # case
     ("q_lean", "60 deg", "screen to table"),
@@ -67,7 +71,7 @@ DCQ = [
     ("ho_y0", "-18 mm", "hood"),
     ("ho_y1", "64 mm", ""),
     ("ho_x", "160 mm", "hood, outer end"),
-    ("ho_z0", "2 mm", "hood front, set back from the face"),
+    ("ho_z0", "3 mm", "hood front, set back from the face"),
     ("ho_z1", "-40 mm", "hood rear, open"),
     (
         "lg_x",
@@ -94,6 +98,11 @@ DCQ = [
     ("chk_bot", "-1 ul * y_b - t_w - 62.2 mm - d_big / 2 ul - 0.5 mm", "CHECK >=0"),
     ("chk_pin", "g_pin - d_big / 2 ul", "CHECK >=0: pins never hold a button down"),
     ("chk_rear", "hd_z - hp_h / 2 ul - z_sp", "CHECK >=0: HDMI plug before the back"),
+    (
+        "chk_hood",
+        "ho_z0 - t_h - hd_z - hp_h / 2 ul - 0.5 mm",
+        "CHECK >=0: 0.5 mm between HDMI plug and hood front",
+    ),
     ("chk_hdmi", "sk_y1 - hd_y - hp_w / 2 ul - 1 mm", "CHECK >=0: plug in the opening"),
     (
         "chk_plugs",
@@ -453,10 +462,10 @@ def dc_dbox(d):
 
 
 def dc_cables(d):
-    """HDMI and touch plug with a quarter bend to the rear; sizes ASSUMED"""
+    """HDMI and touch plug with a quarter bend to the rear; plugs measured, bend radius ASSUMED"""
     for y, w, h, c, z in (
         ("hd_y", "hp_w", "hp_h", "cab_d", "hd_z"),
-        ("tu_y", "up_w", "8 mm", "4.5 mm", "us_z"),
+        ("tu_y", "up_w", "7.2 mm", "4.5 mm", "us_z"),
     ):
         B(
             d,

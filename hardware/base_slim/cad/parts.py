@@ -183,13 +183,12 @@ def deck(d):
             Z(d, "so_d / 2 ul", "z_dk", "z_dk + so_h", x=x, y=y)
             ZC(d, "pilot_d / 2 ul", "z_dk - 1.2 mm", "z_dk + so_h", x, y)
     cradle(d, "-222 mm", "66 mm", "xl_l", "xl_w")
-    cradle(d, "-145 mm", "72 mm", "mx_l", "mx_w")
     cradle(d, "-220 mm", "113 mm", "fh_l", "fh_w")
     cradle(d, "-160 mm", "113 mm", "fh_l", "fh_w")
 
 
 def cradle(d, x, y, l, w):
-    """open tray for a board of assumed size: 1.6 rim, 4 corner pads, one cable tie across, ends open for wires"""
+    """open tray for a small board or a fuse holder: 1.6 rim, 4 corner pads, one cable tie across, ends open for wires"""
     c = "0.5 mm"
     X1, Y1 = f"{x} + {l} + 2 ul * {c}", f"{y} + {w} + 2 ul * {c}"
     B(

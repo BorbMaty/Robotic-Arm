@@ -15,7 +15,7 @@ def d_unos(d):
         )
         B(
             d,
-            "ub_x0 - 7 mm - 38 mm",
+            "ub_x0 - 7 mm - 32 mm",
             "ub_x0",
             f"{y0} + 31 mm",
             f"{y0} + 44 mm",
@@ -128,8 +128,7 @@ def d_fan(d):
 
 def d_small(d):
     for x, y, l, w, h in (
-        ("-222 mm", "66 mm", "xl_l", "xl_w", 20),
-        ("-145 mm", "72 mm", "mx_l", "mx_w", 6),
+        ("-222 mm", "66 mm", "xl_l", "xl_w", 13),
         ("-220 mm", "113 mm", "fh_l", "fh_w", 18),
         ("-160 mm", "113 mm", "fh_l", "fh_w", 18),
     ):
@@ -383,7 +382,7 @@ def box_alarm():
     d.Update()
     IL.RunRule(d, "DesignChecks")
     r.append(U.Item("chk_fail").Value)
-    U.Item("uno_stack").Expression = "45 mm"
+    U.Item("uno_stack").Expression = "34.4 mm"
     d.Update()
     IL.RunRule(d, "DesignChecks")
     r.append(U.Item("chk_fail").Value)
