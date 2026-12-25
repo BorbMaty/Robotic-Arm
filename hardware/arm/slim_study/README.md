@@ -1,5 +1,8 @@
 # Slim arm layout study, 2026-12-22
 
+> **Replaced 2026-12-25 by the UR-type arm** (`hardware/arm/ur/`). Kept as reference. `slim_loads.py` and `j5_options.py` need the `robotic_arm` package
+> of commit `ef03561`: the present one calculates the new arm.
+
 UR3-like alternative to today's arm. **Space and load study with envelope shapes, not a drive design.** Nothing here
 changes `j1/`, `j2/`, `j3/`, `wrist/` or `base/`; Mara decides on a switch. Number sources: CAD = this model, calc = the scripts,
 est = estimate or typical value. Motor torques (0.25 / 0.08 N*m) and efficiencies are assumed, not measured.

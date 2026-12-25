@@ -1,6 +1,22 @@
 # Roadmap
 
-## Slim arm (decided 2026-12-22, current plan)
+## UR-type arm (decided 2026-12-25, current plan)
+Mara chose the UR3 layout: three parallel lift joints and an offset wrist, standing on one flat 285 x 285 x 78 mm box.
+Design: `hardware/arm/ur/` (detail), `hardware/arm/ur_study/README.md` (why these sizes). It replaces the slim arm below, whose files stay as reference.
+Why: the heavy J2 and J3 motors sit closer to the shoulder, so J2 has a safety factor of 2.36 instead of 2.06 and the arm tips later.
+
+- [x] Layout study: lengths, ratios, box size, arm 30 mm in front of the box centre.
+- [x] Detail design of all six joints with encoders, cable channels and both multiplexers (CAD).
+- [x] Software: kinematics, loads, collisions, reach map, tests (`docs/kinematics.md`, `docs/simulation-report.md`).
+- [ ] Box in detail (`hardware/base_ur/`): mains barrier first, then mounts, cables and air.
+- [ ] Mara checks the mains wiring of the box before it is energised.
+- [ ] Measure before ordering or printing: parts marked "assumed" in the READMEs, `docs/measurements.md`.
+- [ ] Order: `docs/bom.md`. Two NEMA 14 now (J5 and J6), no belt.
+- [ ] Print the fit tests, then the J2 drive only, and do the **J2 load test** (10.7 N*m, `docs/simulation-report.md`).
+- [ ] The other joints, cable test of one joint chamber, then the whole arm.
+- [ ] At assembly: gap between the J6 can and the J4 can (2 mm in the CAD).
+
+## Slim arm (decided 2026-12-22, replaced 2026-12-25)
 Mara chose the slim, UR3-like arm with the J5 motor inside the forearm: `hardware/arm/slim_study/README.md` (variant A).
 It replaces the J1-J3 drives and the wrist layout accepted earlier the same day; those files stay as reference.
 Everything below this section describes the arm before the switch, unless it says otherwise.

@@ -76,6 +76,14 @@ These replace the 2026-12-10 numbers below where they differ.
 4. Cables run in planned channels as flat ribbon. A second I2C multiplexer goes into the forearm.
 5. Covers come last and stay light: J2 safety factor above 2 with expected weights.
 
+## UR-type arm (Mara, 2026-12-25)
+1. UR3 joint layout instead of the spherical wrist: J2, J3 and J4 parallel, J5 across them, J6 along the tool. Links 110 + 100 mm.
+2. One flat box of 285 x 285 x 78 mm under the arm, J1 axis 30 mm in front of its middle. The PSU is at the back.
+3. The wrist is offset, so tool length no longer counts from a wrist centre: the grip point is 86.5 mm from the J5 axis.
+   Reach is 296 mm from the J2 axis, sideways offset 72 mm.
+4. The encoder pockets may stick out of the cans.
+5. Points 2 to 5 of the slim arm still apply, except the J4 range: joint limits are in `config/arm.toml`.
+
 ## Sign-off decisions (Mara, 2026-12-10)
 1. Payload: 250 g object only, tool on top. This is what `docs/mechanics.md` already sized.
 2. Camera on a fixed stand, not on the wrist.

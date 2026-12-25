@@ -83,12 +83,12 @@ AS5600 reports a magnet that is too weak or too strong.
 
 | ID | What | Assumed | Measured |
 |----|------|---------|----------|
-| B1 | Uno + shield + drivers + heatsinks: bottom of the Uno board to the highest point | 45 mm | |
-| B2 | XL4015: length x width x height, hole spacing, hole diameter | no mount yet | |
+| B1 | Uno + shield + drivers + heatsinks: bottom of the Uno board to the highest point | 45 mm | 34.4 mm (Mara, 2026-12-24) |
+| B2 | XL4015: length x width x height, hole spacing, hole diameter | 66 x 39 mm (slim box) | 60.1 x 36.8 x 13 mm, holes 50.2 x 27.4 mm (Mara, 2026-12-24); hole diameter not measured |
 | B3 | Multiplexer (PCA9548): length x width x height, hole spacing | no mount yet | |
-| B4 | Fan C006: width, thickness, hole spacing | 40 mm, 10 mm, 32 mm | |
+| B4 | Fan C006: width, thickness, hole spacing | 40 mm, 10 mm, 32 mm | 10 mm thick, holes 32 mm apart, label DB4010L24H (Mara, 2026-12-24) |
 | B5 | USB-B plugs (Uno end): straight or angled? If angled, which way? | angled | |
-| B6 | USB-B plug: how far it sticks out of the Uno, up to where the cable can bend | - | |
+| B6 | USB-B plug: how far it sticks out of the Uno, up to where the cable can bend | 38 mm | 32 mm (Mara, 2026-12-24) |
 | B7 | Pi with its USB plugs and USB-C power plug in: total length x width x height | - | |
 
 ## 5. Cables and space

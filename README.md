@@ -1,10 +1,10 @@
 # P.Ö.T.Y.I. (robotic-arm)
 
-A 6-DOF robotic arm with a spherical wrist and a gripper, built from a salvaged Magician Max
+A 6-DOF, UR3-like robotic arm with a gripper, built from a salvaged Magician Max
 3D printer: its steppers, drivers and electronics are reused, the mechanics are designed from
 scratch in Inventor and 3D printed. Target: 500 g payload at ~30 cm reach.
 
-**Status (2026-12-24):** the slim arm is a CAD draft, not printed yet. The software runs against a simulated arm;
+**Status (2026-12-25):** the UR-type arm is a CAD draft, not printed yet. The software runs against a simulated arm;
 nothing drives the real motors from the UI yet, and the gripper servo has no firmware.
 
 ![Touchscreen UI with the arm in 3D](docs/img/ui.png)
@@ -18,8 +18,8 @@ Order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requirements.md
 - **Firmware:** 2x Arduino Uno + CNC Shield V3 + A4988. Uno A drives J1-J3, Uno B drives
   J4-J6 and the MG996R gripper servo. The host keeps them in step by sending equal-duration
   moves; step generation stays on the Unos.
-- **Mechanics:** slim, UR3-like arm with round joint "cans": `hardware/arm/slim/README.md` (ratios, masses, safety
-  factors, open points). Every drive is printed. `docs/mechanics.md` still describes the arm before the switch of 2026-12-22.
+- **Mechanics:** UR3 joint layout with round joint "cans" on one flat box: `hardware/arm/ur/README.md` (ratios, masses, safety
+  factors, open points). Every drive is printed. `docs/mechanics.md` has the summary; the rest of it describes an earlier arm.
 - **Simulation:** one Python controller owns motion, limits and STOP. The touchscreen page (three.js) and the Unity
   scene both read its state, so they show the same movement.
 - **Power:** 24 V S-360-24 PSU -> 5 A fuse -> both shields; XL4015 5 V buck for the servo.
@@ -30,8 +30,8 @@ Order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requirements.md
 - `config/` - `arm.toml`: hardware calibration (link lengths, drive ratios, joint limits, encoder offsets); `loads.toml`: masses and motor torques
 - `simulation/` - Unity scene of the arm, box and display from the original CAD (`simulation/README.md`)
 - `firmware/joint_controller/` - PlatformIO project: jog test and joint controller (`firmware/README.md`)
-- `hardware/` - Inventor models: `arm/slim/` (current arm, one folder per joint), `base_slim/` (two-storey electronics
-  box), `display_case/`, `test_rig/` (M1 torque drum). Kept as reference: the other folders in `arm/`, `base/`, `archive/`.
+- `hardware/` - Inventor models: `arm/ur/` (current arm, one folder per joint), `base_ur/` (flat electronics box, in design),
+  `display_case/`, `test_rig/` (M1 torque drum). Kept as reference: the other folders in `arm/`, `base/`, `base_slim/`, `archive/`.
 - `docs/` - wiring, PSU, BOM, mechanics, roadmap, the formulas behind the arm (`kinematics.md`); LaTeX guides in `assembly/base/`,
   `tests/m1_torque/` and `wiring_hu/` (Hungarian), build with `latexmk -pdf`
 - `tests/` - pytest suite

@@ -1,5 +1,8 @@
 # Slim arm, detail design of all six joints
 
+> **Replaced 2026-12-25 by the UR-type arm** (`hardware/arm/ur/`). Kept as reference. `loads.py` and `cad/export_unity.py` need the `robotic_arm` package
+> of commit `ef03561`: the present one calculates the new arm.
+
 Started 2026-12-22, approved by Mara as an overnight run. **Status: draft, nothing printed, nothing measured on a real drive.** Replaces the block model in `../slim_study/`.
 Open `S_Arm.iam`; the pose is set in one place, `S_Pose.ipt` (`q1` to `q6`). All shared sizes and fits are in `S_Params.ipt`; its rule `DesignChecks`
 writes the number of failed checks into `chk_fail` (0 now).
@@ -59,23 +62,23 @@ The table test uses bounding boxes, so it reports slightly too early. The base b
 
 ## Parts to buy or take from stock
 
-| Bearing | Quantity | Where |
-|---|---|---|
-| 6800 (10x19x5) | 7 | encoders J1-J4, J6; J5 idler and pulley |
-| 6801 (12x21x5) | 4 | J1, J2 |
-| 6803 (17x26x5) | 4 | J1, J2 |
-| 6804 (20x32x7) | 2 | J6 |
-| 6808 (40x52x7) | 3 | J4 2, J5 1 |
-| 6809 (45x58x7) | 2 | J3 |
-| 6810 (50x65x7) | 2 | J1 |
-| 6811 (55x72x9) | 2 | J2 |
+| Bearing        | Quantity | Where                                   |
+| -------------- | -------- | --------------------------------------- |
+| 6800 (10x19x5) | 7        | encoders J1-J4, J6; J5 idler and pulley |
+| 6801 (12x21x5) | 4        | J1, J2                                  |
+| 6803 (17x26x5) | 4        | J1, J2                                  |
+| 6804 (20x32x7) | 2        | J6                                      |
+| 6808 (40x52x7) | 3        | J4 2, J5 1                              |
+| 6809 (45x58x7) | 2        | J3                                      |
+| 6810 (50x65x7) | 2        | J1                                      |
+| 6811 (55x72x9) | 2        | J2                                      |
 
-| Steel dowel | Quantity | Where |
-|---|---|---|
-| 5x12 / 5x16 | 12 / 12 | J1-J4, 3 each |
-| 5x18 / 5x22 | 19 / 12 | ring pins J2 / J1 |
-| 5x26 / 5x30 | 17 / 3 | J1 6, J2 8, J4 3 / J3 |
-| 4x10 / 4x16 | 20 / 3 | J2 3, J3 3, J4 3, J5 1, J6 10 / J5 |
+| Steel dowel | Quantity | Where                              |
+| ----------- | -------- | ---------------------------------- |
+| 5x12 / 5x16 | 12 / 12  | J1-J4, 3 each                      |
+| 5x18 / 5x22 | 19 / 12  | ring pins J2 / J1                  |
+| 5x26 / 5x30 | 17 / 3   | J1 6, J2 8, J4 3 / J3              |
+| 4x10 / 4x16 | 20 / 3   | J2 3, J3 3, J4 3, J5 1, J6 10 / J5 |
 
 | Screws, inserts | Quantity |
 |---|---|

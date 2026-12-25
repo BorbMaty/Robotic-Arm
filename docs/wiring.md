@@ -118,8 +118,8 @@ multimeter (DC V): 24 V +- 0.5 V across each shield's terminals and at the XL401
 
 | Axis slot | STEP | DIR | Endstop | Used on Uno A | Used on Uno B |
 |-----------|------|-----|---------|---------------|---------------|
-| X         | D2   | D5  | D9      | J1 base       | J4 forearm roll |
-| Y         | D3   | D6  | D10     | J2 shoulder   | J5 wrist pitch  |
+| X         | D2   | D5  | D9      | J1 base       | J4 wrist lift   |
+| Y         | D3   | D6  | D10     | J2 shoulder   | J5 wrist turn   |
 | Z         | D4   | D7  | D11     | J3 elbow      | J6 tool roll    |
 | -         | -    | -   | -       | -             | gripper servo signal on A3 (`CoolEn` header) |
 | all       | EN = D8, active LOW (shared by all drivers) | | | | |
@@ -197,27 +197,28 @@ is enough.
 
 ```
 Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
-  -> TCA9548A I2C multiplexer (address 0x70, on the J1 turntable)
-       channel 0..5 -> AS5600 on J1..J6 (each 3.3 V, GND, SDA, SCL)
+  -> TCA9548A I2C multiplexer 1 (address 0x70, in J1 beside the motor): encoders near the base
+       -> multiplexer 2 (address 0x71, in J5 beside the motor): encoders of the wrist
+     every encoder is an AS5600 (3.3 V, GND, SDA, SCL); channels per joint: hardware/arm/ur/README.md
 ```
 - Why a multiplexer: every AS5600 has the same fixed address (0x36), so six on one bus
   would collide. The TCA9548A switches one channel through at a time. Each channel is also a
   separate wire run, so the long arm cables don't all load one bus.
-- **Where it sits:** on the shoulder bracket, which turns with J1 (Mara, 2026-12-22). Two thin cables
-  then cross J1 instead of five: Pi to multiplexer, and channel 0 back down to J1's own encoder, which
-  stays in the stand. That one can't go straight to the Pi: it would answer at 0x36 together with
-  whichever channel is switched on.
+- **Where they sit (2026-12-25):** multiplexer 1 in the J1 can beside the motor, multiplexer 2 in the J5 can. The second one saves
+  wires in the wrist: one pair of bus wires passes J4 instead of a run per encoder. No encoder may be wired straight to the Pi: it
+  would answer at 0x36 together with whichever channel is switched on. For the same reason **switch off all channels of one
+  multiplexer before using the other**.
+- **Set multiplexer 2 to 0x71 before it goes into the arm:** connect its pin A0 to 3.3 V, A1 and A2 stay on GND. Both answer at
+  0x70 as bought.
 - Power them from **3.3 V**, not 5 V: the Pi's I2C pins are 3.3 V only, and 5 V pull-ups on
   a breakout board would push 5 V into the Pi. Check the breakout's pull-ups before connecting.
 - Bought part: a **PCA9548** module. It is the same chip function as the TCA9548A (same
   0x70 address, same channel-select byte), so everything here applies.
-- Cable through J1 (2 runs, twisted +-150 deg over ~180 mm): thin, soft stranded wire, not the alarm
-  cable, which is too stiff for that.
-- Cable from the multiplexer to J2-J6: 6-core shielded alarm cable (6x 0.22 mm2) per encoder,
-  as three twisted pairs: SDA + GND, SCL + GND, 3.3 V + GND. Why: a signal twisted with its
-  return picks up less noise from the motor wires running alongside. Shield to GND at the
-  multiplexer end only. Run the bus at 100 kHz or slower: I2C is meant for short traces, and the
-  wrist cable is ~1 m.
+- Cable through the arm: 28 AWG silicone wires, glued side by side into flat ribbons that roll up in the cable chamber of each joint
+  (`hardware/arm/ur/`). The alarm cable planned earlier is too stiff and too thick for the chambers.
+- In the ribbon put a GND wire beside SDA and one beside SCL, and keep the motor wires at the other edge: the motor current
+  switches fast and would disturb the bus. Run the bus at 100 kHz or slower: I2C is meant for short traces, and the way to the
+  wrist is ~1 m.
 - **Pull-ups per channel:** the multiplexer isolates each channel, so the Pi's own pull-ups
   don't reach the encoders. Every channel needs pull-up resistors from SDA and SCL to 3.3 V,
   either on the AS5600 board or added. Measure each board unpowered (SDA to VCC, SCL to VCC):
@@ -229,7 +230,7 @@ Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
   (check the breakout's datasheet). Some shops call it "axial"; check it with the first
   board: turning the magnet one full turn must sweep the angle once through 0-360 deg.
 
-Check: `i2cdetect -y 1` shows 0x70; after selecting each channel, 0x36 appears.
+Check: `i2cdetect -y 1` shows 0x70 and 0x71; after selecting each channel, 0x36 appears.
 
 ## Still to do (later phases)
 - Repeat section 6 and section 7 for every driver and motor.

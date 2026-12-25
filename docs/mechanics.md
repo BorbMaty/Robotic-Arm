@@ -1,5 +1,17 @@
 # Mechanics: joint sizing
 
+> **Superseded 2026-12-25** by the UR-type arm. Everything after this table describes the 110 + 100 mm arm with a spherical wrist. The assumed
+> motor torques, the efficiency and the method still apply. Present numbers: `docs/simulation-report.md`, joint details: `hardware/arm/ur/`.
+>
+> | Joint | Axis | Motor | Ratio | Board slot | SF holding 0.5 kg |
+> |---|---|---|---|---|---|
+> | J1 base | vertical | C003 | 11 | Uno A, X | no holding load |
+> | J2 shoulder | lift | C003 | 72 (4 x 18) | Uno A, Y | 2.36 |
+> | J3 elbow | lift | C004 | 42 | Uno A, Z | 2.89 |
+> | J4 wrist lift | lift, parallel to J2 and J3 | C005 | 36 | Uno B, X | 2.56 |
+> | J5 wrist turn | across J4 | NEMA 14, to buy | 25 | Uno B, Y | 2.74 |
+> | J6 tool roll | along the tool | NEMA 14, to buy | 5 | Uno B, Z | 2.86 |
+
 Sizing for the 6-DOF arm with a spherical wrist: 500 g payload, redesigned 2026-12-22 (smaller
 arm, two-stage J2 and J3, no spring). The weights are **budgets** and the motor torques are
 **assumed, not measured**: redo this after the J2 test (M2) and once CAD gives real masses.

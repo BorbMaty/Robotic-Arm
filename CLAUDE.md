@@ -1,7 +1,7 @@
 # robotic-arm (P.Ö.T.Y.I.) - project context
 
 ## Purpose
-Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged Magician Max
+Design and build a 6-DOF robotic arm (UR3 layout) + gripper from a salvaged Magician Max
 3D printer. Target 500 g payload at ~30 cm reach (redesign 2026-12-22). Mechanics designed from scratch (Inventor) and
 3D printed; Mara wires following `docs/wiring.md`. No deadline; work goes in phases
 (0 verify inventory, 1 bench electronics, 2 firmware, 3 mechanics, 4 host software,
@@ -12,17 +12,19 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
 - Firmware: Arduino C++ via PlatformIO, on 2x Arduino Uno + CNC Shield V3 + A4988.
 
 ## Architecture notes
-- **Switched to the slim arm on 2026-12-22** (Mara): `hardware/arm/slim_study/README.md`, variant A, and the top of
-  `docs/roadmap.md`. The drive, link and encoder notes below describe the arm before the switch; where they differ, the slim study wins.
+- **Switched to the UR-type arm on 2026-12-25** (Mara): `hardware/arm/ur/`, layout study in `hardware/arm/ur_study/`, top of
+  `docs/roadmap.md`. J2, J3, J4 are parallel, the wrist is offset (no wrist centre), J5 and J6 use a NEMA 14 each, no belt. Ratios 11 / 72 /
+  42 / 36 / 25 / 5, links 110 + 100 mm, one flat 285 x 285 x 78 mm box (`hardware/base_ur/`, in design). Two I2C multiplexers (J1, J5).
+  The slim arm (`hardware/arm/slim/`, `base_slim/`) and the drive, link, base and encoder notes below are older; where they differ, the UR arm wins.
 - 24 V S-360-24 PSU -> 5 A fuse -> both shields. No E-stop (Mara's decision): the inlet's
   mains switch is the power stop, plus a software stop in firmware. XL4015 5 V buck for the MG996R gripper
   servo only; Pi has its own USB-C supply. Details: `docs/wiring.md`.
 - Base (`hardware/base/`): printed box behind the arm holds the PSU, Pi, both Unos, XL4015,
   driver fan and the inlet (LCD power meter dropped 2026-12-11); internal wall separates the mains bay. J1 tile
   in front. One master part (`Base_Master.ipt`), printable halves are derived from it.
-- Uno A: J1 base, J2 shoulder, J3 elbow (X/Y/Z). Uno B: J4 forearm roll, J5 wrist pitch,
-  J6 tool roll (X/Y/Z) + gripper servo on A3. J4-J6 axes intersect (spherical wrist), so the
-  inverse kinematics has a closed-form solution.
+- Uno A: J1 base, J2 shoulder, J3 elbow (X/Y/Z). Uno B: J4 wrist lift, J5 wrist turn,
+  J6 tool roll (X/Y/Z) + gripper servo on A3. J2-J4 axes are parallel, so the inverse kinematics has a
+  closed-form solution (`docs/kinematics.md`). Singular at J5 = +-90 deg, elbow straight, wrist beside the base axis.
 - `src/robotic_arm/` - host: kinematics, trajectory timing, serial link to both Unos.
   Boards are coordinated by sending equal-duration moves; step generation stays on the Unos.
 - `firmware/joint_controller/` - phase-1 jog test (`-e jog`) and the joint controller (`-e uno_a`,
@@ -41,8 +43,7 @@ Design and build a 6-DOF robotic arm (spherical wrist) + gripper from a salvaged
   mux (`docs/wiring.md` section 8). No limit switches or homing. Plan frozen 2026-12-10.
 - Links: closed load-carrying spine + removable half shell on magnets (no load on the magnets).
 - Operator UI: 7" Waveshare touchscreen on the Pi (HDMI + USB), own case beside the base.
-- Look: UR3-style, round joint "cans" + tubular links (Mara, 2026-12-10). Kinematics stay a
-  spherical wrist. Every can uses a hollow-centre drive: motor off-axis behind the back plate,
+- Look: UR3-style, round joint "cans" + tubular links (Mara, 2026-12-10). Every can uses a hollow-centre drive: motor off-axis behind the back plate,
   printed gear pair (3:1 at J2/J3) to a hollow eccentric, magnet on a stalk from the output through the
   eccentric, AS5600 under the back cover.
 - Keep hardware calibration (steps/mm, joint limits, encoder zero offsets) in config files,
