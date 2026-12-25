@@ -14,7 +14,8 @@ from robotic_arm.encoders import (
     load_encoders,
 )
 
-ENC = load_encoders()
+# The config stays uncalibrated until M7; the maths is tested as if it were done.
+ENC = replace(load_encoders(), calibrated=True)
 COUNT_RAD = 2 * np.pi / COUNTS_PER_TURN  # 0.088 deg, one count
 
 
@@ -70,6 +71,29 @@ def test_bad_reading_raises(bad) -> None:
     """A reading outside 12 bits (or a missing one) is a bad I2C read, not an angle."""
     with pytest.raises(ValueError):
         counts_to_angles(ENC, bad)
+
+
+def test_uncalibrated_encoders_give_no_angles() -> None:
+    """Regression (maiev-review): placeholder zeros came back as believable angles."""
+    with pytest.raises(RuntimeError, match="not calibrated"):
+        counts_to_angles(replace(ENC, calibrated=False), [0] * 6)
+
+
+def test_angle_past_a_hard_stop_raises() -> None:
+    """Regression (maiev-review): J4 came back as -185 deg, though its stop is at -152."""
+    with pytest.raises(ValueError, match="J4"):
+        counts_to_angles(ENC, [0, 0, 0, 2047, 0, 0])
+
+
+def test_calibrated_must_be_a_bool(tmp_path) -> None:
+    """The text "false" would count as true and let the arm move."""
+    text = DEFAULT_CONFIG.read_text(encoding="utf-8")
+    path = tmp_path / "arm.toml"
+    path.write_text(
+        text.replace("calibrated = false", 'calibrated = "false"'), encoding="utf-8"
+    )
+    with pytest.raises(TypeError, match="calibrated"):
+        load_encoders(path)
 
 
 def test_check_arrival_lists_joints_off_target() -> None:

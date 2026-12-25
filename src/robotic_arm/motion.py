@@ -45,12 +45,15 @@ class Drives:
 class Move:
     """One coordinated move, ready to send to both boards.
 
+    start: absolute step position the plan begins at. The limits, the table and collisions were
+        checked for the way from here, so `link.ArmLink.start` refuses to run it from elsewhere.
     steps: signed microsteps per joint J1..J6 (direction already applied).
     duration_s: shared duration, s; 0 if nothing moves.
     q_end: joint angles actually reached, rad (the target rounded to whole steps, so
         up to half a step past a target that sits exactly on a limit).
     """
 
+    start: np.ndarray
     steps: np.ndarray
     duration_s: float
     q_end: np.ndarray
@@ -142,27 +145,30 @@ def plan_move(arm: Arm, drives: Drives, q_from, q_to) -> Move:
         The move.
     Raises:
         ValueError: `q_to` is more than one step outside the soft limits or not finite,
-            `q_from` is not finite, or the path goes below `arm.min_height`.
+            `q_from` is not finite, or the path goes below `arm.min_height`. A joint that starts
+            outside its limits may stay there or move inwards, never further out.
     """
     q_from, q_to = np.asarray(q_from, dtype=float), np.asarray(q_to, dtype=float)
     # Written so NaN fails: NaN compares False, and rounding it to int64 gives ~9e18 steps.
-    # q_from is not limit-checked (so a joint outside its limits can be moved back in),
-    # only checked to be a real number.
+    # q_from is not limit-checked, only checked to be a real number.
     if not np.all(np.isfinite(q_from)):
         raise ValueError(f"start angles not finite: {q_from}")
     # One step of slack: `q_end` of a move to a limit can sit up to half a step past it, and
     # sending the arm back there must work. The clip stops repeats from creeping outwards.
     step = 1 / drives.steps_per_rad
-    if not np.all((q_to >= arm.q_min - step) & (q_to <= arm.q_max + step)):
+    # A joint already outside may come back in small steps, so its start widens the range.
+    low, high = np.minimum(arm.q_min, q_from), np.maximum(arm.q_max, q_from)
+    if not np.all((q_to >= low - step) & (q_to <= high + step)):
         raise ValueError(
             f"target outside the joint limits: {np.degrees(q_to).round(1)} deg"
         )
-    pos_to = _step_position(drives, np.clip(q_to, arm.q_min, arm.q_max))
-    steps = pos_to - _step_position(drives, q_from)
+    pos_from = _step_position(drives, q_from)
+    pos_to = _step_position(drives, np.clip(q_to, low, high))
+    steps = pos_to - pos_from
     duration_s = float(np.max(np.abs(steps))) / drives.max_step_rate_hz
     q_end = pos_to / (drives.direction * drives.steps_per_rad)
     _check_height(arm, q_from, q_end)
-    return Move(steps=steps, duration_s=duration_s, q_end=q_end)
+    return Move(start=pos_from, steps=steps, duration_s=duration_s, q_end=q_end)
 
 
 def move_to_pose(arm: Arm, drives: Drives, q_now, target: np.ndarray) -> Move:

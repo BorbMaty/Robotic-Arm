@@ -406,6 +406,15 @@ def test_jog_stops_at_the_joint_limit(ctl) -> None:
     assert_allclose(path[-1, 0], ARM.q_max[0], atol=np.radians(0.1))
 
 
+def test_jog_from_outside_the_limit_comes_back_without_a_jump(ctl) -> None:
+    """Regression (maiev-review): from 152 deg one tick put J1 on its 148 deg limit."""
+    ctl._q = np.radians([152.0, 90, 0, 0, 0, 0])
+    assert_allclose(run(ctl, 0.5, ("j1", 1))[:, 0], np.radians(152))  # not further out
+    path = run(ctl, 2, ("j1", -1))
+    assert_ramped(path)
+    assert path[-1, 0] < ARM.q_max[0]
+
+
 def test_xyz_jog_moves_the_grip_point_straight(ctl) -> None:
     """A Z jog leaves X and Y alone; jogging into the table is refused with a message."""
     tip = np.array(ctl.state()["tip_m"])

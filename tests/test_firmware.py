@@ -4,6 +4,7 @@ PC (tests/firmware/sim_uno.cpp), driven through the real Python link."""
 import os
 import shutil
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -131,7 +132,7 @@ def test_short_and_long_moves_lose_no_step(link, unos, steps) -> None:
     """Rounding never loses or adds a step, whatever the length."""
     move = plan_move(ARM, DRIVES, np.zeros(6), np.zeros(6))
     target = np.array([steps, -1, 0, -steps, 1, 0])
-    move = type(move)(target, steps / DRIVES.max_step_rate_hz, move.q_end)
+    move = replace(move, steps=target, duration_s=steps / DRIVES.max_step_rate_hz)
     ms = int(np.ceil(link.start(move) * 1000))
     path = run(link, unos, (ms // 100 + 2) * 100)
     assert np.array_equal(path[-1], target)
@@ -160,7 +161,8 @@ def test_stop_ramps_down_and_keeps_the_position(link, unos) -> None:
     moving, at = link.positions()
     assert not moving and 0 < at[0] < DRIVES.steps_per_rad[0] * np.pi / 2
     back = plan_move(ARM, DRIVES, np.zeros(6), np.zeros(6))
-    back = type(back)(-at, np.abs(at).max() / DRIVES.max_step_rate_hz, back.q_end)
+    seconds = np.abs(at).max() / DRIVES.max_step_rate_hz
+    back = replace(back, start=at, steps=-at, duration_s=seconds)
     ms = int(np.ceil(link.start(back) * 1000))
     assert not run(link, unos, (ms // 100 + 2) * 100)[-1].any()
 

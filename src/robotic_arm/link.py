@@ -49,14 +49,16 @@ def request(port: Port, command: str) -> list[str]:
     """Send one command and return the words after "ok".
 
     Raises:
-        LinkError: no reply, a damaged reply, or an "err" reply.
+        LinkError: the port failed, no reply, a damaged reply, or an "err" reply.
     """
     try:
         # Drop a late reply to an earlier command, or it would be taken for this one's.
         port.reset_input_buffer()
         port.write(with_checksum(command).encode("ascii") + b"\n")
         raw = port.readline()
-    except serial.SerialException as e:
+    except Exception as e:
+        # Not only SerialException: on Linux pyserial lets termios.error through when the cable is
+        # pulled, and an error that isn't a LinkError would keep `stop` from the other board.
         raise LinkError(f"{command!r}: {e}") from e
     reply = raw.decode("ascii", errors="replace").strip()
     text = reply.rpartition("*")[0]
@@ -95,11 +97,10 @@ class ArmLink:
         nothing stops.
 
         Raises:
-            LinkError: a board refused or didn't answer. Both are then told to stop.
+            LinkError: the arm isn't where the plan starts (nothing is sent), or a board refused or
+                didn't answer (both are then told to stop).
             ValueError: the move takes too long.
         """
-        if not np.any(move.steps):
-            return 0.0
         duration_s = max(move.duration_s + RAMP_S, 2 * RAMP_S)
         if duration_s > MAX_MOVE_S:
             raise ValueError(
@@ -108,6 +109,13 @@ class ArmLink:
         moving, now = self.positions()
         if moving:
             raise LinkError("the arm is still moving")
+        if not np.array_equal(now, move.start):
+            raise LinkError(
+                f"the move was planned from {move.start.tolist()}, but the arm is at"
+                f" {now.tolist()}; plan it again"
+            )
+        if not np.any(move.steps):
+            return 0.0
         # Rounded up, so rounding can't push the speed over the limit.
         times = f" {int(np.ceil(duration_s * 1000))} {round(RAMP_S * 1000)}"
         self._both([c + times for c in self._per_board("M", now + move.steps)])

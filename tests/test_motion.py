@@ -28,9 +28,9 @@ def test_top_speed_matches_the_ratios() -> None:
     assert_allclose(speed_deg_s[0], 900 / 11)
 
 
-def test_start_speed_is_safe_without_a_ramp() -> None:
-    """Moves start at full speed, so no motor may exceed the 1.5 rev/s the jog firmware
-    allows from standstill. Drop this test when moves get a ramp."""
+def test_top_speed_is_one_the_bench_has_seen() -> None:
+    """No motor may exceed the 1.5 rev/s of the jog firmware until M4 measures more. Change the
+    number here together with max_step_rate_hz."""
     rev_s = DRIVES.max_step_rate_hz / (DRIVES.motor_steps_per_rev * DRIVES.microstep)
     assert rev_s <= 1.5
 
@@ -75,6 +75,17 @@ def test_target_outside_limits_raises() -> None:
     """J1 past its +-148 deg limit is refused before any steps are computed."""
     with pytest.raises(ValueError):
         plan_move(ARM, DRIVES, np.zeros(6), np.radians([160, 0, 0, 0, 0, 0]))
+
+
+def test_joint_outside_its_limit_may_only_come_back() -> None:
+    """J1 between the soft limit (148) and the hard stop (153): a small step inwards or staying is
+    allowed and goes exactly there, further out is not."""
+    q = np.radians([[a, 40, -70, -60, 0, 0] for a in (150, 149.5, 150.5)])
+    move = plan_move(ARM, DRIVES, q[0], q[1])
+    assert_allclose(move.q_end[0], q[1][0], atol=1 / DRIVES.steps_per_rad[0])
+    assert not plan_move(ARM, DRIVES, q[0], q[0]).steps.any()
+    with pytest.raises(ValueError, match="limits"):
+        plan_move(ARM, DRIVES, q[0], q[2])
 
 
 def test_move_to_pose_reaches_the_target() -> None:

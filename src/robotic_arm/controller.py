@@ -346,7 +346,7 @@ class Controller:
             else:
                 q = self._q.copy()
                 q[j] += sign * self._top_speed()[j] * self._speed * dt
-                q[j] = np.clip(q[j], self._arm.q_min[j], self._arm.q_max[j])
+                q = self._inside(q)
             plan_move(self._arm, self._drives, self._q, q)  # limits and table height
             before, now = self._clearance(), self.bodies.clearance(q)
             if self.bodies.blocks(before, now):
@@ -371,8 +371,14 @@ class Controller:
         speed = min(self._scale, self._speed + dt / RAMP_S)
         # Way of one more tick plus braking, as in _braking_speed.
         q = self._q + rate * (speed * dt + speed**2 * RAMP_S / 2)
-        ahead = self.bodies.clearance(np.clip(q, self._arm.q_min, self._arm.q_max))
+        ahead = self.bodies.clearance(self._inside(q))
         return ahead if self.bodies.blocks(self._clearance(), ahead) else None
+
+    def _inside(self, q: np.ndarray) -> np.ndarray:
+        """Clip to the soft limits. A joint that is already outside isn't pulled to the limit in
+        one jump: it may only not go further out."""
+        low = np.minimum(self._arm.q_min, self._q)
+        return np.clip(q, low, np.maximum(self._arm.q_max, self._q))
 
     def _clearance(self) -> Clearance:
         """Clearance of the current pose, measured once per pose."""
