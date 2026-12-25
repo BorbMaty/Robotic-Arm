@@ -64,7 +64,7 @@ Steel: 8 dowels 4x16, 1 dowel 5x12, 9 M3x8 (3 countersunk). Horn screws and rubb
 
 ## Assembly
 1. Dowels into the Base: 4x16 at the four outer holes, 5x12 for the idler.
-2. Horn to the Pinion from behind. Base onto the tool flange with 3 M3x8, plug through the window.
+2. Horn to the Pinion from behind. Base onto the tool flange with 3 M3x8, plug through the window. On the UR arm: wires, then the WireCover, then the gripper with M3x6, not M3x8 (`hardware/arm/ur/j6/README.md`).
 3. Servo from behind with 4 M3x8, Pinion and horn onto the shaft, horn screw from the front.
 4. Idler, both Drives and Followers onto their pins, with both sides at the same angle; Strap with 2 M3x8.
 5. Jaws over the link ends, 4x16 dowels through. Glue on the rubber.

@@ -39,7 +39,7 @@ def ur_colour(path):
         and n != "WebRing"
     ):
         return "black"
-    if n in ("Cap", "ElbowCap"):
+    if n in ("Cap", "ElbowCap", "WireCover"):
         return "purple"
     if any(
         k in n

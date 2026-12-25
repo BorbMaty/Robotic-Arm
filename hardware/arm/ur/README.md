@@ -131,6 +131,7 @@ Test every drive alone on the bench first: the output unit goes in as one piece.
 | Controls (3.5 deg past the stops, gears and discs turned) | all found |
 | Interference between the links, 20 poses | matches the calculation; it found every clash that the CAD found |
 | Strength, `strength.py` | all inside the limits; closest: J2 pin seats 32.1 of 33 MPa, J2 lobes 64.2 of 68 |
+| J6 with the WireCover: full range, both stops, ribbon in three positions; cover moved 0.7 mm as control | no clash; control found |
 | Cable seen from outside, `visible.py` | elbow cable hidden: 1 free line, 5704 with the cap off (control); the other cables are listed below |
 | Meshes for Unity and the web page | volumes, box, gripper and a bent pose agree with the CAD |
 | STEP read back, STL closed and compared with the CAD | 131 and 109 files, no difference |
@@ -144,10 +145,10 @@ Free lines of sight per cable, out of 24 000, zero pose, without the gripper. On
 | J3 | 3 | 0 | elbow cable 1, in the 0.6 mm running gap |
 | J4 | 5 | 3 | |
 | J5 | 1 | 3 | |
-| J6 | 57 | 259, at the flange side | tool wires 3145, they leave through the flange on purpose |
+| J6 | 57 | 259, at the flange side | tool wires 3145, they leave through the flange on purpose. All three **before** the WireCover, see below |
 
 ## Open points
-- The J6 ribbon can be seen at the flange side (`img/arm_j6_cable_close.png`). It was not checked whether something can touch or snag it there. Mara decides.
+- The window in the J6 flange is now closed by the snap-in **WireCover** ([J6](j6/README.md)). Print it together with the changed Flange and try the snap before anything else is fitted there.
 - Measure the multiplexer board. Buy the NEMA 14 only after comparing its drawing with `U_Params.ipt` (26 mm long, shaft up to 24 mm).
 - Test prints before the large parts: dowel, bearing and tooth fits (`FIT` rows in `cad/params.py`), a ribbon of 35 wires in the J2 chamber.
 - J4 can turn only up to about 6 deg upwards while the gripper points sideways; J5 only to 31 deg with J6 at 90. The collision check must stay on.

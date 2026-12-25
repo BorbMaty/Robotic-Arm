@@ -56,7 +56,8 @@ FACES = {
     "MotorPlate": "motor face, outside diameter",
     "Elbow": "joint face with dowel holes, spigot of the forearm tube",
     "Foot": "joint face with dowel holes, wide end on the bridge",
-    "Flange": "both faces, 52 mm rim",
+    "Flange": "both faces, 52 mm rim, snap grooves and steps in the window",
+    "WireCover": "two snaps, 1.2 mm tongue, rounded inner edge",
     "Spacer": "both faces: they set the bearing pair",
 }
 # parts whose mass or stress counted as solid and that carry load: print them solid
@@ -78,6 +79,7 @@ SOLID = {
     "EncShim",
     "GapRing",
     "PodLid",
+    "WireCover",
     "BandUp",
     "BandFore",
     "Flange",
@@ -181,7 +183,7 @@ def main(src):
         )
         fine = joint in ("U4", "U5", "U6") and name in GEARS and name != "RingGear"
         purple, black = (
-            name in ("Cap", "ElbowCap"),
+            name in ("Cap", "ElbowCap", "WireCover"),
             name in ("GapRing", "BandUp", "BandFore", "Flange", "PodLid"),
         )
         solid = (

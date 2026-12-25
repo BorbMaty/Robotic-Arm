@@ -324,6 +324,66 @@ def j6_flange(d):
     slot(
         d, 6, 3, x, f"{x} + 4 mm", "0 mm", "0 mm", 1, beta(6) - 10, 24, 24
     )  # reaches over the plug window of the gripper at 314 deg
+    # seat of the WireCover: a 1 mm step along both side walls, 1.2 mm of flange stays behind it, and a V-groove for its snaps
+    for s in (-1, 1):
+        q = [(12.8, -0.5), (23.95, -0.5), (23.95, 1), (12.8, 1)]
+        poly(d, 3, [wc_pt(s, *p) for p in q], f"{x} + 1.2 mm", f"{x} + 4 mm", CUT)
+        wc_snap(d, s, -0.35, CUT, 2.15)
+
+
+WC_Z = 2.6  # mm above the back of the flange, middle of the snaps
+
+
+def wc_pt(s, r, t):
+    """point (x, y) in mm at the side wall s (-1 or 1) of the flange window: r along the wall, t from the wall into the flange"""
+    a = math.radians(beta(6) - 10 + 24 * s)
+    return (
+        r * math.cos(a) - s * t * math.sin(a),
+        r * math.sin(a) + s * t * math.cos(a),
+    )
+
+
+def wc_snap(d, s, t, op, r=2):
+    """double cone with its axis along z: the part that stands out of the side is a snap with 45 deg flanks, 0.8 mm deep"""
+    u, v = (f"{c} mm" for c in wc_pt(s, 21.8, t))
+    for h in (-0.8, 0.8):
+        cone(d, u, v, f"{r} mm", f"z6_x + {WC_Z} mm", f"z6_x + {WC_Z + h} mm", op)
+
+
+def j6_wirecover(d):
+    """closes the window of the flange up to the strip where the gripper wires come out; snaps in from the front, before the gripper goes on.
+
+    It stays inside the thickness of the flange: the fixed PodLid passes 0.55 mm behind it, the gripper lies on its front.
+    0.2 mm gap to the side walls and in the groove (assumed fit). The snap at 298 deg sits on a 1.2 mm tongue, the other one is rigid.
+    """
+    z0, z1 = "z6_x + 1.3 mm", "z6_x + 3.8 mm"
+    c, side = (
+        beta(6) - 10,
+        lambda r: 24 + math.degrees(math.asin(0.8 / r)),
+    )  # 0.8 mm into the 1 mm step
+    pt = [
+        (r * math.cos(math.radians(c + a)), r * math.sin(math.radians(c + a)))
+        for r, A_ in (
+            (23.75, lins(-side(23.75), side(23.75), 16)),
+            (12, lins(side(12), -side(12), 8)),
+        )
+        for a in A_
+    ]
+    poly(d, 3, pt, z0, z1)
+    for s in (-1, 1):
+        wc_snap(d, s, -0.4, JOIN)
+    ZC(d, "13 mm", "z6_x + 1 mm", "z6_x + 4 mm")  # true arc: the wires lie on this edge
+    # tongue: free at the rim, 8 mm from its root to the snap
+    slit = [(14, -1.3), (25, -1.3), (25, -0.4), (14, -0.4)]
+    poly(d, 3, [wc_pt(-1, *p) for p in slit], z0, z1, CUT)
+    # notch for a small screwdriver
+    a = math.radians(c)
+    e, n = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    q = [(22.6, -2), (25, -2), (25, 2), (22.6, 2)]
+    poly(d, 3, [(r * e[0] + t * n[0], r * e[1] + t * n[1]) for r, t in q], z0, z1, CUT)
+    d.Update()
+    fillet_end(d, v_("z6_x") + 3.8, 13, 1.0)
+    fillet_end(d, v_("z6_x") + 1.3, 13, 0.5)
 
 
 J6P = (
@@ -333,6 +393,7 @@ J6P = (
         ("Housing", j6_house),
         ("Cap", u_cap(6)),
         ("Flange", j6_flange),
+        ("WireCover", j6_wirecover),
         ("PodLid", j6_lid),
         ("ScrewsFixed", lambda d: scr_common(d, 6)),
         ("ScrewsOut", lambda d: scr_out(d, 6, 25, 1.0)),

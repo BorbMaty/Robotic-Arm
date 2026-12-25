@@ -1211,6 +1211,7 @@ OR9 = [
     ["ScrewsElbow", "BandFore", "ScrewsFoot"],
     ["ElbowCap"],
     ["Flange"],
+    ["WireCover"],
     ["PodLid"],
 ]
 TINT = {
@@ -1235,6 +1236,7 @@ TINT = {
     "Elbow": "a",
     "Foot": "a",
     "PodLid": "black",
+    "WireCover": "p",
 }
 RGB["p"] = (95, 45, 140)
 
@@ -1270,6 +1272,7 @@ def pics(D, j, mid, step=30, eye=(260, -200, 150)):
             "ScrewsElbow",
             "BandFore",
             "Flange",
+            "WireCover",
             "PodLid",
         )
         if k in oc

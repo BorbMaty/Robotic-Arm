@@ -123,11 +123,11 @@ source = "cad"
 [[mass]]
 name = "J6 output and flange"
 after_joint = 6
-x = 0.0291
-y = -0.0003
-z = 0.0002
-light_kg = 0.030
-expected_kg = 0.038
+x = 0.0294
+y = -0.0001
+z = 0.0001
+light_kg = 0.031
+expected_kg = 0.039
 heavy_kg = 0.046
 source = "cad"
 

@@ -1,7 +1,7 @@
 # Hand-over of the UR3-type arm
 
 models ready
-stl and print_list.json ready (final orientation 2026-12-25, housings now stand on the cap end): export/stl (109 files, 133 pieces with the gripper), export/print_list.json
+stl and print_list.json ready (final orientation 2026-12-25, housings now stand on the cap end): export/stl (110 files, 134 pieces with the gripper), export/print_list.json
 step ready: export/step/parts (100 files), export/step/U1..U6.stp, U_Arm.stp
 gripper stl ready: 9 SG_ files (10 pieces, Follower twice) added to export/stl and print_list.json; STEP in export/step/gripper, display_case and box_LAYOUT_NOT_FINAL
 

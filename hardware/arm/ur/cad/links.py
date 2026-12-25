@@ -272,8 +272,11 @@ def w3_elbow(d):
 
 def w6_tool(d):
     """five wires of the gripper servo out of the flange"""
-    sec(d, 8.9, 10.3, beta(6) - 18, beta(6) + 12, "L6 - 1 mm", "z6_x + 4 mm")
-    sec(d, 8.9, 18, beta(6) - 18, beta(6) - 10, "z6_x + 1 mm", "z6_x + 2.4 mm")
+    # over the inner edge of the WireCover, then out through the window of the gripper, which opens from r = 11.2 mm, 298 to 331 deg
+    sec(d, 8.9, 10.3, 313, 343, "L6 - 1 mm", "z6_x + 1.4 mm")
+    sec(d, 8.9, 12.6, 300, 343, "z6_x + 1.4 mm", "z6_x + 2.8 mm")
+    sec(d, 11.4, 12.6, 299.5, 329, "z6_x + 2.7 mm", "z6_x + 5.8 mm")
+    sec(d, 11.4, 18, 300, 312, "z6_x + 4.4 mm", "z6_x + 5.8 mm")
 
 
 WX = {

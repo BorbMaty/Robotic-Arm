@@ -2369,8 +2369,8 @@
    55.2,
    4.0
   ],
-  "solid_mass_g": 9.9,
-  "critical_faces": "both faces, 52 mm rim",
+  "solid_mass_g": 9.8,
+  "critical_faces": "both faces, 52 mm rim, snap grooves and steps in the window",
   "walls": 4,
   "infill_percent": 100,
   "reason": "gear or load path, calculated as solid"
@@ -2611,6 +2611,30 @@
   ],
   "solid_mass_g": 0.4,
   "critical_faces": "teeth and bore",
+  "walls": 4,
+  "infill_percent": 100,
+  "reason": "gear or load path, calculated as solid"
+ },
+ {
+  "part": "U6_WireCover",
+  "file": "stl/U6_WireCover.stl",
+  "quantity": 1,
+  "joint": "J6",
+  "nozzle_mm": 0.4,
+  "printer": "A1 mini",
+  "material": "PETG",
+  "colour": "purple",
+  "supports": false,
+  "overhang_over_45deg_cm2": 0.0,
+  "bed_contact_cm2": 1.64,
+  "up": "+z",
+  "size_mm": [
+   17.8,
+   19.0,
+   2.5
+  ],
+  "solid_mass_g": 0.5,
+  "critical_faces": "two snaps, 1.2 mm tongue, rounded inner edge",
   "walls": 4,
   "infill_percent": 100,
   "reason": "gear or load path, calculated as solid"
