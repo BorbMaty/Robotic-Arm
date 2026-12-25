@@ -33,14 +33,28 @@ MODELS = {
     "arm": (
         "Arm",
         "Arm",
-        {f"S6/{k}": OLD_GRIPPER for k in ("GripBase", "Servo", "FingerPin", "FingerA", "FingerB")},
+        {
+            f"S6/{k}": OLD_GRIPPER
+            for k in ("GripBase", "Servo", "FingerPin", "FingerA", "FingerB")
+        },
         (),
     ),
     "box": (
         "Box",
         "Box",
-        {"D_Display": "old placeholder of the display, the real one is in Models/Display"},
-        ("LeadGate", "SeamBar", "FanCollar", "PiShelf", "ClampDeck", "D_PSU", "D_Pi", "D_Unos")
+        {
+            "D_Display": "old placeholder of the display, the real one is in Models/Display"
+        },
+        (
+            "LeadGate",
+            "SeamBar",
+            "FanCollar",
+            "PiShelf",
+            "ClampDeck",
+            "D_PSU",
+            "D_Pi",
+            "D_Unos",
+        )
         + ("D_Fan", "D_Small", "D_Wires", "D_Leads", "D_Screws"),
     ),
     "display": (
@@ -61,15 +75,28 @@ DISPATCH_PROPERTYPUT = 4
 
 # Arm parts that turn against the link they are listed with, because the motor drives them. Pins of the last planet
 # stage sit in the output hub and the J5 magnet in the cradle, so those move with their link and are not here.
-TURNS = ("Sun", "Pulley18", "Belt", "Carrier", "Eccentric", "Disc", "BrgDisc", "EncPinion")
+TURNS = (
+    "Sun",
+    "Pulley18",
+    "Belt",
+    "Carrier",
+    "Eccentric",
+    "Disc",
+    "BrgDisc",
+    "EncPinion",
+)
 TURNS += ("Planet0", "Planet1", "Planet2", "PlanetPin1_", "P1_", "P2_", "P_")
 
 
 def turns_inside(joint, name):
     """True if part `name` of joint assembly `joint` (1-6) turns inside its drive and is not animated at first."""
-    if name == "SunPin":  # J5: pressed into the cradle, only its name starts like the sun
+    if (
+        name == "SunPin"
+    ):  # J5: pressed into the cradle, only its name starts like the sun
         return False
-    if name.startswith("PlanetPin") and joint == 2:  # sits in the carrier of the first stage
+    if (
+        name.startswith("PlanetPin") and joint == 2
+    ):  # sits in the carrier of the first stage
         return True
     if name == "Magnet":  # on the encoder pinion, except in J5
         return joint != 5
@@ -126,7 +153,9 @@ def stem(o):
 def gripper():
     """(document, [("SG/<name>", occurrence)]) of the parallel gripper; its frame is the part frame of the tool flange"""
     d = open_doc(U_GRIP, True)
-    return d, [("SG/" + o.Name, o) for o in d.ComponentDefinition.Occurrences if o.Visible]
+    return d, [
+        ("SG/" + o.Name, o) for o in d.ComponentDefinition.Occurrences if o.Visible
+    ]
 
 
 def parts_of(name, top, skip):
@@ -158,7 +187,9 @@ def part_docs(good):
     for _, o in good:
         q = o.Definition.Document
         if out.setdefault(stem(o), q).FullFileName != q.FullFileName:
-            raise ValueError(f"two part files are called {stem(o)}, their OBJ files would collide")
+            raise ValueError(
+                f"two part files are called {stem(o)}, their OBJ files would collide"
+            )
     return dict(sorted(out.items()))
 
 
@@ -176,20 +207,28 @@ def export_parts(name, start=0, stop=30):
         cx.Type = FILE_BROWSE_IO
         op = to.CreateNameValueMap()
         tr.HasSaveCopyAsOptions(q, cx, op)
-        ob = op._oleobj_  # Value takes an argument, Python cannot assign to that directly
+        ob = (
+            op._oleobj_
+        )  # Value takes an argument, Python cannot assign to that directly
         for n, v in (("ExportUnits", OBJ_MM), ("Resolution", OBJ_MEDIUM)):
             ob.Invoke(ob.GetIDsOfNames("Value"), 0, DISPATCH_PROPERTYPUT, 0, n, v)
         dm = to.CreateDataMedium()
         dm.FileName = out + f"\\{k}.obj"
-        if os.path.exists(dm.FileName):  # so a failed export cannot pass as the old file
+        if os.path.exists(
+            dm.FileName
+        ):  # so a failed export cannot pass as the old file
             os.remove(dm.FileName)
         tr.SaveCopyAs(q, cx, op, dm)
         ok = os.path.exists(dm.FileName)
-        print(f"{i + 1}/{len(P_)} {k} {'ok' if ok else 'FAILED'} {time.time() - t:.1f} s")
+        print(
+            f"{i + 1}/{len(P_)} {k} {'ok' if ok else 'FAILED'} {time.time() - t:.1f} s"
+        )
     if stop >= len(P_):
         # files of the parts left out on purpose, with the .meta files Unity made for them
         for k in {p.replace("/", "_") for p in skip} - set(P_):
-            for f in (f"{out}\\{k}.{e}" for e in ("obj", "obj.meta", "mtl", "mtl.meta")):
+            for f in (
+                f"{out}\\{k}.{e}" for e in ("obj", "obj.meta", "mtl", "mtl.meta")
+            ):
                 if os.path.exists(f):
                     os.remove(f)
                     print("deleted", os.path.basename(f))
@@ -199,8 +238,13 @@ def export_parts(name, start=0, stop=30):
 @contextlib.contextmanager
 def zero_pose(s):
     """q1...q6 = 0 inside the with block. Another pose is changed in memory only and put back; nothing is saved."""
-    d = next(x for x in s.AllReferencedDocuments if x.FullFileName.endswith("S_Pose.ipt"))
-    ps = [d.ComponentDefinition.Parameters.UserParameters.Item(f"q{i}") for i in range(1, 7)]
+    d = next(
+        x for x in s.AllReferencedDocuments if x.FullFileName.endswith("S_Pose.ipt")
+    )
+    ps = [
+        d.ComponentDefinition.Parameters.UserParameters.Item(f"q{i}")
+        for i in range(1, 7)
+    ]
     old = [(p, p.Expression) for p in ps if abs(p.Value) > 1e-9]
     if not old:
         yield
@@ -243,19 +287,27 @@ def read_obj(p):
 
 def move(m, p):
     """point p through the 16-number matrix m"""
-    return [m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2] + m[r + 3] for r in (0, 4, 8)]
+    return [
+        m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2] + m[r + 3] for r in (0, 4, 8)
+    ]
 
 
 def times(a, b):
     """product of two 16-number matrices"""
-    return [sum(a[r + k] * b[4 * k + c] for k in range(4)) for r in (0, 4, 8, 12) for c in range(4)]
+    return [
+        sum(a[r + k] * b[4 * k + c] for k in range(4))
+        for r in (0, 4, 8, 12)
+        for c in range(4)
+    ]
 
 
 def part_matrices(good, origin):
     """{path: matrix}; a gripper part is placed through the tool flange, which has the same part frame"""
     flange = next((matrix_mm(o, origin) for p, o in good if p == "S6/ToolFlange"), None)
     return {
-        p: [round(x, 9) + 0.0 for x in times(flange, matrix_mm(o))] if p.startswith("SG/") else matrix_mm(o, origin)
+        p: [round(x, 9) + 0.0 for x in times(flange, matrix_mm(o))]
+        if p.startswith("SG/")
+        else matrix_mm(o, origin)
         for p, o in good
     }
 
@@ -274,10 +326,14 @@ def gripper_block(good, at):
     """the "gripper" entry of arm.json; at = part_matrices() with the arm at zero and the gripper closed"""
     d, own = gripper()
     refs = d.AllReferencedDocuments
-    U_ = next(x for x in refs if x.FullFileName.endswith("SG_Params.ipt")).ComponentDefinition.Parameters.UserParameters
+    U_ = next(
+        x for x in refs if x.FullFileName.endswith("SG_Params.ipt")
+    ).ComponentDefinition.Parameters.UserParameters
     gear = U_.Item("n_go").Value / U_.Item("n_gi").Value
     pos = lambda k: at["SG/" + k][3:12:4]
-    down = at["SG/Base"][0:12:4]  # x of the gripper frame, all pivots are parallel to it
+    down = at["SG/Base"][
+        0:12:4
+    ]  # x of the gripper frame, all pivots are parallel to it
     # side A opens by a negative turn about that axis, side B by a positive one; the axis carries the sign, ratios stay positive
     turn = {-1: [-x + 0.0 for x in down], 1: list(down)}
     moves = []
@@ -301,16 +357,26 @@ def gripper_block(good, at):
     add("Idler", ["Idler"], -1, gear)
     for k, sign in (("A", -1), ("B", 1)):
         arm = [a - b for a, b in zip(pos(f"Jaw{k}"), pos(f"Drive{k}"))]
-        add(f"Jaw{k}", [f"Jaw{k}", f"Pad{k}", f"PinJ{k}0", f"PinJ{k}1"], sign, 1.0, f"Drive{k}", arm)
+        add(
+            f"Jaw{k}",
+            [f"Jaw{k}", f"Pad{k}", f"PinJ{k}0", f"PinJ{k}1"],
+            sign,
+            1.0,
+            f"Drive{k}",
+            arm,
+        )
     total, centre = 0.0, [0.0] * 3
     for p, o in own:
         g = o.MassProperties.CenterOfMass  # cm, frame of the gripper
-        c = move(at["SG/Base"], [g.X * 10, g.Y * 10, g.Z * 10])  # Base sits at the origin of that frame
+        c = move(
+            at["SG/Base"], [g.X * 10, g.Y * 10, g.Z * 10]
+        )  # Base sits at the origin of that frame
         w = grams(o)
         total += w
         centre = [a + w * b for a, b in zip(centre, c)]
     return {
-        "open_deg": math.floor(math.degrees(U_.Item("q_gtot").Value) * 100) / 100,  # never past fully open
+        "open_deg": math.floor(math.degrees(U_.Item("q_gtot").Value) * 100)
+        / 100,  # never past fully open
         "mass_g": round(total, 1),
         "centre_mm": [round(a / total, 2) for a in centre],
         "moves": moves,
@@ -320,7 +386,11 @@ def gripper_block(good, at):
 def turned(m, v, deg):
     """vector v turned right-handed about the unit axis m by deg (Rodrigues' formula)"""
     c, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-    x = [m[1] * v[2] - m[2] * v[1], m[2] * v[0] - m[0] * v[2], m[0] * v[1] - m[1] * v[0]]
+    x = [
+        m[1] * v[2] - m[2] * v[1],
+        m[2] * v[0] - m[0] * v[2],
+        m[0] * v[1] - m[1] * v[0],
+    ]
     d = sum(a * b for a, b in zip(m, v)) * (1 - c)
     return [v[i] * c + x[i] * s_ + m[i] * d for i in range(3)]
 
@@ -331,7 +401,9 @@ def moved(mv, q, p):
         return p
     a, g = mv["axis"], mv["ratio"] * q
     if any(mv["arm_mm"]):
-        return [x + y - z for x, y, z in zip(p, turned(a, mv["arm_mm"], g), mv["arm_mm"])]
+        return [
+            x + y - z for x, y, z in zip(p, turned(a, mv["arm_mm"], g), mv["arm_mm"])
+        ]
     o = mv["pivot_mm"]
     return [x + y for x, y in zip(o, turned(a, [x - y for x, y in zip(p, o)], g))]
 
@@ -346,11 +418,24 @@ def check_moves(data, flange, poses=(20, 42.02, 84.03), limit=0.05):
         with grip_pose(q):
             for p, o in gripper()[1]:
                 b, now = o.Definition.RangeBox, times(flange, matrix_mm(o))
-                X, Y, Z_ = ([getattr(e, x) * 10 for e in (b.MinPoint, b.MaxPoint)] for x in "XYZ")
-                far.append(
-                    max((math.dist(moved(by.get(p), q, move(zero[p], c)), move(now, c)), p) for c in ((x, y, z) for x in X for y in Y for z in Z_))
+                X, Y, Z_ = (
+                    [getattr(e, x) * 10 for e in (b.MinPoint, b.MaxPoint)]
+                    for x in "XYZ"
                 )
-        print(f"gripper at {q} deg: {len(far)} parts, worst {max(far)[0]:.5f} mm ({max(far)[1]})")
+                far.append(
+                    max(
+                        (
+                            math.dist(
+                                moved(by.get(p), q, move(zero[p], c)), move(now, c)
+                            ),
+                            p,
+                        )
+                        for c in ((x, y, z) for x in X for y in Y for z in Z_)
+                    )
+                )
+        print(
+            f"gripper at {q} deg: {len(far)} parts, worst {max(far)[0]:.5f} mm ({max(far)[1]})"
+        )
         bad += [f"{p} is {e:.3f} mm off at {q} deg" for e, p in far if e > limit]
     return bad
 
@@ -366,12 +451,24 @@ def arm_axes(top, origin):
     """joints and grip point of the arm at the zero pose, from the joint assemblies: S3 sits on the elbow axis, S5 on the wrist centre"""
     at = {o.Name: matrix_mm(o, origin)[3:12:4] for o in top.SubOccurrences}
     refs = top.Definition.Document.AllReferencedDocuments
-    U_ = next(x for x in refs if x.FullFileName.endswith("S_Params.ipt")).ComponentDefinition
+    U_ = next(
+        x for x in refs if x.FullFileName.endswith("S_Params.ipt")
+    ).ComponentDefinition
     grip = U_.Parameters.UserParameters.Item("L_grip").Value * 10
     # directions: right-hand turn = +q of src/robotic_arm/kinematics.py (a lift turns +X towards +Z, so about -Y)
     up, lift, roll = [0, 0, 1], [0, -1, 0], [1, 0, 0]
-    ax = [("S1", up), ("S2", lift), ("S3", lift), ("S5", roll), ("S5", lift), ("S5", roll)]
-    J_ = [{"name": f"J{i}", "point_mm": at[k], "axis": v} for i, (k, v) in enumerate(ax, 1)]
+    ax = [
+        ("S1", up),
+        ("S2", lift),
+        ("S3", lift),
+        ("S5", roll),
+        ("S5", lift),
+        ("S5", roll),
+    ]
+    J_ = [
+        {"name": f"J{i}", "point_mm": at[k], "axis": v}
+        for i, (k, v) in enumerate(ax, 1)
+    ]
     return J_, [at["S5"][0] + grip, *at["S5"][1:]]
 
 
@@ -383,15 +480,21 @@ def export_json(name):
     with zero_pose(s), grip_pose(0) if name == "arm" else contextlib.nullcontext():
         good, skipped = parts_of(name, top, skip)
         origin = matrix_mm(top)[3:12:4]
-        if name == "arm" and (new := [p for p, _ in good if p not in after and p[:3] != "SG/"]):
-            raise ValueError(f"not in masses.json, run masses() of the joint first: {new}")
+        if name == "arm" and (
+            new := [p for p, _ in good if p not in after and p[:3] != "SG/"]
+        ):
+            raise ValueError(
+                f"not in masses.json, run masses() of the joint first: {new}"
+            )
         at = part_matrices(good, origin)
         parts = [
             {
                 "path": p,
                 "file": stem(o) + ".ipt",
                 "obj": stem(o) + ".obj",
-                "after_joint": after.get(p, 6) if name == "arm" else 0,  # the gripper is not in masses.json
+                "after_joint": after.get(p, 6)
+                if name == "arm"
+                else 0,  # the gripper is not in masses.json
                 "internal": p[:3] != "SG/" and turns_inside(int(p[1]), p.split("/")[1])
                 if name == "arm"
                 else p in hidden,
@@ -408,7 +511,9 @@ def export_json(name):
         "joints": joints,
         "grip_mm": grip,
         **extra,
-        "source": os.path.relpath(top.Definition.Document.FullFileName, UR).replace("\\", "/"),
+        "source": os.path.relpath(top.Definition.Document.FullFileName, UR).replace(
+            "\\", "/"
+        ),
         "generated_by": "hardware/arm/slim/cad/export_unity.py",
         "frame": "Right-handed, Z up, X forward, Y left, at q1...q6 = 0. origin_m: this frame's zero point in the software's base frame"
         " (J1 axis at floor level); for the arm it is the shoulder axis on the J1 axis, as in masses.json."
@@ -419,11 +524,22 @@ def export_json(name):
     # newline: LF on Windows too, like the rest of the repo
     with open(out + f"\\{name}.json", "w", encoding="utf-8", newline="\n") as fh:
         json.dump(data, fh, indent=1)
-    print(len(parts), "parts,", sum(p["internal"] for p in parts), "internal; skipped:", skipped)
+    print(
+        len(parts),
+        "parts,",
+        sum(p["internal"] for p in parts),
+        "internal; skipped:",
+        skipped,
+    )
     print("origin_m", data["origin_m"], "bbox_mm", data["bbox_mm"], "grip_mm", grip)
     if extra:
-        c = [round(a - b, 2) for a, b in zip(extra["gripper"]["centre_mm"], joints[5]["point_mm"])]
-        print("gripper", extra["gripper"]["mass_g"], "g, centre from the wrist centre", c)
+        c = [
+            round(a - b, 2)
+            for a, b in zip(extra["gripper"]["centre_mm"], joints[5]["point_mm"])
+        ]
+        print(
+            "gripper", extra["gripper"]["mass_g"], "g, centre from the wrist centre", c
+        )
 
 
 def mesh_volume(vs, tri):
@@ -451,29 +567,43 @@ def check_export(name):
         good, _ = parts_of(name, top, skip)
         P_ = part_docs(good)
         origin = matrix_mm(top)[3:12:4]
-        flange = next((matrix_mm(o, origin) for p, o in good if p == "S6/ToolFlange"), None)
+        flange = next(
+            (matrix_mm(o, origin) for p, o in good if p == "S6/ToolFlange"), None
+        )
         ends = []  # opposite corners of every part's box, in the frame of the JSON
         for p, o in good:
             b = o.PreciseRangeBox
             for e in (b.MinPoint, b.MaxPoint):
                 c = [e.X * 10, e.Y * 10, e.Z * 10]
                 # the flange frame is parallel to the arm's axes at the zero pose, so turning two corners keeps the box exact
-                ends.append(move(flange, c) if p[:3] == "SG/" else [x - y for x, y in zip(c, origin)])
+                ends.append(
+                    move(flange, c)
+                    if p[:3] == "SG/"
+                    else [x - y for x, y in zip(c, origin)]
+                )
         cad = [f(c[i] for c in ends) for f in (min, max) for i in range(3)]
     if [p for p, _ in good] != [p["path"] for p in parts]:
         bad.append("the JSON lists other occurrences than the CAD, run export_json()")
     objs = {f[:-4] for f in os.listdir(out) if f.endswith(".obj")}
     if set(P_) != objs:
-        bad.append(f"no OBJ: {sorted(set(P_) - objs)}, OBJ without a part: {sorted(objs - set(P_))}")
+        bad.append(
+            f"no OBJ: {sorted(set(P_) - objs)}, OBJ without a part: {sorted(objs - set(P_))}"
+        )
     M_ = {k: read_obj(out + f"\\{k}.obj") for k in P_ if k in objs}
     stat = {k: mesh_volume(*m) for k, m in M_.items()}
     for k, (v, _) in stat.items():
         # 1e-4: relative accuracy asked from Inventor, far below the 1 % limit
         V = sum(b.Volume(1e-4) for b in P_[k].ComponentDefinition.SurfaceBodies) * 1000
-        print(f"{k}: {len(M_[k][1])} tri, {v / 1000:.3f} cm3, {(v / V - 1) * 100:+.2f} %")
+        print(
+            f"{k}: {len(M_[k][1])} tri, {v / 1000:.3f} cm3, {(v / V - 1) * 100:+.2f} %"
+        )
         # 1 % for printed parts. Thin round steel gets 1.5 %: a 24-sided polygon is 1.1 % smaller than its circle,
         # which is only 0.01 mm on an M3 screw.
-        if abs(v / V - 1) > (0.015 if any(x in k for x in ("Screws", "Pins", "Dowels", "SG_Pin4", "SG_Pin5")) else 0.01):
+        if abs(v / V - 1) > (
+            0.015
+            if any(x in k for x in ("Screws", "Pins", "Dowels", "SG_Pin4", "SG_Pin5"))
+            else 0.01
+        ):
             bad.append(f"{k}: mesh volume {(v / V - 1) * 100:+.2f} % off")
     box = max(abs(x - y) for x, y in zip(data["bbox_mm"], cad))
     print("box mesh:", data["bbox_mm"], "\nbox CAD: ", [round(x, 4) for x in cad])
@@ -483,14 +613,24 @@ def check_export(name):
         rows = json.load(open(U_SLIM + r"\masses.json", encoding="utf-8"))
         want = {f"S{r[0]}/{r[1]}": r[3:6] for r in rows}
         far = {}
-        for p in parts:  # finds a wrong transform here or a wrong position in masses.json
+        for (
+            p
+        ) in parts:  # finds a wrong transform here or a wrong position in masses.json
             # parts inside a drive are left out: their position depends on the motor angle, not only on the pose
             if p["obj"][:-4] in stat and not p["internal"] and p["path"][:3] != "SG/":
                 g = move(p["matrix"], stat[p["obj"][:-4]][1])
-                far[p["path"]] = round(max(abs(x - y) for x, y in zip(g, want[p["path"]])), 2)
-        off = {k: e for k, e in far.items() if e > 0.3}  # masses.json is rounded to 0.1 mm
-        print(f"{len(far) - len(off)} of {len(far)} part centres agree with masses.json within 0.3 mm")
-        if off:  # not a failure of the export: only after_joint is taken from masses.json
+                far[p["path"]] = round(
+                    max(abs(x - y) for x, y in zip(g, want[p["path"]])), 2
+                )
+        off = {
+            k: e for k, e in far.items() if e > 0.3
+        }  # masses.json is rounded to 0.1 mm
+        print(
+            f"{len(far) - len(off)} of {len(far)} part centres agree with masses.json within 0.3 mm"
+        )
+        if (
+            off
+        ):  # not a failure of the export: only after_joint is taken from masses.json
             print("NOTE, masses.json has another position (mm apart):", off)
         bad += check_moves(data, flange)
     n = sum(len(M_[p["obj"][:-4]][1]) for p in parts if p["obj"][:-4] in M_)
