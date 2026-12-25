@@ -1,7 +1,7 @@
 """Compare the collision bodies (config/collision.toml) with the real CAD surfaces in random poses.
 
-Run after a change to the bodies or the CAD: `uv run python simulation/tools/check_bodies.py [poses]`; 300 take about half a
-minute. Needs the CAD export (simulation/README.md). Exits with an error if a CAD contact was missed.
+Run after a change to the bodies or the CAD: `uv run python simulation/tools/check_bodies.py [poses] [seed]`. Run a few
+seeds side by side for more poses. Needs the CAD export (simulation/README.md). Exits with an error if a CAD contact was missed.
 
 The gripper counts closed, half open and open at once, like its bodies. It looks at the pairs in `collision.PAIRS` and at the floor, and leaves out parts marked as internal. A contact is
 less than 4 mm between CAD surfaces (points about 3 mm apart; 2 mm for J5-J3, which pass closely by design), or 1 mm
@@ -91,7 +91,10 @@ def gap(a: np.ndarray, b: np.ndarray) -> float:
 def main() -> None:
     """Print the comparison."""
     count = int(sys.argv[1]) if len(sys.argv) > 1 else 300
-    arm, rng = load_arm(), np.random.default_rng(0)
+    arm, rng = (
+        load_arm(),
+        np.random.default_rng(int(sys.argv[2]) if len(sys.argv) > 2 else 0),
+    )
     bodies, clouds = Bodies(arm), cad_points(rng)
     blocked, contacts, missed, needless = Counter(), 0, [], 0
     for q in rng.uniform(arm.q_min, arm.q_max, (count, 6)):

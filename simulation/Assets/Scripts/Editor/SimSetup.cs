@@ -9,23 +9,23 @@ using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 /// <summary>Builds the whole scene from the CAD export, so nothing in it is edited by hand.
-/// Input: Assets/Models/&lt;Arm|Box|Display&gt;/ (hardware/arm/slim/cad/export_unity.py). See simulation/README.md.</summary>
+/// Input: Assets/Models_UR/&lt;Arm|Box|Display&gt;/ (hardware/arm/slim/cad/export_unity.py). See simulation/README.md.</summary>
 public static class SimSetup
 {
     const string ScenePath = "Assets/Scenes/Sim.unity", Generated = "Assets/Generated";
     const float MmToM = 0.001f;
     const float OpeningMm = 83f;   // hardware/arm/slim/gripper_parallel/README.md
-    static readonly float[] StartPose = { 0f, 60f, -90f, 0f, -60f, 0f };   // START_DEG of robotic_arm.ui
+    static readonly float[] StartPose = { 0f, 60f, -90f, -60f, 0f, 0f };   // START_DEG of robotic_arm.ui
 
     // ---- the export's JSON (arm.json, box.json, display.json)
     [Serializable] class Export { public float obj_unit_mm; public float[] origin_m, bbox_mm, grip_mm; public Joint[] joints; public Part[] parts; public Gripper gripper; }
     [Serializable] class Joint { public string name; public float[] point_mm, axis; }
-    [Serializable] class Part { public string path, file, obj; public int after_joint; public bool @internal; public float[] matrix; }
+    [Serializable] class Part { public string path, file, obj, colour; public int after_joint; public bool @internal; public float[] matrix; }
 
     [Serializable] class Gripper { public float open_deg; public Move[] moves; }
     [Serializable] class Move { public string node; public string[] paths; public float[] pivot_mm, axis, arm_mm; public float ratio; }
 
-    // ---- Logs/fk_poses.json (tools/fk_poses.py): 5 points x 3 per pose, robot base frame
+    // ---- Logs/fk_poses.json (tools/fk_poses.py): 7 points x 3 per pose, robot base frame
     [Serializable] class Poses { public Pose[] poses; }
     [Serializable] class Pose { public float[] q_deg, points_m; }
 
@@ -105,7 +105,7 @@ public static class SimSetup
 
     static void BuildArm()
     {
-        var export = Load("Arm") ?? throw new FileNotFoundException("Assets/Models/Arm/arm.json: run the CAD export first");
+        var export = Load("Arm") ?? throw new FileNotFoundException("Assets/Models_UR/Arm/arm.json: run the CAD export first");
         if (export.joints.Length != 6) throw new InvalidDataException("arm.json: need 6 joints");
         var view = new GameObject("Arm").AddComponent<ArmView>();
         view.joints = new Transform[6];
@@ -165,7 +165,7 @@ public static class SimSetup
         if (root == null) root = new GameObject(set).transform;
         foreach (var part in export.parts)
         {
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Models/{set}/{part.obj}")
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Models_UR/{set}/{part.obj}")
                 ?? throw new FileNotFoundException($"{set}/{part.obj} is in the JSON but not on disk");
             // Unity's OBJ importer mirrors X, so vertex v becomes F v. World = M (R v + t) = (M R F) (F v) + M t,
             // with M = RobotFrame.ToUnity. M and F both mirror, so M R F is a plain rotation.
@@ -178,19 +178,19 @@ public static class SimSetup
             go.transform.localScale = Vector3.one * (export.obj_unit_mm * MmToM);
             go.transform.SetParent(part.after_joint == 0 || joints == null ? root : joints[part.after_joint - 1], true);
             foreach (var r in go.GetComponentsInChildren<Renderer>())
-                r.sharedMaterials = Enumerable.Repeat(PartMat(part.file), r.sharedMaterials.Length).ToArray();
+                r.sharedMaterials = Enumerable.Repeat(PartMat(part), r.sharedMaterials.Length).ToArray();
         }
         Debug.Log($"[Sim] {set}: {export.parts.Length} parts");
     }
 
     /// <summary>Potyi's colours: purple covers, white printed parts; bought parts grey.</summary>
-    static Material PartMat(string file)
+    static Material PartMat(Part part)
     {
-        bool Has(params string[] words) => words.Any(w => file.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
-        if (Has("Brg", "Dowel", "Pins.", "Pin4x", "Pin5x", "PlanetPin", "Screw", "Motor_", "Magnet", "AS5600", "Servo", "_D_"))
+        bool Has(params string[] words) => string.IsNullOrEmpty(part.colour) && words.Any(w => part.file.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+        if (part.colour == "metal" || Has("Brg", "Dowel", "Pins.", "Pin4x", "Pin5x", "PlanetPin", "Screw", "Motor_", "Magnet", "AS5600", "Servo", "_D_"))
             return Mat("Metal", new Color(0.55f, 0.56f, 0.58f), 0.6f, 0.5f);
-        if (Has("Ribbon", "Belt", "Pad")) return Mat("Black", new Color(0.06f, 0.06f, 0.07f), 0f, 0.3f);
-        if (Has("Can", "Cover", "Hood", "Front", "Lid")) return Mat("Purple", new Color(0.36f, 0.16f, 0.62f), 0f, 0.45f);
+        if (part.colour == "black" || Has("Ribbon", "Belt", "Pad")) return Mat("Black", new Color(0.06f, 0.06f, 0.07f), 0f, 0.3f);
+        if (part.colour == "purple" || Has("Can", "Cover", "Hood", "Front", "Lid")) return Mat("Purple", new Color(0.36f, 0.16f, 0.62f), 0f, 0.45f);
         return Mat("White", new Color(0.88f, 0.88f, 0.86f), 0f, 0.4f);
     }
 
@@ -221,7 +221,7 @@ public static class SimSetup
         const string file = "Logs/fk_poses.json";
         if (!File.Exists(file)) throw new FileNotFoundException(file + ": run tools/fk_poses.py first");
         var poses = JsonUtility.FromJson<Poses>(File.ReadAllText(file)).poses;
-        var points = new[] { view.joints[1], view.joints[2], view.joints[4], view.grip };   // shoulder, elbow, wrist centre, grip
+        var points = new[] { view.joints[1], view.joints[2], view.joints[3], view.joints[4], view.joints[5], view.grip };
         float worst = 0f;
         foreach (var pose in poses)
         {
@@ -230,7 +230,7 @@ public static class SimSetup
                 worst = Mathf.Max(worst, Vector3.Distance(points[i].position, RobotFrame.ToUnity(V(pose.points_m, 3 * i))));
             // The points alone can't see J6 or the roll of the tool: compare where a point 0.1 m to the tool's left goes.
             var side = view.grip.TransformPoint(RobotFrame.ToUnity(new Vector3(0f, 0.1f, 0f)));
-            worst = Mathf.Max(worst, Vector3.Distance(side, RobotFrame.ToUnity(V(pose.points_m, 12))));
+            worst = Mathf.Max(worst, Vector3.Distance(side, RobotFrame.ToUnity(V(pose.points_m, 3 * points.Length))));
         }
         view.SetAngles(new float[6]);
         // A wrong hinge, direction or ratio gives another opening than the CAD, or jaws that shift sideways or turn.
@@ -256,7 +256,7 @@ public static class SimSetup
         long triangles = 0;
         foreach (var filter in GameObject.Find(set).GetComponentsInChildren<MeshFilter>())
         {
-            if (!AssetDatabase.GetAssetPath(filter.sharedMesh).StartsWith("Assets/Models/")) continue;   // axis arrows
+            if (!AssetDatabase.GetAssetPath(filter.sharedMesh).StartsWith("Assets/Models_UR/")) continue;   // axis arrows
             triangles += filter.sharedMesh.triangles.Length / 3;
             var toWorld = filter.transform.localToWorldMatrix;
             foreach (var v in filter.sharedMesh.vertices)
@@ -311,12 +311,12 @@ public static class SimSetup
             Render(cam, name, Mathf.RoundToInt(w * part.width), h);
             cam.ResetAspect();
         }
-        Shot("start", new Vector3(0.9f, 0.7f, 1.1f), 0, 60, -90, 0, -60, 0);
+        Shot("start", new Vector3(0.9f, 0.7f, 1.1f), 0, 60, -90, -60, 0, 0);
         Shot("zero_side", new Vector3(1.6f, 0.3f, 0.1f), 0, 0, 0, 0, 0, 0);
         foreach (var name in new[] { "gripper_closed", "gripper_half", "gripper_open" })
             Shot(name, new Vector3(0.5f, 0.35f, 1.0f), 0, 40, -40, 0, 0, 90);
-        view.SetNear("J5", "Box");
-        Shot("near_box", new Vector3(0.9f, 0.7f, 1.1f), -114, 60, -90, 0, -60, 0);
+        view.SetNear("J6", "Box");
+        Shot("near_box", new Vector3(0.9f, 0.7f, 1.1f), 60, 20, -90, -20, 0, 0);
         view.SetNear("", "");
         Shot("back", new Vector3(-0.9f, 0.8f, -1.0f), 40, 70, -80, 30, -40, 20);
     }
@@ -338,14 +338,14 @@ public static class SimSetup
     static void Look(Camera cam, Vector3 from)
     {
         cam.transform.position = from;
-        cam.transform.LookAt(new Vector3(0.12f, 0.12f, 0f));
+        cam.transform.LookAt(new Vector3(0.05f, 0.2f, 0.05f));
     }
 
     // ---- helpers
 
     static Export Load(string set)
     {
-        string path = $"Assets/Models/{set}/{set.ToLowerInvariant()}.json";
+        string path = $"Assets/Models_UR/{set}/{set.ToLowerInvariant()}.json";
         return File.Exists(path) ? JsonUtility.FromJson<Export>(File.ReadAllText(path)) : null;
     }
 
@@ -368,7 +368,7 @@ class CadImport : AssetPostprocessor
 {
     void OnPreprocessModel()
     {
-        if (!assetPath.StartsWith("Assets/Models/")) return;
+        if (!assetPath.StartsWith("Assets/Models_UR/")) return;
         var importer = (ModelImporter)assetImporter;
         importer.useFileScale = false;
         importer.globalScale = 1f;

@@ -83,7 +83,7 @@ public class ArmView : MonoBehaviour
         if (string.IsNullOrEmpty(group)) return Enumerable.Empty<Renderer>();
         if (group is "Box" or "Display" or "Floor")
             return GameObject.Find(group) is GameObject go ? go.GetComponentsInChildren<Renderer>() : Enumerable.Empty<Renderer>();
-        int joint = group == "Forearm" ? 3 : group[1] - '0';   // J0 is the fixed column, right under this object
+        int joint = group[1] - '0';   // J0 is the fixed column, right under this object
         var root = joint == 0 ? transform : joints[joint - 1];
         var next = joint < joints.Length ? joints[joint] : null;
         return root.GetComponentsInChildren<Renderer>().Where(r => (next == null || !r.transform.IsChildOf(next)) && r.sharedMaterial.name != "Axis");

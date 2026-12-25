@@ -41,7 +41,7 @@ public class ViewCamera : MonoBehaviour
     public IEnumerable<Vector3> Points()
     {
         foreach (var b in still) foreach (var p in Corners(b)) yield return p;
-        foreach (var t in new[] { arm.joints[1], arm.joints[2], arm.joints[4], arm.grip })
+        foreach (var t in new[] { arm.joints[1], arm.joints[2], arm.joints[3], arm.joints[4], arm.joints[5], arm.grip })
             foreach (var p in Corners(new Bounds(t.position, Vector3.one * (2f * ArmRadius)))) yield return p;
     }
 

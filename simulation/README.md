@@ -1,6 +1,6 @@
 # Unity simulation of P.Ö.T.Y.I.
 
-The slim arm, its base box and the display on an empty floor, with the original CAD parts. Unity 6000.6.3f1, URP.
+The UR-type arm, its base box and the display on an empty floor, with the original CAD parts. Unity 6000.6.3f1, URP.
 Unity shows the look, the motion and close parts in red. Collisions, reach, torque and tipping are calculated in Python: `docs/simulation-report.md`.
 
 ## Use
@@ -14,7 +14,9 @@ If the controller isn't running, the screen says NOT CONNECTED and the arm keeps
 
 ## Rebuild after a CAD change
 The scene is generated: hand edits to it are lost.
-1. Run `hardware/arm/slim/cad/export_unity.py` in the Inventor MCP session (writes `Assets/Models/`, not in git).
+1. Run the mesh export of `hardware/arm/ur/cad/` in the Inventor MCP session (writes `Assets/Models_UR/`, not in git).
+   Until the box is designed, `uv run python simulation/tools/ur_box_block.py` writes a plain block of the same size for it.
+   The display comes from the earlier export: `Models/Display` copied to `Models_UR/Display`.
 2. `uv run python simulation/tools/fk_poses.py` (reference poses from the Python kinematics).
 3. In Unity: menu **Potyi > Rebuild scene**. Or with the editor closed, from `simulation/`:
    `Unity.exe -batchmode -quit -projectPath . -executeMethod SimSetup.Run -logFile Logs/setup.log`

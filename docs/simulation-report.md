@@ -74,6 +74,7 @@ Safe payload by efficiency (largest mass that keeps SF 2 / SF 1.5 on every joint
   checked by the controller before each program.
 - Collisions: cylinders and boxes around every CAD part. In 500 random poses the check found all 209 collisions that the separate check of the
   layout study finds (`hardware/arm/ur_study/study.py`); that one was compared with the clashes Inventor reports.
+  Against the CAD surfaces themselves: 160 random poses, 48 contacts, none missed. That still allows a miss rate of about 6 % (95 % confidence).
 
 ## Not covered
 

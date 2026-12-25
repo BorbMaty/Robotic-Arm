@@ -141,7 +141,7 @@
 </section>
 <script>
 const $ = id => document.getElementById(id);
-const JOINTS = ["Alap", "Váll", "Könyök", "Alkar", "Csukló", "Szerszám"];
+const JOINTS = ["Alap", "Váll", "Könyök", "Csukló emelés", "Csukló fordítás", "Szerszám"];
 const NAMES = ["Alaphelyzet", "Fölötte", "Felvétel", "Lerakás", "Átadás"];   // typing on the 7" screen is slow
 const hu = (v, digits) => v.toFixed(digits).replace(/^-(?=[0.]*$)/, "").replace(".", ",").replace("-", "−");
 let state = null, analysis = null, draft = [], listed = "", notice = "", noticeUntil = 0;

@@ -67,7 +67,7 @@ public class FormulaPanel : MonoBehaviour
             for (int c = 0; c < 6; c++) s.Append($"{a.jacobian[6 * r + c],8:0.000}");
             s.Append(r < 3 ? "  m/rad\n" : "\n");
         }
-        s.Append("\n<b>Singularity</b>   |det J| = L2 L3 |sin q3| |r_w| |sin q5|\n");
+        s.Append("\n<b>Singularity</b>   |det J| = L2 L3 |sin q3| |r| |cos q5|\n");
         s.Append($"|det J| = {Mathf.Abs(a.det) * 1000f:0.000} e-3   ");
         s.Append(string.IsNullOrEmpty(a.singular) ? "<color=#80ff80>ok</color>\n" : $"<color=#ff8060>NEAR: {a.singular}</color>\n");
         s.Append($"\n<b>Holding torque</b>   tau = sum( J_k^T m_k g ),  {a.payload_kg:0.0} kg payload\navailable = motor * ratio * efficiency (motor and efficiency assumed)\n\n      needs   available   SF\n");
