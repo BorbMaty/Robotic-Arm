@@ -10,7 +10,7 @@ const uint8_t STEP_SHIFT = 2, DIR_SHIFT = 5;
 const uint8_t DIR_MASK = 0b111 << DIR_SHIFT;
 const uint8_t ENABLE_PIN = 8;  // shared by all drivers, active LOW
 
-Protocol protocol(BOARD);  // 'A' or 'B', from platformio.ini
+Protocol protocol(BOARD);  // ASCII code of A or B, from platformio.ini
 
 /// Runs TICK_HZ times a second and makes the steps that are due.
 ISR(TIMER2_COMPA_vect) {
