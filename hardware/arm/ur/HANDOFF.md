@@ -46,7 +46,7 @@ Upper arm 110, forearm 100, wrist sideways -72.3, J4 to J6 axis 60.5, J5 axis to
 - The two NEMA 14 motors are not bought, their sizes are shop data.
 - Shafts to cut: J4 motor to 18.3 mm, J5 motor to 16 mm.
 - Test prints first: dowel, bearing and tooth fits, and the 35-wire ribbon in the J2 chamber.
-- Elbow cable: 1 free line of sight in 24 000, in the running gap. The control run of that test is not finished.
+- Elbow cable: 1 free line of sight in 24 000, in the running gap. The control run passed (5704 lines with the cap off).
 - Heat of the motors in the closed cans is not calculated.
 
 texts final

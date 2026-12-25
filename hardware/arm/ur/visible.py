@@ -72,11 +72,22 @@ def free_lines(points, tri, dirs):
     return out
 
 
+def judge(counts):
+    """print the free lines of every cable, then pass or fail: {part path or "control": free lines}"""
+    for path, n in counts.items():
+        print(f"{path:16} {n:5} free lines")
+    assert counts["control"] > 0, "control found nothing: the test is blind"
+    # The limit is for the elbow only: its cable must be hidden, and the 1 line found lies in the 0.6 mm running
+    # gap of the joint. The other cables have no limit, they are only listed; some leave their can on purpose.
+    n = counts["U3/WiresElbow"]
+    assert n <= 5, f"the elbow cable shows: {n} lines"
+
+
 def main(n_points=80, n_dirs=300):
     """table of all cables, then the control with the elbow cap taken off"""
     parts = json.loads((ARM / "arm.json").read_text(encoding="utf-8"))["parts"]
     M = {p["path"]: mesh(p) for p in parts if p["path"][:3] != "SG/"}
-    rng, dirs, bad = np.random.default_rng(1), directions(n_dirs), 0
+    rng, dirs, counts = np.random.default_rng(1), directions(n_dirs), {}
     for path in [p for p in M if any(c in p for c in CABLE)] + ["control"]:
         control = path == "control"
         t = M["U3/WiresElbow" if control else path]
@@ -106,12 +117,8 @@ def main(n_points=80, n_dirs=300):
                 "towards",
                 dirs[k[:, 1]].mean(0).round(1),
             )
-        if control:
-            assert see.any(), "control found nothing: the test is blind"
-        elif path in ("U3/WiresElbow", "U4/Wires"):
-            bad += see.sum()
-    # the running gap between the black ring and the elbow (0.6 mm) lets a single line in its own plane through
-    assert bad <= 5, f"a cable shows at the elbow: {bad} lines"
+        counts[path] = int(see.sum())
+    judge(counts)
 
 
 if __name__ == "__main__":

@@ -131,11 +131,23 @@ Test every drive alone on the bench first: the output unit goes in as one piece.
 | Controls (3.5 deg past the stops, gears and discs turned) | all found |
 | Interference between the links, 20 poses | matches the calculation; it found every clash that the CAD found |
 | Strength, `strength.py` | all inside the limits; closest: J2 pin seats 32.1 of 33 MPa, J2 lobes 64.2 of 68 |
-| Cable seen from outside, `visible.py` | elbow: see j3/README.md; the ribbon of J1 can be seen through the sensor window from close by |
+| Cable seen from outside, `visible.py` | elbow cable hidden: 1 free line, 5704 with the cap off (control); the other cables are listed below |
 | Meshes for Unity and the web page | volumes, box, gripper and a bent pose agree with the CAD |
 | STEP read back, STL closed and compared with the CAD | 131 and 109 files, no difference |
 
+Free lines of sight per cable, out of 24 000, zero pose, without the gripper. Only the elbow cable has a limit (5):
+
+| Joint | Wires | Ribbon | Other |
+|---|---|---|---|
+| J1 | 1 | 30, through the sensor window | foot wires 4326, they go down into the box |
+| J2 | 1 | 1 | |
+| J3 | 3 | 0 | elbow cable 1, in the 0.6 mm running gap |
+| J4 | 5 | 3 | |
+| J5 | 1 | 3 | |
+| J6 | 57 | 259, at the flange side | tool wires 3145, they leave through the flange on purpose |
+
 ## Open points
+- The J6 ribbon can be seen at the flange side (`img/arm_j6_cable_close.png`). It was not checked whether something can touch or snag it there. Mara decides.
 - Measure the multiplexer board. Buy the NEMA 14 only after comparing its drawing with `U_Params.ipt` (26 mm long, shaft up to 24 mm).
 - Test prints before the large parts: dowel, bearing and tooth fits (`FIT` rows in `cad/params.py`), a ribbon of 35 wires in the J2 chamber.
 - J4 can turn only up to about 6 deg upwards while the gripper points sideways; J5 only to 31 deg with J6 at 90. The collision check must stay on.

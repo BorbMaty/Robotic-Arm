@@ -41,7 +41,7 @@ Each end is held by one 2.5 mm tie: two notches in the can, a groove round the c
 | Strength at full motor torque, MPa | tooth root 39.7 (limit 45, second sun), contact 45 (68), pin seats 29.5 (33), hard stop 20 MPa (33), bearing 600 N at 4.5 N*m |
 
 ## Open points
-- **The elbow gap is closed:** the forearm tube now goes on inwards under the saddle of the purple cap. The line of sight test (`../visible.py`) leaves 1 free line of 24 000 to the elbow cable, inside the 0.6 mm running gap of the joint. **The control run (elbow cap taken off, which must find free lines) is not finished.**
+- **The elbow gap is closed:** the forearm tube now goes on inwards under the saddle of the purple cap. The line of sight test (`../visible.py`) leaves 1 free line of 24 000 to the elbow cable, inside the 0.6 mm running gap of the joint. The control run passed: with the elbow cap taken off it finds 5704 free lines.
 - Dowel, bearing and tooth fits are guesses until the test prints.
 - Wire diameter 1.3 mm and the smallest bend of 6.5 mm are assumed: try the ribbon before printing the housing.
 
