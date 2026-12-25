@@ -197,17 +197,20 @@ is enough.
 
 ```
 Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
-  -> TCA9548A I2C multiplexer 1 (address 0x70, in J1 beside the motor): encoders near the base
-       -> multiplexer 2 (address 0x71, in J5 beside the motor): encoders of the wrist
-     every encoder is an AS5600 (3.3 V, GND, SDA, SCL); channels per joint: hardware/arm/ur/README.md
+  -> multiplexer 1 (PCA9548, address 0x70, in J1 in front of the motor)
+       channel 0: J1    channel 1: J2    channel 2: J3    channel 3: J4
+       channel 7 -> multiplexer 2 (PCA9548, address 0x71, in J5 on the motor)
+                      channel 4: J5    channel 5: J6
+     every encoder is an AS5600 (3.3 V, GND, SDA, SCL)
 ```
 - Why a multiplexer: every AS5600 has the same fixed address (0x36), so six on one bus
   would collide. The TCA9548A switches one channel through at a time. Each channel is also a
   separate wire run, so the long arm cables don't all load one bus.
 - **Where they sit (2026-12-25):** multiplexer 1 in the J1 can beside the motor, multiplexer 2 in the J5 can. The second one saves
   wires in the wrist: one pair of bus wires passes J4 instead of a run per encoder. No encoder may be wired straight to the Pi: it
-  would answer at 0x36 together with whichever channel is switched on. For the same reason **switch off all channels of one
-  multiplexer before using the other**.
+  would answer at 0x36 together with whichever channel is switched on. 
+- **Multiplexer 2 hangs on channel 7 of multiplexer 1**, so it answers only while that channel is on. J1 to J4: write `1 << (joint - 1)`
+  to 0x70. J5 and J6: write `0x80` to 0x70, then `0x10` or `0x20` to 0x71.
 - **Set multiplexer 2 to 0x71 before it goes into the arm:** connect its pin A0 to 3.3 V, A1 and A2 stay on GND. Both answer at
   0x70 as bought.
 - Power them from **3.3 V**, not 5 V: the Pi's I2C pins are 3.3 V only, and 5 V pull-ups on
@@ -222,15 +225,16 @@ Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
 - **Pull-ups per channel:** the multiplexer isolates each channel, so the Pi's own pull-ups
   don't reach the encoders. Every channel needs pull-up resistors from SDA and SCL to 3.3 V,
   either on the AS5600 board or added. Measure each board unpowered (SDA to VCC, SCL to VCC):
-  if there is no resistor or it is above ~10 kohm, add **4.7 kohm** at the encoder end.
-  With the ~1 m wrist cable, weak pull-ups make the edges too slow and reads fail.
+  if there is no resistor, add **10 kohm** at the encoder end. Not 4.7 kohm: on the way to the wrist the pull-ups of the Pi, both
+  multiplexers, the trunk and the channel work in parallel, and the chips would have to sink more than the 3 mA they are rated for
+  (estimate in `hardware/arm/ur/README.md`).
 - **DIR pin:** tie it to GND (or to 3.3 V to reverse the count direction). Left floating on
   many cheap boards, it makes the angle jump.
 - Magnet: diametrically magnetised disc on the joint axis, sensor 0.5-3 mm from it
   (check the breakout's datasheet). Some shops call it "axial"; check it with the first
   board: turning the magnet one full turn must sweep the angle once through 0-360 deg.
 
-Check: `i2cdetect -y 1` shows 0x70 and 0x71; after selecting each channel, 0x36 appears.
+Check: `i2cdetect -y 1` shows 0x70; after writing `0x80` to it, 0x71 appears too; after selecting each encoder channel, 0x36 appears.
 
 ## Still to do (later phases)
 - Repeat section 6 and section 7 for every driver and motor.

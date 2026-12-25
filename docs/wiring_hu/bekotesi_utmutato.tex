@@ -612,7 +612,7 @@ A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elé
      \scriptsize 1.\ tű: 3,3\,V\\ \scriptsize 3.\ tű: SDA (GPIO2)\\
      \scriptsize 5.\ tű: SCL (GPIO3)\\ \scriptsize 6.\ tű: GND};
   \node[block, minimum height=46mm, minimum width=26mm, align=center] (mux) at (5.0,0)
-    {\textbf{PCA9548}\\(= TCA9548A)\\2 db: 0x70 (J1)\\és 0x71 (J5)\\[2pt]\scriptsize jeladónként\\ \scriptsize egy csatorna};
+    {\textbf{PCA9548}\\(= TCA9548A)\\2 db: 0x70 (J1)\\és 0x71 (J5)\\[2pt]\scriptsize J1--J4: 0x70, 0--3.\\ \scriptsize J5, J6: 0x71, 4--5.\\ \scriptsize 0x71: a 0x70 7.\ csat.};
   \draw[sig, <->] (pi.east) -- node[lbl, above] {3,3\,V, GND} node[lbl, below] {SDA, SCL} (mux.west);
 
   \foreach \i/\y in {0/2.0, 1/1.2, 2/0.4, 3/-0.4, 4/-1.2, 5/-2.0} {
@@ -625,7 +625,7 @@ A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elé
   \node[draw, dashed, rounded corners, align=left, font=\scriptsize, anchor=north west,
     text width=145mm] at (-1.3,-2.7)
     {Minden csatornán: SDA és SCL felhúzó ellenállás 3,3\,V-ra (ha a panelen nincs, vagy
-     $>\qty{10}{\kilo\ohm}$: \qty{4.7}{\kilo\ohm} a jeladó oldalán).\\
+     nem mérhető: \qty{10}{\kilo\ohm} a jeladó oldalán).\\
      DIR láb GND-re (vagy 3,3\,V-ra a számlálási irány megfordításához). Lebegve hagyva a szög ugrál.};
 \end{tikzpicture}
 \caption{A jeladók bekötése. Mind a hat AS5600 címe 0x36, ezért kell a multiplexer.}
@@ -638,8 +638,10 @@ A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elé
     vezetékszakasz is, így a hosszú karvezetékek nem terhelik együtt egy buszt.
   \item \textbf{Hol vannak (2026-12-25):} az 1.\ multiplexer a J1 házában, a motor mellett, a 2.\ a J5 házában. A második
     vezetéket spórol a csuklóban: a J4-en jeladónkénti vezeték helyett csak a busz megy át. Egyik jeladót sem szabad
-    közvetlenül a Pi-re kötni, mert a 0x36 címen az éppen bekapcsolt csatornával együtt válaszolna. Ugyanezért
-    \textbf{az egyik multiplexer minden csatornáját kapcsold ki, mielőtt a másikat használod}.
+    közvetlenül a Pi-re kötni, mert a 0x36 címen az éppen bekapcsolt csatornával együtt válaszolna. 
+  \item \textbf{Csatornák:} az 1.\ multiplexeren (0x70) a 0--3.\ csatorna a J1--J4 jeladója, a 7.\ csatorna megy a 2.\ multiplexerhez
+    (0x71), amelyen a 4.\ a J5, az 5.\ a J6. A 0x71 ezért csak akkor válaszol, ha a 7.\ csatorna be van kapcsolva.
+    J5-höz és J6-hoz előbb \texttt{0x80} megy a 0x70-re, utána \texttt{0x10} vagy \texttt{0x20} a 0x71-re.
   \item \textbf{A 2.\ multiplexert állítsd 0x71-re, mielőtt bekerül a karba:} az A0 lábát kösd 3,3\,V-ra, az A1 és az A2
     maradjon GND-n. Gyárilag mindkettő a 0x70 címen válaszol.
   \item \textbf{3,3\,V-ról tápláld őket, ne 5\,V-ról:} a Pi I\textsuperscript{2}C lábai csak
@@ -657,9 +659,9 @@ A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elé
     csatornákat, így a Pi saját felhúzó ellenállásai nem érnek el a jeladókig. Minden
     csatornán kell felhúzó ellenállás SDA-ról és SCL-ről 3,3\,V-ra, az AS5600 panelen vagy
     külön. Mérd meg minden panelt feszültségmentesen (SDA -- VCC, SCL -- VCC): ha nincs
-    ellenállás, vagy \qty{10}{\kilo\ohm} fölött van, tegyél be \textbf{\qty{4.7}{\kilo\ohm}}-ot
-    a jeladó oldalán. A kb.\ \qty{1}{\metre}-es csuklókábellel a gyenge felhúzás túl lassú
-    éleket ad, és az olvasás hibázik.
+    ellenállás, tegyél be \textbf{\qty{10}{\kilo\ohm}}-ot a jeladó oldalán. Ne \qty{4.7}{\kilo\ohm}-ot: a csuklóig a Pi, a két
+    multiplexer, a közös vezeték és a csatorna felhúzása párhuzamosan dolgozik, és a chipeknek a megengedett
+    \qty{3}{\milli\ampere}-nél több áramot kellene elnyelniük.
   \item \textbf{DIR láb:} kösd GND-re (vagy 3,3\,V-ra a számlálási irány megfordításához).
     Sok olcsó panelen lebegve hagyva a szög ugrál.
   \item \textbf{Mágnes:} átmérő mentén mágnesezett korong a csukló tengelyén, a szenzortól
@@ -670,7 +672,7 @@ A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elé
 
 \begin{checkbox}
 \textbf{Ellenőrzés:}\\
-\chk \texttt{i2cdetect -y 1} kiírja a 0x70-et és a 0x71-et.\\
+\chk \texttt{i2cdetect -y 1} kiírja a 0x70-et; ha \texttt{0x80}-at írsz rá, a 0x71 is megjelenik.\\
 \chk Minden csatorna kiválasztása után megjelenik a 0x36.
 \end{checkbox}
 

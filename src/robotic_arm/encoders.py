@@ -21,7 +21,9 @@ COUNTS_PER_TURN = 4096
 class Encoders:
     """Calibration of the six joint encoders (from the `[encoders]` config section)."""
 
-    zero_offset: np.ndarray  # rad: reading (after direction) when the joint is at q = 0
+    ratio: np.ndarray  # chip turns per joint turn (gear pair, > 1)
+    middle: np.ndarray  # rad: joint angle in the middle of its hard stop range
+    reading_at_middle: np.ndarray  # rad: raw chip angle with the joint there
     direction: np.ndarray  # +1 / -1 per joint
     arrival_tolerance: float  # rad
 
@@ -35,14 +37,21 @@ def load_encoders(path: Path = DEFAULT_CONFIG) -> Encoders:
         The calibration, angles converted to rad.
     Raises:
         FileNotFoundError, tomllib.TOMLDecodeError, KeyError: missing file or key.
-        ValueError: wrong list length, a sign that isn't +-1, or tolerance <= 0.
+        ValueError: wrong list length, a sign that isn't +-1, tooth counts that aren't positive pairs, or tolerance <= 0.
     """
     cfg = read_section(path, "encoders")
     tol_deg = float(cfg["arrival_tolerance_deg"])
     if tol_deg <= 0:
         raise ValueError(f"{path}: arrival_tolerance_deg must be > 0")
+    teeth = np.array(cfg["gear_teeth"], dtype=float)
+    if teeth.shape != (6, 2) or np.any(teeth <= 0):
+        raise ValueError(f"{path}: gear_teeth needs six pairs of positive tooth counts")
     return Encoders(
-        zero_offset=np.radians(six(cfg["zero_offset_deg"], "zero_offset_deg", path)),
+        ratio=teeth[:, 0] / teeth[:, 1],
+        middle=np.radians(six(cfg["middle_deg"], "middle_deg", path)),
+        reading_at_middle=np.radians(
+            six(cfg["reading_at_middle_deg"], "reading_at_middle_deg", path)
+        ),
         direction=signs(cfg["direction"], "direction", path),
         arrival_tolerance=np.radians(tol_deg),
     )
@@ -51,9 +60,9 @@ def load_encoders(path: Path = DEFAULT_CONFIG) -> Encoders:
 def counts_to_angles(enc: Encoders, counts) -> np.ndarray:
     """Joint angles from the six raw encoder readings.
 
-    Wrapped to (-pi, pi]. Unique because every joint range stays at least
-    `kinematics.SEAM_MARGIN_DEG` inside +-180 deg, so the wrap seam is never reached
-    (docs/wiring.md section 8: no homing needed).
+    The chip angle is wrapped before the division by the gear ratio, measured from the middle of the joint range.
+    Unique because the chip turns less than 360 deg between the hard stops (at most 349 deg, at J2),
+    so no homing is needed (docs/wiring.md section 8).
 
     Args:
         enc: calibration.
@@ -71,7 +80,8 @@ def counts_to_angles(enc: Encoders, counts) -> np.ndarray:
         or np.any(c >= COUNTS_PER_TURN)
     ):
         raise ValueError(f"need six readings in 0..{COUNTS_PER_TURN - 1}, got {counts}")
-    return wrap(enc.direction * c * (2 * np.pi / COUNTS_PER_TURN) - enc.zero_offset)
+    chip = wrap(c * (2 * np.pi / COUNTS_PER_TURN) - enc.reading_at_middle)
+    return enc.middle + enc.direction * chip / enc.ratio
 
 
 def check_arrival(enc: Encoders, q_commanded, q_measured) -> list[int]:
