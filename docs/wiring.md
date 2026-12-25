@@ -40,8 +40,11 @@ the mains part of `docs/psu.md`). **Update it in the same change** whenever this
 Why this layout:
 - **No separate E-stop (decided 2026-11-30): the inlet's mains switch is the power stop.**
   Switching it off cuts the 24 V, and the motors go limp after a short delay while the
-  PSU's capacitors discharge. Keep the switch within reach at the front of the desk. A raised arm
+  PSU's capacitors discharge. A raised arm
   drops when power is cut, so park it low while testing. The firmware has a software stop.
+- **Plug the box into a switched power strip that lies in front of you, outside the reach of the arm.** On the flat box the
+  inlet sits on the left wall towards the rear, so its own switch may be behind a moving arm. The strip's switch is the one to
+  hit in an emergency. It doesn't replace unplugging before you touch the mains side.
 - **The Pi doesn't share the servo's supply.** An MG996R stall pulls about 2.5 A in short
   bursts. On a shared 5 V rail those dips reset the Pi.
 - **Fuses on the 24 V branches** (5 A, automotive blade type): the PSU can deliver 15 A, which
@@ -65,8 +68,8 @@ Do this with the cord **unplugged**.
 2. Inlet (C021) to PSU: brown/live to `L`, blue/neutral to `N`, green-yellow to the `PE`
    (earth symbol). Reuse the donor leads (C029 fork terminals, C033 spade jumper) where they
    came from; take photos of the original wiring before you change anything.
-3. Check the fuse inside the inlet's drawer: for a 360 W PSU on 230 V, **3.15 A to 5 A slow-blow**
-   is typical. Note the rating you find in the inventory (C021).
+3. Check the fuse inside the inlet's drawer: for a 360 W PSU on 230 V, **4-5 A slow-blow (T)**,
+   as in `docs/psu.md`. Note the rating you find in the inventory (C021).
 4. Close the PSU's terminal cover if it has one.
 
 Check (cord still unplugged): continuity from the inlet's earth pin to the PSU `PE` terminal
@@ -81,10 +84,11 @@ that range. Switch off and unplug.
 Wires: at least **0.75 mm2 (18 AWG)** from the PSU to the fuses and shields. Thin
 breadboard jumpers are not for 24 V power.
 
-Everything here sits inside the printed base (`hardware/base/README.md`). The PSU's `V+`/`V-`
-terminals are on the mains side of the internal wall. Run the 24 V leads through the notch
-at the top of that wall, and **unplug the cord before taking the lid off**: the lid is what
-covers the mains terminals.
+Everything here sits inside the flat box (`hardware/base_ur/README.md`). The PSU's `V+`/`V-`
+terminals are on the mains side of the internal wall. Run the 24 V leads through the opening in
+that wall and close it round the wires with `LeadGate`. `TermCover` goes over the PSU terminals and
+`LidMains` over the whole mains bay. **Unplug the cord before taking off any lid**, and never switch
+on without all three in place.
 
 1. PSU `V+` to two inline fuse holders (5 A each). `V+` and `V-` below are the PSU terminals.
 2. Fuse 1 to the `+` screw terminal of both shields. Polarity is marked on the shield: **reversed polarity destroys the drivers.**
@@ -127,10 +131,17 @@ multimeter (DC V): 24 V +- 0.5 V across each shield's terminals and at the XL401
 Bench test 2026-12-14, Uno A: with the same command, Y (J2, C003) turns opposite to X and Z.
 Set the direction per joint in the phase-2 config.
 
-**Microstepping jumpers:** three jumpers under each driver (MS1, MS2, MS3). Put **all three
-on** for 1/16 step. That gives 200 x 16 = 3200 microsteps per motor revolution: smoother and
-quieter, and fine for the phase-1 test. 6 drivers x 3 = 18 jumper caps. The high-ratio joints
-may later need 1/8 step to reach a usable speed (`docs/mechanics.md`, "Speed").
+**Microstepping jumpers:** three jumpers under each driver (MS1, MS2, MS3). They depend on the firmware:
+
+| Firmware | MS1 | MS2 | MS3 | Step | Microsteps per motor turn |
+|---|---|---|---|---|---|
+| `jog` (phase-1 test) | on | on | on | 1/16 | 3200 |
+| `uno_a`, `uno_b` (the arm) | on | on | **off** | 1/8 | 1600 |
+
+**Take the MS3 jumper off all six drivers before the arm runs** (power off). `microstep = 8` in `config/arm.toml` must match:
+with 1/16 left in, every joint turns only half as far as commanded, and the collision check works with the wrong pose. 1/8 is
+needed because the high-ratio joints would be too slow at 1/16 (`docs/mechanics.md`, "Speed"). Settings: Allegro A4988
+datasheet, microstep resolution table.
 
 **Driver insertion:** jumpers first, then the A4988, with the `EN` pin matching the `EN`
 silk mark. Stick the heatsink on the driver IC (the square black chip), not on the pins.
@@ -192,8 +203,9 @@ Pass criteria:
 
 One AS5600 magnetic encoder per joint, at the joint **output**, read by the Pi. They are
 absolute within one turn, so the Pi knows every joint angle at power-on: **no limit switches
-and no homing run** (decided 2026-12-10). The joint ranges are all < 360 deg, so one turn
-is enough.
+and no homing run** (decided 2026-12-10). The chips are geared and
+turn faster than the joints, but every chip stays under one turn between the hard stops (J2 is the closest, 349 deg), so no
+turn is lost.
 
 ```
 Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
@@ -228,8 +240,10 @@ Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
   if there is no resistor, add **10 kohm** at the encoder end. Not 4.7 kohm: on the way to the wrist the pull-ups of the Pi, both
   multiplexers, the trunk and the channel work in parallel, and the chips would have to sink more than the 3 mA they are rated for
   (estimate in `hardware/arm/ur/README.md`).
-- **DIR pin:** tie it to GND (or to 3.3 V to reverse the count direction). Left floating on
-  many cheap boards, it makes the angle jump.
+- **DIR pin:** tie it to GND on all six boards. Left floating on many cheap boards, it makes the angle jump. If a joint counts
+  the wrong way, change its sign in `config/arm.toml` (`[encoders]`, `direction`), not the wire: the signs there assume GND.
+- **Calibrate before the first move of the arm (M7):** the software gives no joint angles until `reading_at_middle_deg` is
+  measured and `calibrated = true` is set in `config/arm.toml`.
 - Magnet: diametrically magnetised disc on the joint axis, sensor 0.5-3 mm from it
   (check the breakout's datasheet). Some shops call it "axial"; check it with the first
   board: turning the magnet one full turn must sweep the angle once through 0-360 deg.

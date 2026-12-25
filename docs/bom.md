@@ -1,6 +1,6 @@
 # Bill of materials
 
-Source of truth for what is on hand: `Component_Inventory.xlsx` (IDs `Cxxx`).
+Source of truth for what is on hand: `Component_Inventory.xlsx` (IDs `Cxxx`). It and `parts_to_get.txt` are kept locally, not in the repo.
 This file maps those parts to arm roles and lists what still has to be bought.
 Target: 6 stepper joints (UR3 layout, 2026-12-25) + gripper, 500 g payload at ~30 cm reach.
 Every gearbox is printed; sizes in `hardware/arm/ur/`. Prices: `docs/price-list.md`.

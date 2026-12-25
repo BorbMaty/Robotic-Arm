@@ -35,7 +35,7 @@ Order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requirements.md
 - `docs/` - wiring, PSU, BOM, mechanics, roadmap, the formulas behind the arm (`kinematics.md`); LaTeX guides in `assembly/base/`,
   `tests/m1_torque/` and `wiring_hu/` (Hungarian), build with `latexmk -pdf`
 - `tests/` - pytest suite
-- `Component_Inventory.xlsx` - parts on hand; `docs/bom.md` - roles and what to buy
+- `docs/bom.md` - parts, their roles and what to buy (`Component_Inventory.xlsx`, the list of parts on hand, is kept locally, not in the repo)
 
 ## Run
 ```sh

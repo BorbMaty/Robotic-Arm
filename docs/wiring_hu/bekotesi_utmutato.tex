@@ -57,7 +57,7 @@
 
 \title{Robotkar\\\large Bekötési útmutató}
 \author{robotic-arm projekt}
-\date{2026-12-11}
+\date{2026-12-25}
 
 \begin{document}
 \maketitle
@@ -144,9 +144,13 @@ Miért ez az elrendezés:
 \begin{itemize}
   \item \textbf{Nincs külön vészleállító (döntés: 2026-11-30): az aljzat hálózati kapcsolója a
     leállító.} Kikapcsolva megszűnik a 24\,V, és a motorok kis késéssel elengednek, ahogy
-    a tápegység kondenzátorai kisülnek. A kapcsoló legyen kéznél, az asztal elején. A
+    a tápegység kondenzátorai kisülnek. A
     felemelt kar áramszünetkor leesik, ezért teszteléskor tartsd alacsonyan. A firmware-ben
     van szoftveres leállítás.
+  \item \textbf{A dobozt kapcsolós elosztóba dugd, amely előtted, a kar hatókörén kívül van.} A lapos
+    dobozon az aljzat a bal oldalfalon, hátrafelé ül, így a saját kapcsolója a mozgó kar mögé
+    kerülhet. Vészhelyzetben az elosztó kapcsolóját nyomd meg. Ez nem helyettesíti a kábel
+    kihúzását, mielőtt a hálózati oldalhoz nyúlsz.
   \item \textbf{A Pi nem osztozik a szervó tápján.} Az MG996R megakadáskor rövid
     impulzusokban kb.\ \qty{2.5}{\ampere}-t vesz fel; közös 5\,V-os sínen ezek a
     feszültségletörések újraindítanák a Pi-t.
@@ -175,7 +179,7 @@ a Schuko dugó bármelyik irányban bedugható, így a nulla és a fázis felcse
   \item Fotózd le az eredeti bekötést, mielőtt bármit megváltoztatsz. A donor vezetékeket
     (C029 villás saruk, C033 késes áthidaló) oda használd fel, ahonnan származnak.
   \item Biztosíték az aljzat fiókjában: \qtyproduct{5 x 20}{\milli\metre}, \qty{250}{\volt},
-    lomha (T), \qtyrange{3.15}{5}{\ampere} egy \qty{360}{\watt}-os tápegységhez 230\,V-on.
+    lomha (T), \qtyrange{4}{5}{\ampere} egy \qty{360}{\watt}-os tápegységhez 230\,V-on.
     Ellenőrizd a bemeneti áramot a tápegység címkéjén, és írd be a talált értéket a
     leltárba (C021).
 \end{enumerate}
@@ -285,10 +289,11 @@ két füle.
 Vezeték: legalább \textbf{\qty{0.75}{\milli\metre\squared} (18 AWG)} a tápegységtől a
 biztosítékokig és a shieldekig. A vékony breadboard-vezetékek nem 24\,V-os tápra valók.
 
-Minden a nyomtatott alapdobozban van (\texttt{hardware/base/README.md}). A tápegység V$+$/V$-$
-kapcsai a belső fal hálózati oldalán vannak. A 24\,V-os vezetékeket a fal tetején lévő
-bevágáson vezesd át, és \textbf{a fedél levétele előtt húzd ki a tápkábelt}: a fedél takarja a
-hálózati kapcsokat.
+Minden a lapos dobozban van (\texttt{hardware/base\_ur/README.md}). A tápegység V$+$/V$-$
+kapcsai a belső fal hálózati oldalán vannak. A 24\,V-os vezetékeket a fal nyílásán vezesd át, és
+a nyílást zárd le körülöttük a \texttt{LeadGate} elemmel. A tápegység kapcsaira a
+\texttt{TermCover}, az egész hálózati rekeszre a \texttt{LidMains} kerül. \textbf{Bármelyik fedél
+levétele előtt húzd ki a tápkábelt}, és soha ne kapcsold be, ha a három közül valamelyik hiányzik.
 
 \begin{enumerate}
   \item Tápegység V$+$ két beépíthető (inline) biztosítéktartóra (\qty{5}{\ampere}
@@ -414,10 +419,18 @@ határához, és tönkremehet (felpúposodik vagy szétpattan).
 \end{table}
 
 \textbf{Mikrolépés-jumperek:} minden meghajtó alatt három jumper van (MS1, MS2, MS3).
-\textbf{Mind a hármat tedd fel}: 1/16 lépés. Ez $200 \times 16 = \num{3200}$ mikrolépés
-motorfordulatonként: simább és csendesebb, és megfelel az 1.\ fázis tesztjéhez. 6 meghajtó
-$\times$ 3 = 18 jumper. A nagy áttételű csuklókhoz később 1/8 lépés kellhet a használható
-sebességhez (\texttt{docs/mechanics.md}, ,,Speed'').
+A beállítás a firmware-től függ:
+\begin{itemize}
+  \item \texttt{jog} (az 1.\ fázis tesztje): mind a három fent, 1/16 lépés, \num{3200} mikrolépés
+    motorfordulatonként.
+  \item \texttt{uno\_a}, \texttt{uno\_b} (a kar): MS1 és MS2 fent, \textbf{MS3 levéve}, 1/8 lépés,
+    \num{1600} mikrolépés motorfordulatonként.
+\end{itemize}
+\warn{\textbf{Mielőtt a kar mozog, vedd le az MS3 jumpert mind a hat meghajtóról} (feszültségmentesen).
+A \texttt{config/arm.toml} \texttt{microstep = 8} értékének egyeznie kell a jumperekkel: ha 1/16 marad,
+minden csukló feleannyit fordul, mint kellene, és az ütközésvizsgálat rossz helyzettel számol.}
+Az 1/8 lépés azért kell, mert 1/16-on a nagy áttételű csuklók túl lassúak lennének
+(\texttt{docs/mechanics.md}, ,,Speed''). Forrás: Allegro A4988 adatlap, mikrolépés-táblázat.
 
 \textbf{Meghajtó behelyezése:} először a jumperek, utána az A4988, úgy, hogy az \texttt{EN}
 lába a shield \texttt{EN} feliratához essen. A hűtőbordát a meghajtó IC-re (a négyzet alakú
@@ -603,7 +616,8 @@ kb.\ \qty{75}{\celsius}-on lágyul).
 Csuklónként egy AS5600 mágneses jeladó a csukló \textbf{kimenetén}, a Pi olvassa. Egy
 fordulaton belül abszolút, így a Pi bekapcsoláskor tudja minden csukló szögét:
 \textbf{nincs végálláskapcsoló és nincs referenciafelvétel (homing)} (döntés: 2026-12-10).
-A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elég.
+A chipek áttétellel, a csuklónál gyorsabban forognak, de az ütközők között mindegyik egy fordulaton
+belül marad (a J2 a legszorosabb, \ang{349}), így nem vész el fordulat.
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}[>=Stealth, font=\small, node distance=6mm]
@@ -626,7 +640,7 @@ A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elé
     text width=145mm] at (-1.3,-2.7)
     {Minden csatornán: SDA és SCL felhúzó ellenállás 3,3\,V-ra (ha a panelen nincs, vagy
      nem mérhető: \qty{10}{\kilo\ohm} a jeladó oldalán).\\
-     DIR láb GND-re (vagy 3,3\,V-ra a számlálási irány megfordításához). Lebegve hagyva a szög ugrál.};
+     DIR láb mindig GND-re. Lebegve hagyva a szög ugrál.};
 \end{tikzpicture}
 \caption{A jeladók bekötése. Mind a hat AS5600 címe 0x36, ezért kell a multiplexer.}
 \label{fig:encoders}
@@ -662,8 +676,12 @@ A csuklók mozgástartománya mind kisebb \ang{360}-nál, így egy fordulat elé
     ellenállás, tegyél be \textbf{\qty{10}{\kilo\ohm}}-ot a jeladó oldalán. Ne \qty{4.7}{\kilo\ohm}-ot: a csuklóig a Pi, a két
     multiplexer, a közös vezeték és a csatorna felhúzása párhuzamosan dolgozik, és a chipeknek a megengedett
     \qty{3}{\milli\ampere}-nél több áramot kellene elnyelniük.
-  \item \textbf{DIR láb:} kösd GND-re (vagy 3,3\,V-ra a számlálási irány megfordításához).
-    Sok olcsó panelen lebegve hagyva a szög ugrál.
+  \item \textbf{DIR láb:} kösd GND-re mind a hat panelen. Sok olcsó panelen lebegve hagyva a
+    szög ugrál. Ha egy csukló rossz irányba számol, az előjelét a \texttt{config/arm.toml} fájlban írd át
+    (\texttt{[encoders]}, \texttt{direction}), ne a vezetéket kösd át: az ottani előjelek GND-re érvényesek.
+  \item \textbf{Kalibrálás a kar első mozgatása előtt (M7):} a szoftver addig nem ad csuklószöget, amíg a
+    \texttt{reading\_at\_middle\_deg} nincs megmérve, és a \texttt{calibrated = true} nincs beállítva a
+    \texttt{config/arm.toml} fájlban.
   \item \textbf{Mágnes:} átmérő mentén mágnesezett korong a csukló tengelyén, a szenzortól
     \qtyrange{0.5}{3}{\milli\metre}-re (nézd meg a breakout adatlapját). Egyes boltok
     ,,axiálisnak'' hívják; az első panellel ellenőrizd: a mágnes egy teljes fordulata

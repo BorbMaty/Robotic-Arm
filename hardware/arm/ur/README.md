@@ -9,7 +9,7 @@ Six joints in the layout of the UR3, 110 + 100 mm links, 500 g payload, on the f
 | Joint | Can, mm | Mass, kg | Ratio | Motor | SF at 0.70, masses x1.0 / x1.2 | Hard stops, deg | Software, deg | Sensor pocket sticks out |
 |---|---|---|---|---|---|---|---|---|
 | [J1](j1/README.md) | 100 x 125 | 1.38 | 11:1 | C003 | 382 deg/s2 at SF 2 | +-153 | +-148 | 0.4 mm |
-| [J2](j2/README.md) | 85 x 126 | 1.16 | **72:1** | C003 | **2.35 / 2.06** | -36 to 188 | -31 to 183 | 1.6 mm |
+| [J2](j2/README.md) | 85 x 126 | 1.16 | **72:1** | C003 | **2.35 / 2.06** | -36 to 188 | -31 to 175 (encoder seam, `config/arm.toml`) | 1.6 mm |
 | [J3](j3/README.md) | 72 x 109 | 0.82 | 42:1 | C004 | 2.88 / 2.58 | +-117 | +-112 | 4.9 mm |
 | [J4](j4/README.md) | 60 x 91 | 0.44 | 36:1 | C005 | 2.53 / 2.39 | -152 to 78 | -147 to 73 | 5.3 mm |
 | [J5](j5/README.md) | 54 x 88 | 0.38 | 25:1 | NEMA 14 | 2.73 / 2.65 | +-110 | +-105 | 5.5 mm |
@@ -17,7 +17,7 @@ Six joints in the layout of the UR3, 110 + 100 mm links, 500 g payload, on the f
 
 - Whole arm with gripper **4.64 kg**, printed parts counted solid. Reach 296 mm from the J2 axis to the grip point, shoulder 196 mm above the table.
 - Tipping on the box: **2.71 still, 1.90 with a 5 N push** (limits 2.0 and 1.5).
-- J2 with 66:1 instead: 2.15 / 1.89. 72:1 was the coordinator's recommendation and is **not yet confirmed by Mara**.
+- J2 with 66:1 instead: 2.15 / 1.89. 72:1 is confirmed by Mara (2026-12-25).
 - 54 % of the poses inside the software limits are free; the arm meets itself in 39 %, the box in 18 %, the table in 8 %. All numbers: `results.txt`.
 
 ## Wires per joint
