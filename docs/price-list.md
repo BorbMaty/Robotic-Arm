@@ -8,11 +8,11 @@ Shop pages were read for the bearings and belts; the rest is from search results
 | Bearings 6800 x6, 6801 x4, 6803 x4, 6804 x2, 6808 x2, 6809 x2, 6810 x2 | 22 | 192 | 192 | rulmentika.ro: 3, 3, 4, 5, 23, 21, 24 lei each. Only 7 pieces of 6810 in stock |
 | Bearing 6806 (30x42x7) | 2 | 20 | 50 | **estimated**, no shop checked |
 | Bearing 6811 (55x72x9) | 2 | 37 | 110 | eurobearingsbv.ro 18.24 each but sold out; 123roulement 10.80 EUR each |
-| Steel dowels, about 8 sizes | ~100 | 60 | 200 | **estimated**: about 0.5 to 1.2 lei each, but shops sell whole boxes |
+| Steel dowels, 14 sizes | 102 | 60 | 200 | **estimated**: about 0.5 to 1.2 lei each, but shops sell whole boxes, so 14 sizes can cost more |
 | NEMA 14, 35x35x26 mm | 2 | 84 | 210 | stepperonline 9.13 USD, Amazon.com.be 20.73 EUR |
 | MG996R servo, 180 deg | 1 | 30 | 30 | Sigmanortec 30.36 |
 | M3 heat-set inserts | 100 | 68 | 68 | 3dprintx.ro 68.02 |
-| M3 screws, about 170 | - | 30 | 80 | **estimated**; sort C014 first |
+| M3 screws, 163 | - | 30 | 80 | **estimated**; sort C014 first |
 | PCA9548 multiplexer | 1 | 7 | 10 | 7.44 last time |
 | 28 AWG silicone wire, about 45 m | - | 40 | 80 | **estimated** |
 | Fuse holders, fuses, 24 V wire, box screws | - | 40 | 70 | partly estimated; the encoder and stepper cables are dropped |

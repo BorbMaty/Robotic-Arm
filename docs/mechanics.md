@@ -6,9 +6,9 @@
 > | Joint | Axis | Motor | Ratio | Board slot | SF holding 0.5 kg |
 > |---|---|---|---|---|---|
 > | J1 base | vertical | C003 | 11 | Uno A, X | no holding load |
-> | J2 shoulder | lift | C003 | 72 (4 x 18) | Uno A, Y | 2.36 |
+> | J2 shoulder | lift | C003 | 72 (4 x 18) | Uno A, Y | 2.35 |
 > | J3 elbow | lift | C004 | 42 | Uno A, Z | 2.89 |
-> | J4 wrist lift | lift, parallel to J2 and J3 | C005 | 36 | Uno B, X | 2.56 |
+> | J4 wrist lift | lift, parallel to J2 and J3 | C005 | 36 | Uno B, X | 2.55 |
 > | J5 wrist turn | across J4 | NEMA 14, to buy | 25 | Uno B, Y | 2.74 |
 > | J6 tool roll | along the tool | NEMA 14, to buy | 5 | Uno B, Z | 2.86 |
 

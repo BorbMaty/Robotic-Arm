@@ -3,7 +3,7 @@
 ## UR-type arm (decided 2026-12-25, current plan)
 Mara chose the UR3 layout: three parallel lift joints and an offset wrist, standing on one flat 285 x 285 x 78 mm box.
 Design: `hardware/arm/ur/` (detail), `hardware/arm/ur_study/README.md` (why these sizes). It replaces the slim arm below, whose files stay as reference.
-Why: the heavy J2 and J3 motors sit closer to the shoulder, so J2 has a safety factor of 2.36 instead of 2.06 and the arm tips later.
+Why: the heavy J2 and J3 motors sit closer to the shoulder, so J2 has a safety factor of 2.35 instead of 2.06 and the arm tips later.
 
 - [x] Layout study: lengths, ratios, box size, arm 30 mm in front of the box centre.
 - [x] Detail design of all six joints with encoders, cable channels and both multiplexers (CAD).

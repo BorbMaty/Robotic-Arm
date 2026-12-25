@@ -59,10 +59,10 @@ def test_joints_past_a_mass_do_not_carry_it() -> None:
 
 
 def test_worst_holding_torque_matches_the_cad_script(jac) -> None:
-    """hardware/arm/ur/loads.py, which has its own code and every part of the CAD: J2 5.34, J3 2.55, J4 0.80, J5 0.51,
+    """hardware/arm/ur/loads.py, which has its own code and every part of the CAD: J2 5.37, J3 2.55, J4 0.80, J5 0.51,
     J6 0.11 N*m; J1 carries none. The grid here may miss a little of the worst case."""
     worst = torque_cases(CFG, DRIVES, KG, jac)["hold"].max(axis=0)
-    assert_allclose(worst, [0, 5.34, 2.55, 0.80, 0.51, 0.11], atol=0.03)
+    assert_allclose(worst, [0, 5.37, 2.55, 0.80, 0.51, 0.11], atol=0.03)
 
 
 def test_design_holds_500_g_with_margin() -> None:

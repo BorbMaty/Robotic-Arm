@@ -14,23 +14,23 @@ been measured, so the J2 load test still decides.
 
 | Question | Result | Target | Pass |
 |---|---|---|---|
-| J2 / J3 / J4 holding, CAD masses, 70 % | SF 2.36 / 2.89 / 2.56 | 2 | yes |
-| J2 / J3 / J4 holding, 20 % heavier, 70 % | SF 2.07 / 2.59 / 2.43 | 1.5 | yes |
-| J2 / J3 / J4 holding, CAD masses, 60 % | SF 2.02 / 2.48 / 2.19 | 2 | yes, J2 barely |
+| J2 / J3 / J4 holding, CAD masses, 70 % | SF 2.35 / 2.89 / 2.55 | 2 | yes |
+| J2 / J3 / J4 holding, 20 % heavier, 70 % | SF 2.06 / 2.59 / 2.42 | 1.5 | yes |
+| J2 / J3 / J4 holding, CAD masses, 60 % | SF 2.02 / 2.47 / 2.19 | 2 | yes, J2 barely |
 | J2 / J3 / J4 holding, 20 % heavier, 60 % | SF 1.77 / 2.22 / 2.08 | 1.5 | yes |
-| Tipping, worst pose, still | 2.74 (2.62 heavier) | 2 | yes |
-| Tipping with the normal 0.3 s ramp | 2.56 (2.46) | 1.5, as for the push | yes |
-| Tipping with a 5 N push down | 1.91 (1.89) | 1.5 | yes |
-| Tipping in a 0.05 s stop | 1.82 (1.75) | above 1: never used, see finding 1 | yes |
+| Tipping, worst pose, still | 2.73 (2.62 heavier) | 2 | yes |
+| Tipping with the normal 0.3 s ramp | 2.56 (2.47) | 1.5, as for the push | yes |
+| Tipping with a 5 N push down | 1.91 (1.90) | 1.5 | yes |
+| Tipping in a 0.05 s stop | 1.82 (1.76) | above 1: never used, see finding 1 | yes |
 
 SF = torque the joint can give / torque it needs. Below 1 the motor slips. J5 and J6 have at least 2.7 when holding. The box weights in the
 tipping rows are partly estimated (1.2 kg of print), until the box is designed.
 
-Two programs agree: `hardware/arm/ur/loads.py` has its own code and every single CAD part, and gives J2 2.36 and tipping 2.71 / 1.89.
+Two programs agree: `hardware/arm/ur/loads.py` has its own code and every single CAD part, and gives J2 2.35 and tipping 2.71 / 1.90.
 
 ## What to measure
 
-**J2 load test:** the worst holding torque is 5.34 N*m at J2 and 2.54 N*m at J3. So on the bench J2 should hold **10.7 N*m** and J3
+**J2 load test:** the worst holding torque is 5.36 N*m at J2 and 2.55 N*m at J3. So on the bench J2 should hold **10.7 N*m** and J3
 **5.1 N*m** (SF 2). With 20 % heavier parts, SF 1.5 needs 9.1 and 4.3 N*m. Less than 8.0 N*m at J2 means SF below 1.5 even with the CAD
 masses. Example: 10.7 N*m is 3.6 kg on a 0.30 m lever.
 
@@ -39,8 +39,8 @@ Safe payload by efficiency (largest mass that keeps SF 2 / SF 1.5 on every joint
 | Efficiency | CAD masses | 20 % heavier |
 |---|---|---|
 | 70 % | 0.69 / 0.95 kg | 0.56 / 0.95 kg |
-| 60 % | 0.52 / 0.82 kg | 0.28 / 0.78 kg |
-| 54 % | 0.35 / 0.72 kg | 0.12 / 0.62 kg |
+| 60 % | 0.51 / 0.82 kg | 0.28 / 0.78 kg |
+| 54 % | 0.35 / 0.72 kg | 0.11 / 0.62 kg |
 
 ## The gripper
 

@@ -122,19 +122,19 @@ With the arm level at the zero pose $J_{z,k}$ is just the distance from the shou
 
 | Part | m [kg] | x [m] | m x [kg m] |
 |---|---|---|---|
-| J2 drive and upper arm | 1.006 | 0.001 | 0.0013 |
-| J3 drive | 0.598 | 0.107 | 0.0641 |
-| J3 output and forearm | 0.220 | 0.115 | 0.0254 |
-| J4 drive and output | 0.437 | 0.208 | 0.0910 |
+| J2 drive and upper arm | 1.007 | 0.001 | 0.0013 |
+| J3 drive | 0.562 | 0.107 | 0.0602 |
+| J3 output and forearm | 0.260 | 0.115 | 0.0298 |
+| J4 drive and output | 0.439 | 0.208 | 0.0914 |
 | J5 drive and output | 0.381 | 0.209 | 0.0798 |
-| J6 drive, output and flange | 0.347 | 0.211 | 0.0733 |
+| J6 drive, output and flange | 0.349 | 0.211 | 0.0738 |
 | Gripper | 0.118 | 0.273 | 0.0322 |
 | **Payload** | 0.500 | 0.297 | **0.1482** |
-| Sum | | | 0.515 |
+| Sum | | | 0.517 |
 
-$\tau_2 = 9.81 \cdot 0.515 = 5.06$ N m, available $0.25 \cdot 72 \cdot 0.7 = 12.60$ N m, so $SF = 2.49$. The worst case is a little worse:
-with the wrist tilted 45 deg down (J4) the tool reaches 32 mm further out, J2 needs **5.34 N m** and $SF = 2.36$.
-In the example pose J2 needs 3.44 N m and J3 2.04 N m.
+$\tau_2 = 9.81 \cdot 0.517 = 5.07$ N m, available $0.25 \cdot 72 \cdot 0.7 = 12.60$ N m, so $SF = 2.49$. The worst case is a little worse:
+with the wrist tilted 45 deg down (J4) the tool reaches 32 mm further out, J2 needs **5.36 N m** and $SF = 2.35$.
+In the example pose J2 needs 3.45 N m and J3 2.04 N m.
 
 The heavy J2 motor sits on the shoulder axis and weighs nothing for J2: that is why the UR layout carries more with the same motor.
 
@@ -166,7 +166,7 @@ For every edge of the footprint, $d_k$ is the distance of mass $k$ from the edge
 
 $$SF_{tip} = \frac{\sum_{d_k > 0} m_k\,g\,d_k}{\sum_{d_k < 0} m_k\,g\,|d_k|}$$
 
-Below 1 the box tips. Lowest value over all free poses with 500 g: **2.74**, and **1.91** with an extra
+Below 1 the box tips. Lowest value over all free poses with 500 g: **2.73**, and **1.91** with an extra
 5 N push down at the grip point. The worst poses are the level arm with the wrist tilted 45 deg down, because the offset
 wrist then reaches furthest. This assumes a hard, flat floor. A sudden stop: `docs/simulation-report.md`.
 
