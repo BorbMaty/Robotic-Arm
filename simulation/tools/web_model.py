@@ -1,7 +1,7 @@
 """Make the 3D model of the touchscreen page from the CAD meshes exported for Unity.
 
 Run after every CAD export: `uv run python simulation/tools/web_model.py`.
-Reads simulation/Assets/Models, writes src/robotic_arm/web/model.json and model.bin (both out of git).
+Reads simulation/Assets/Models_UR, writes src/robotic_arm/web/model.json and model.bin (both out of git).
 
 The full meshes (about 440 000 triangles) are too much for the Raspberry Pi 4. All parts that move together and
 share a colour become one mesh, triangles nobody can see from outside are dropped, and details finer than CELL_MM are merged: one pixel of the 7" display shows about 1 mm.
@@ -12,10 +12,10 @@ from pathlib import Path
 
 import numpy as np
 
-from robotic_arm.kinematics import Arm, load_arm
+from robotic_arm.kinematics import Arm, forward, load_arm
 
 ROOT = Path(__file__).resolve().parents[2]
-MODELS = ROOT / "simulation/Assets/Models"
+MODELS = ROOT / "simulation/Assets/Models_UR"
 OUT = ROOT / "src/robotic_arm/web"
 CELL_MM = 0.8
 PIXEL_MM = 2.0  # grid of the visibility test
@@ -30,9 +30,11 @@ COLOURS = {
 }
 
 
-def colour(file: str) -> str:
-    """Colour group of a part file, "white" if no rule matches."""
-    name = file.lower()
+def colour(part: dict) -> str:
+    """Colour group of a part: the one in the export, else by its file name, "white" if no rule matches."""
+    if "colour" in part:
+        return part["colour"]
+    name = part["file"].lower()
     for group, words in COLOURS.items():
         if any(w.lower() in name for w in words.split()):
             return group
@@ -174,11 +176,11 @@ def check(export: dict, arm: Arm, corners: np.ndarray, nodes: set[str]) -> None:
         raise ValueError(
             f"no mesh for {sorted(missing)}: were the gripper parts renamed?"
         )
-    reach_mm = (arm.upper_arm + arm.forearm + arm.tool) * 1000
+    grip_mm = (forward(arm, np.zeros(6))[:3, 3] - [0, 0, arm.shoulder_height]) * 1000
     for what, got, want in (
         ("mesh size", [*corners.min(0), *corners.max(0)], export["bbox_mm"]),
         ("shoulder height", export["origin_m"][2] * 1000, arm.shoulder_height * 1000),
-        ("grip point", export["grip_mm"], [reach_mm, arm.side_offset * 1000, 0]),
+        ("grip point", export["grip_mm"], grip_mm),
     ):
         if np.abs(np.subtract(got, want)).max() > LIMIT_MM:
             raise ValueError(
@@ -211,7 +213,7 @@ def main() -> None:
             points, normals = read_obj(MODELS / name / part["obj"])
             before += len(points)
             points = points @ m[:3, :3].T * data["obj_unit_mm"] + m[:3, 3] + shift
-            group = groups.setdefault((node, colour(part["file"])), [])
+            group = groups.setdefault((node, colour(part)), [])
             group.append((points, normals @ m[:3, :3].T))
             if name == "Arm":
                 arm_corners.append(points.reshape(-1, 3))

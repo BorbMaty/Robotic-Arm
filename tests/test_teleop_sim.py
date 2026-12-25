@@ -4,7 +4,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
-from old_arm import OLD_ARM
 
 from robotic_arm.kinematics import forward, load_arm
 from robotic_arm.sim import TOOL_DOWN
@@ -42,10 +41,10 @@ def test_gimbal_lock_keeps_the_rotation(pitch) -> None:
 
 
 @pytest.fixture
-def ui(request):
-    """A simulator with the configured arm (or the parametrized one), closed after the test."""
+def ui():
+    """A simulator with the configured arm, closed after the test."""
     plt.switch_backend("Agg")
-    ui = make_ui(getattr(request, "param", None) or load_arm())
+    ui = make_ui(load_arm())
     # Agg redraws the whole 3D figure on every set_val (~13 per event, tens of seconds
     # per test); the tests only check values, so skip drawing.
     ui.fig.canvas.draw_idle = lambda *args, **kwargs: None
@@ -61,7 +60,7 @@ def _joints(ui) -> np.ndarray:
 def test_roll_drag_at_gimbal_lock_does_not_accumulate(ui) -> None:
     """Regression (maiev-review): at pitch -90 deg, dragging roll 1..10 deg used to spin
     the tool by 1 + 2 + ... + 10 = 55 deg, because each event re-read roll into yaw."""
-    for s, v in zip(ui.joint_sliders, [0, 30, -60, 0, 30, 0], strict=True):
+    for s, v in zip(ui.joint_sliders, [0, 60, -90, 30, 0, 0], strict=True):
         s.set_val(v)  # tool horizontal along +X: pitch -90 (gimbal lock)
     _, pitch, yaw = (s.val for s in ui.pose_sliders[3:])
     assert_allclose(pitch, -90, atol=1e-6)
@@ -71,7 +70,6 @@ def test_roll_drag_at_gimbal_lock_does_not_accumulate(ui) -> None:
     assert_allclose(rot, rpy_to_rot(*np.radians([10, pitch, yaw])), atol=1e-9)
 
 
-@pytest.mark.parametrize("ui", [OLD_ARM], indirect=True)
 def test_pose_sweep_never_jumps_a_joint(ui) -> None:
     """Small pose-slider steps never move a joint more than MAX_STEP_DEG: a branch switch
     (reproduced by maiev-review on this sweep, J5 346 deg) is refused instead."""

@@ -1,11 +1,10 @@
-"""Tests for robotic_arm.loads: torques against docs/mechanics.md and hand calculations."""
+"""Tests for robotic_arm.loads: torques against the CAD load script and hand calculations."""
 
 from dataclasses import replace
 
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
-from old_arm import OLD_ARM
 
 from robotic_arm.kinematics import forward, load_arm
 from robotic_arm.loads import (
@@ -28,26 +27,14 @@ from robotic_arm.motion import load_drives
 ARM = load_arm()
 DRIVES = load_drives()
 CFG = load_loads()
-# The point masses of docs/mechanics.md, "Assumptions" and "Torque per joint".
-DOCS = [
-    Mass("upper arm", 2, (0.055, 0, 0), 0.15),
-    Mass("elbow", 2, (0.11, 0, 0), 0.60),
-    Mass("forearm", 3, (0.05, 0, 0), 0.15),
-    Mass("cables", 3, (0.05, 0, 0), 0.05),
-    Mass("J4 drive", 3, (0.03, 0, 0), 0.49),
-    Mass("J5 drive", 4, (0, 0, 0), 0.25),
-    Mass("J6 drive", 5, (0.057, 0, 0), 0.25),
-    Mass("gripper", 6, (0.07, 0, 0), 0.12),
-    Mass("payload", 6, (0.10, 0.02, 0), 0.50),
-]
-KG = np.array([m.kg for m in DOCS])
+PARTS = masses(CFG, "expected", 0.5)
+KG = np.array([m.kg for m in PARTS])
 
 
 @pytest.fixture(scope="module")
 def jac() -> np.ndarray:
-    """Jacobians of the docs masses over the whole pose grid (docs/mechanics.md still
-    describes the arm before the slim redesign)."""
-    return np.array([jacobians(OLD_ARM, q, DOCS)[1] for q in sample_poses(OLD_ARM)])
+    """Jacobians of the arm's masses over the whole pose grid."""
+    return np.array([jacobians(ARM, q, PARTS)[1] for q in sample_poses(ARM)])
 
 
 def test_jacobian_matches_forward_kinematics() -> None:
@@ -65,17 +52,17 @@ def test_jacobian_matches_forward_kinematics() -> None:
 
 
 def test_joints_past_a_mass_do_not_carry_it() -> None:
-    """The elbow drive loads J1 and J2 only."""
-    _, j = jacobians(ARM, np.radians([10, 20, 30, 40, 50, 60]), DOCS)
-    assert np.any(j[1, :, 1] != 0) and not np.any(j[1, :, 2:])
+    """The elbow drive rides on the upper arm, so it loads J1 and J2 only."""
+    k = [m.name for m in PARTS].index("J3 drive")
+    _, j = jacobians(ARM, np.radians([10, 20, 30, 40, 50, 60]), PARTS)
+    assert np.any(j[k, :, 1] != 0) and not np.any(j[k, :, 2:])
 
 
-def test_worst_holding_torque_matches_mechanics_table(jac) -> None:
-    """docs/mechanics.md: J2 4.74, J3 2.05, J4 and J5 0.71, J6 0.10 N*m; J1 carries none.
-
-    J4 is slightly above the table, which leaves out the payload's 20 mm offset there."""
+def test_worst_holding_torque_matches_the_cad_script(jac) -> None:
+    """hardware/arm/ur/loads.py, which has its own code and every part of the CAD: J2 5.34, J3 2.55, J4 0.80, J5 0.51,
+    J6 0.11 N*m; J1 carries none. The grid here may miss a little of the worst case."""
     worst = torque_cases(CFG, DRIVES, KG, jac)["hold"].max(axis=0)
-    assert_allclose(worst, [0, 4.74, 2.05, 0.71, 0.71, 0.10], atol=0.02)
+    assert_allclose(worst, [0, 5.34, 2.55, 0.80, 0.51, 0.11], atol=0.03)
 
 
 def test_design_holds_500_g_with_margin() -> None:
@@ -98,18 +85,19 @@ def test_start_torque_of_a_single_mass() -> None:
     only_j1[:, :, 1:] = 0
     tau = torque_cases(CFG, DRIVES, np.array([1.0]), only_j1[None])["start/stop"][0, 0]
     speed = DRIVES.max_step_rate_hz / DRIVES.steps_per_rad[0]
-    r2 = 0.3902**2
+    r2 = 0.2965**2 + 0.0723**2
     assert_allclose(tau, r2 * speed / CFG["forces"]["start_time_s"])
 
 
 def test_allowed_mass_just_meets_the_limit(jac) -> None:
-    """With the elbow at its allowed mass, the worst joint sits exactly at the limit."""
+    """With the J4 drive at its allowed mass, the worst joint sits exactly at the limit."""
     limit = capacity(CFG, DRIVES) / 1.5
     kg = KG.copy()
-    kg[1] = allowed_mass(1, KG, jac, limit)
+    k = [m.name for m in PARTS].index("J4 drive")
+    kg[k] = allowed_mass(k, KG, jac, limit)
     worst = torque_cases(CFG, DRIVES, kg, jac)["hold"].max(axis=0)
     assert_allclose((worst / limit).max(), 1)
-    assert allowed_mass(1, KG, jac, limit / 10) == 0  # the others alone are too heavy
+    assert allowed_mass(k, KG, jac, limit / 10) == 0  # the others alone are too heavy
 
 
 def test_a_mass_on_the_turret_has_no_holding_limit() -> None:
@@ -124,18 +112,19 @@ def test_tipping_of_one_mass_by_hand() -> None:
     holds with 4 * 0.1 and the mass tips with 1 * 0.21, so the factor is 1.90."""
     cfg = {
         "base": {
-            "turret_kg": 4.0,
-            "box_kg": 0.0,
-            "box_x": 0.0,
+            "foot_kg": 1.0,
+            "box": [[0.05, 0, 1.5], [-0.05, 0, 1.5]],
             "footprint": [[0.1, 0.1], [-0.1, 0.1], [-0.1, -0.1], [0.1, -0.1]],
         }
     }
-    arm = replace(OLD_ARM, side_offset=0.0)
-    part = [Mass("tip", 6, (ARM.tool, 0, 0), 1.0)]
-    assert_allclose(tipping_factor(cfg, arm, part)[0], 0.4 / 0.21)
+    # Without the wrist offsets, and stretched: the wrist can only make it shorter.
+    arm = replace(ARM, wrist_side=0.0, wrist_rise=0.0, tool=0.10)
+    part = [Mass("tip", 6, (arm.tool, 0, 0), 1.0)]
+    assert_allclose(tipping_factor(cfg, arm, part)[0], 0.4 / 0.21, rtol=0.01)
     # The same force as a push on a weightless part tips the same.
     weightless = [replace(part[0], kg=0.0)]
-    assert_allclose(tipping_factor(cfg, arm, weightless, push_n=G)[0], 0.4 / 0.21)
+    pushed = tipping_factor(cfg, arm, weightless, push_n=G)[0]
+    assert_allclose(pushed, tipping_factor(cfg, arm, part)[0])
     # Inertia: J2 speeding up at 10 rad/s^2 throws the mass straight up or down, a = 10 * 0.31 m/s^2.
     pos, jac = jacobians(arm, np.zeros(6), part)
     accel = np.array([0, 10.0, 0, 0, 0, 0])
@@ -151,7 +140,7 @@ def test_tipping_of_one_mass_by_hand() -> None:
 
 @pytest.mark.parametrize(
     ("old", "new"),
-    [("after_joint = 2", "after_joint = 7"), ("light_kg = 0.230", "light_kg = -1")],
+    [("after_joint = 2", "after_joint = 7"), ("light_kg = 0.094", "light_kg = -1")],
 )
 def test_bad_load_config_is_refused(tmp_path, old, new) -> None:
     """A typo in a joint number or a negative mass fails at load."""
@@ -164,10 +153,9 @@ def test_bad_load_config_is_refused(tmp_path, old, new) -> None:
 
 
 def test_j2_bearing_ignores_the_drive_that_holds_it() -> None:
-    """1 kg on the arm plane tilts the race with 1 kg * g * overhang; a mass on the J1
-    turret adds nothing."""
-    parts = [Mass("turret", 1, (0, -0.1, 0), 5.0), Mass("arm", 2, (0.1, 0, 0), 1.0)]
-    q = np.zeros((1, 6))
-    pos = np.array([jacobians(ARM, q[0], parts)[0]])
-    cfg = {"j2_bearing": {"overhang": 0.05}}
-    assert_allclose(j2_bearing_load(cfg, ARM, q, pos, parts), [G, 0.05 * G])
+    """1 kg on the arm plane tilts the race with 1 kg * g * its distance; a mass on the J1
+    head adds nothing."""
+    parts = [Mass("head", 1, (0, -0.1, 0), 5.0), Mass("arm", 2, (0.1, 0, 0), 1.0)]
+    pos = np.array([jacobians(ARM, np.zeros(6), parts)[0]])
+    cfg = {"j2_bearing": {"side": 0.05}}
+    assert_allclose(j2_bearing_load(cfg, pos, parts), [G, 0.05 * G])

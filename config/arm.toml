@@ -1,32 +1,30 @@
 # Arm geometry, joint limits, drives and encoders (one file: the arm's calibration).
-# Frame: origin at the base's bottom centre, Z up, arm along +X at the zero pose
-# (same as hardware/arm/Arm_Skeleton.ipt). Lengths in metres.
+# Frame: origin on the J1 axis at table height, Z up, arm along +X at the zero pose
+# (same as hardware/arm/ur/). Lengths in metres.
 
 [geometry]
-# Slim arm, CAD values (hardware/arm/slim/README.md, 2026-12-23).
-# Table to shoulder axis: 174.4 mm of J1 on the 6 mm tile of the base box.
-shoulder_height = 0.1804
-upper_arm = 0.09 # shoulder axis to elbow axis (L2)
-forearm = 0.2002 # elbow axis to wrist centre (L3)
-tool = 0.10 # wrist centre to grip point (L_tool, signed-off maximum, 2026-12-22)
-# Sideways shift of the arm plane from the base axis: the slim arm has none.
-side_offset = 0.0
+# UR-type arm, CAD values (hardware/arm/ur_study/shapes.py, 2026-12-25).
+shoulder_height = 0.196 # table to J2 axis: 78 mm box + 118 mm
+upper_arm = 0.110 # J2 to J3 axis
+forearm = 0.100 # J3 to J4 axis
+wrist_side = -0.0723 # J5 axis beside the middle plane of the arm, + = left
+wrist_rise = 0.0605 # J4 axis to J6 axis, along J5
+tool = 0.0865 # J5 axis to grip point
 
 [limits]
-# Soft limits per joint J1..J6, degrees: 3 deg inside the hard stops of the CAD
-# (+-153, -22/202, +-117, +-95, +-100, +-95). Only the J4 stop is confirmed by Mara, the
-# others are proposals. Every limit must stay within +-175 deg (kinematics.SEAM_MARGIN_DEG:
-# keeps the encoder's +-180 seam unreachable), so J2 stops at 175, not at 199.
-min_deg = [-150, -19, -114, -92, -97, -92]
-max_deg = [150, 175, 114, 92, 97, 92]
-# Lowest height (m) the elbow, wrist centre and grip point may pass through; the table is
+# Soft limits per joint J1..J6, degrees: 5 deg inside the hard stops of the CAD (hardware/arm/ur/loads.py, LIMIT:
+# +-153, -36/188, +-117, -152/78, +-110, +-112). Every limit must stay within +-175 deg (kinematics.SEAM_MARGIN_DEG:
+# keeps the encoder's +-180 seam unreachable), so J2 stops at 175, not at 183.
+min_deg = [-148, -31, -112, -147, -105, -107]
+max_deg = [148, 175, 112, 73, 105, 107]
+# Lowest height (m) the elbow, wrist and grip point may pass through; the table is
 # z = 0. 1 mm below it, so a target on the table isn't refused for step rounding.
 min_height = -0.001
 
 [drives]
 # Read by robotic_arm.motion.load_drives(). One entry per joint J1..J6.
-# Total ratios (motor turns per output turn), hardware/arm/slim/README.md. J5 = belt 80/18 x 7.
-gear_ratio = [11, 66, 42, 25, 31.11111111, 5]
+# Total ratios (motor turns per output turn), hardware/arm/ur/README.md. J2 = 4 (planetary 15/15/45) x 18 (cycloid).
+gear_ratio = [11, 72, 42, 36, 25, 5]
 motor_steps_per_rev = 200 # 1.8 deg full step, every NEMA 17 / 14 on hand
 # 1/8 step: what docs/mechanics.md ("Speed") plans for the high-ratio joints. The phase-1
 # jumpers are set to 1/16 (docs/wiring.md); this value must match the jumpers.
@@ -36,7 +34,7 @@ microstep = 8
 # faster start can skip steps. Raise it to what M4 measures once moves have a ramp.
 max_step_rate_hz = 2400
 # +1 or -1: flips a joint whose motor turns the wrong way for a positive angle. Set each
-# while wiring (jog +, check the joint moves in the +q direction of hardware/arm/README.md).
+# while wiring (jog +, check the joint moves in the +q direction of hardware/arm/ur/README.md).
 direction = [1, 1, 1, 1, 1, 1]
 
 [encoders]

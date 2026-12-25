@@ -2,136 +2,156 @@
 # Kept apart from arm.toml: that file calibrates the real arm, this one holds design numbers.
 #
 # after_joint: the last joint that moves this mass (2 = rides on the upper arm, 6 = on the tool).
-# x: distance along that link. 1 and 2 start at the shoulder, 3 at the elbow, 4-6 at the wrist
-#    centre. y: sideways from the arm plane, z: up when the arm is at its zero pose.
+# x, y, z: place in the frame of that link (kinematics.link_frames): 1 and 2 start at the shoulder, 3 at the elbow,
+#    4 on the J4 axis, 5 on the J5 axis at the same height, 6 where the J5 and J6 axes meet. Zero pose: x forward, y left, z up.
 # source: measured, slicer, cad or estimate. Replace estimates as docs/measurements.md fills up.
 
-# CAD masses of the slim arm (hardware/arm/slim/masses.json, 2026-12-23), summed per joint and link.
-# expected: printed parts solid. heavy: +20 %. light: -20 %, an estimate for prints with infill.
-# Wires between the joints and covers are not in the CAD masses.
+# CAD masses of the UR-type arm (hardware/arm/ur/masses.json, 2026-12-25), summed per link and joint by
+# simulation/tools/ur_masses.py. expected: printed parts solid. heavy: +20 %. light: -20 %, an estimate for prints
+# with infill. Threaded inserts, solder and glue (about 30 g) and the wires between the joints are not in it.
 
 [[mass]]
-name = "J2 shoulder drive, fixed side"
+name = "J1 drive and head"
+after_joint = 1
+x = 0.0001
+y = 0.0021
+z = -0.0127
+light_kg = 0.859
+expected_kg = 1.074
+heavy_kg = 1.288
+source = "cad"
+
+[[mass]]
+name = "J2 output"
 after_joint = 1
 x = -0.0001
-y = -0.0093
-z = -0.0021
-light_kg = 0.763
-expected_kg = 0.954
-heavy_kg = 1.145
+y = 0.0834
+z = 0.0000
+light_kg = 0.119
+expected_kg = 0.149
+heavy_kg = 0.179
 source = "cad"
 
-# masses.json holds these parts at q2 = +90 deg; turned back to the zero pose here (2026-12-24).
 [[mass]]
-name = "J2 output and upper arm link"
+name = "J2 drive and upper arm"
 after_joint = 2
-x = 0.0183
-y = 0.0464
+x = 0.0013
+y = 0.1211
+z = 0.0001
+light_kg = 0.805
+expected_kg = 1.006
+heavy_kg = 1.208
+source = "cad"
+
+[[mass]]
+name = "J3 drive"
+after_joint = 2
+x = 0.1072
+y = 0.0966
 z = -0.0003
-light_kg = 0.230
-expected_kg = 0.287
-heavy_kg = 0.345
+light_kg = 0.478
+expected_kg = 0.598
+heavy_kg = 0.717
 source = "cad"
 
 [[mass]]
-name = "J3 side on the upper arm"
-after_joint = 2
-x = 0.0900
-y = 0.0290
-z = -0.0000
-light_kg = 0.085
-expected_kg = 0.106
-heavy_kg = 0.127
-source = "cad"
-
-[[mass]]
-name = "J3 elbow drive"
+name = "J3 output and forearm"
 after_joint = 3
-x = 0.0018
-y = -0.0047
-z = -0.0001
-light_kg = 0.434
-expected_kg = 0.542
-heavy_kg = 0.651
+x = 0.0054
+y = 0.0190
+z = 0.0004
+light_kg = 0.176
+expected_kg = 0.220
+heavy_kg = 0.264
 source = "cad"
 
 [[mass]]
-name = "J4 roll drive"
+name = "J4 drive"
 after_joint = 3
-x = 0.0756
-y = 0.0012
-z = 0.0008
-light_kg = 0.302
-expected_kg = 0.377
-heavy_kg = 0.453
+x = 0.0980
+y = 0.0076
+z = -0.0007
+light_kg = 0.312
+expected_kg = 0.390
+heavy_kg = 0.468
 source = "cad"
 
 [[mass]]
 name = "J4 output"
 after_joint = 4
-x = -0.0966
-y = -0.0000
-z = -0.0000
-light_kg = 0.062
-expected_kg = 0.077
-heavy_kg = 0.093
+x = -0.0000
+y = -0.0218
+z = 0.0001
+light_kg = 0.038
+expected_kg = 0.047
+heavy_kg = 0.057
 source = "cad"
 
 [[mass]]
-name = "J5 pitch drive"
+name = "J5 drive"
 after_joint = 4
-x = -0.0300
-y = 0.0142
-z = -0.0000
-light_kg = 0.271
-expected_kg = 0.339
-heavy_kg = 0.407
+x = -0.0006
+y = -0.0716
+z = -0.0177
+light_kg = 0.284
+expected_kg = 0.355
+heavy_kg = 0.426
 source = "cad"
 
 [[mass]]
 name = "J5 output"
 after_joint = 5
-x = -0.0009
-y = 0.0130
-z = -0.0001
-light_kg = 0.042
-expected_kg = 0.053
-heavy_kg = 0.064
+x = 0.0001
+y = -0.0000
+z = 0.0114
+light_kg = 0.021
+expected_kg = 0.026
+heavy_kg = 0.031
 source = "cad"
 
 [[mass]]
 name = "J6 drive"
 after_joint = 5
-x = 0.0125
-y = -0.0007
-z = 0.0010
-light_kg = 0.192
-expected_kg = 0.241
-heavy_kg = 0.289
+x = -0.0021
+y = -0.0008
+z = 0.0598
+light_kg = 0.252
+expected_kg = 0.315
+heavy_kg = 0.379
 source = "cad"
 
-# 42.7 g tool flange and J6 output + 117.6 g parallel gripper, closed (CAD, hardware/arm/slim/gripper_parallel/README.md).
-# masses.json still lists the old gripper.
 [[mass]]
-name = "gripper and flange"
+name = "J6 output and flange"
 after_joint = 6
-x = 0.0677
+x = 0.0333
+y = -0.0004
+z = 0.0003
+light_kg = 0.026
+expected_kg = 0.032
+heavy_kg = 0.039
+source = "cad"
+
+# 117.6 g parallel gripper, closed (CAD, hardware/arm/slim/gripper_parallel/README.md).
+[[mass]]
+name = "gripper"
+after_joint = 6
+x = 0.0630
 y = -0.0003
-z = 0.0051
-light_kg = 0.128
-expected_kg = 0.160
-heavy_kg = 0.192
+z = 0.0069
+light_kg = 0.094
+expected_kg = 0.118
+heavy_kg = 0.141
 source = "cad"
 
 [payload]
 after_joint = 6
-x = 0.10 # grip point
+x = 0.0865 # grip point
 y = 0.02 # off the J6 axis (docs/mechanics.md)
 masses_kg = [0.0, 0.25, 0.5]
 
 [motors]
 # Assumed, not measured (docs/roadmap.md, M1). Usable motor torque J1..J6, N*m.
-# J1 and J2 are C003, J3 is C004, J4 the C005 pancake, J5 and J6 a NEMA 14 still to buy.
+# J1 and J2 are C003, J3 is C004, J4 the C005 pancake, J5 and J6 a NEMA 14 still to buy (2 pcs).
 usable_torque_nm = [0.25, 0.25, 0.25, 0.08, 0.08, 0.08]
 efficiency = 0.7 # printed cycloid, estimate
 
@@ -141,14 +161,14 @@ sudden_stop_time_s = 0.05 # stop with almost no ramp
 push_n = 5.0 # a bump at the grip point, in the worst direction
 
 [j2_bearing]
-# Sideways distance from the middle of the J2 bearing pair to the arm plane, m. Negative: the
-# bearings sit 22.3 mm to the +Y side, towards the upper arm link (hardware/arm/slim/cad/j2.py).
-overhang = -0.0223
+# Sideways distance from the J1 axis to the middle of the J2 bearing pair, m, + = left
+# (two 6811, hardware/arm/ur/cad/params.py: y2_i + L2 - z2_a - 9.25 mm).
+side = 0.0871
 
 [base]
-# Everything not listed above. x: forward of J1.
-turret_kg = 1.173 # J1 foot, drive and turret, on the J1 axis (CAD)
-box_kg = 1.91 # 1.35 kg electronics + 0.56 kg light print; solid prints only add stability
-box_x = -0.164 # hardware/base_slim/checks.py
-# Outline that stands on the desk, corners in order (two-storey box, hardware/base_slim/README.md).
-footprint = [[0.100, 0.120], [-0.085, 0.1425], [-0.235, 0.1425], [-0.235, -0.1425], [-0.085, -0.1425], [0.100, -0.120]]
+# Everything not listed above. x: forward of J1, which stands 30 mm in front of the middle of the box.
+foot_kg = 0.305 # J1 foot with the fixed half of the drive, on the J1 axis (CAD)
+# [x, y, kg]: PSU; the other electronics; printed box (estimate, light print).
+box = [[-0.10565, -0.03135, 0.95], [0.0455, 0.0, 0.40], [-0.03, 0.0, 1.20]]
+# Outline that stands on the desk, corners in order.
+footprint = [[0.1125, 0.1425], [-0.1725, 0.1425], [-0.1725, -0.1425], [0.1125, -0.1425]]

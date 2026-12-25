@@ -13,10 +13,8 @@ from robotic_arm.kinematics import Arm, inverse, link_points, load_arm
 
 # Tool X axis (approach) pointing straight down: a 90 deg rotation about +Y.
 TOOL_DOWN = np.array([[0.0, 0, 1], [0, 1, 0], [-1, 0, 0]])
-# Natural start pose (deg): upper arm up 60, forearm down, tool down (q2 + q3 + q5 = -90).
-# Starting from all zeros instead makes the IK pick a folded pose whose wrist crosses
-# +-180 deg on the path.
-Q_START = np.radians([0, 60, -90, 0, -60, 0])
+# Natural start pose: upper arm up 60, forearm down, tool down (q2 + q3 + q4 = -90).
+Q_START = np.radians([0, 60, -90, -60, 0, 0])
 
 
 def square_path(
@@ -84,7 +82,7 @@ def animate(arm: Arm, qs: np.ndarray, interval_ms: int = 40) -> FuncAnimation:
     """
     fig = plt.figure(figsize=(8, 7))
     ax = fig.add_subplot(projection="3d")
-    reach = arm.upper_arm + arm.forearm + arm.tool
+    reach = arm.reach
     ax.set(xlim3d=(-reach, reach), ylim3d=(-reach, reach), zlim3d=(0, reach + 0.1))
     ax.set(xlabel="X [m]", ylabel="Y [m]", zlabel="Z [m]")
     ax.set_box_aspect((2 * reach, 2 * reach, reach + 0.1))  # equal scale on all axes

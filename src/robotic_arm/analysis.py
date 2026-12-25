@@ -17,15 +17,19 @@ NEAR_M = 0.02
 def singularity(arm: Arm, q) -> str:
     """Which singular poses are near, empty if none.
 
-    From |det J| = L2 L3 |sin q3| |r_w| |sin q5| (no side offset): each factor that goes to
-    zero takes one direction of motion away. r_w = horizontal distance shoulder to wrist.
+    From |det J| = L2 L3 |sin q3| |r| |cos q5|: each factor that goes to zero takes one direction of motion away.
+    r = horizontal distance, along the arm, from the base axis to the point where J5 and J6 meet.
     """
     near = np.sin(np.radians(NEAR_DEG))
-    r_wrist = arm.upper_arm * np.cos(q[1]) + arm.forearm * np.cos(q[1] + q[2])
+    r_wrist = (
+        arm.upper_arm * np.cos(q[1])
+        + arm.forearm * np.cos(q[1] + q[2])
+        - arm.wrist_rise * np.sin(q[1] + q[2] + q[3])
+    )
     found = [
         (abs(np.sin(q[2])) < near, "elbow straight (q3 near 0)"),
-        (abs(r_wrist) < NEAR_M, "wrist above the base axis"),
-        (abs(np.sin(q[4])) < near, "wrist straight (q5 near 0)"),
+        (abs(r_wrist) < NEAR_M, "wrist beside the base axis"),
+        (abs(np.cos(q[4])) < near, "J6 parallel to J4 (q5 near 90)"),
     ]
     return ", ".join(text for hit, text in found if hit)
 

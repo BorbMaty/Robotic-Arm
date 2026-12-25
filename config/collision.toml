@@ -1,49 +1,66 @@
 # Simple bodies around the CAD parts, for the collision check (robotic_arm.collision).
-# Millimetres, zero pose, measured from the joint the body moves with (J0 = fixed column, from the shoulder point).
-# X forward, Y left, Z up. Fitted to the CAD of 2026-12-24; tests/test_collision.py checks that no part sticks out.
+# Millimetres, zero pose, in the frame of the link after each joint (kinematics.link_frames); J0, Box and Display stand
+# still and are measured from the shoulder point, 196 mm above the table on the J1 axis. X forward, Y left, Z up.
+# Arm: cans and tubes of hardware/arm/ur_study/shapes.py with the encoder pockets of the CAD (hardware/arm/ur/pods.json),
+# 2026-12-25; tests/test_collision.py checks that no part sticks out.
 #   cylinder = [axis start x, y, z, axis end x, y, z, radius]     box = [min x, y, z, max x, y, z]
 
 margin_mm = 8 # stop this far before contact: print and assembly errors, cables, backlash
+# J5 carries the J6 can past the J4 can and the forearm with 2 mm by design, so the 8 mm would refuse every pose. Half
+# of that gap is left as the margin; it holds only if the printed wrist keeps the CAD sizes (check at assembly).
+wrist_margin_mm = 1
 
-[J0]
-cylinders = [[0, 0, -174.4, 0, 0, -129, 75.5], [0, 0, -130, 0, 0, -54, 60]]
+[J0] # foot, a cone in four steps
+cylinders = [
+    [0, 0, -118, 0, 0, -109.2, 72],
+    [0, 0, -109.3, 0, 0, -100.5, 66.5],
+    [0, 0, -100.5, 0, 0, -91.7, 61],
+    [0, 0, -91.8, 0, 0, -81, 55.5],
+]
 
 [J1]
-cylinders = [[0, 0, -57, 0, 0, -40, 57], [0, -70.5, 0, 0, 56.5, 0, 44.5]]
-boxes = [[-45, -13, -51, 45, 57, -38]] # square foot of the shoulder housing
+cylinders = [[0, 0, -81, 0, 0, 44, 50.6], [0, 0, 0, 0, 55, 0, 43.1]]
+boxes = [[-16.4, -50.4, -63.6, 16.4, -21, -35.9]] # encoder
 
-[J2]
-cylinders = [[0, 9, 0, 0, 81.5, 0, 43], [90, 33, 0, 90, 81.5, 0, 37]]
-boxes = [[0, 57, -43, 91, 81.5, 43]]
+[J2] # J2 can, upper arm, J3 can
+cylinders = [[0, 55, 0, 0, 181, 0, 43.1], [0, 90.5, 0, 110, 90.5, 0, 31.6], [110, 36, 0, 110, 145, 0, 36.6]]
+boxes = [[-12.9, 61.2, -44.1, 12.9, 88.9, -18.5], [97.4, 42.3, -40.9, 122.6, 70, -15.4]]
 
-[J3]
-cylinders = [[0, -52.5, 0, 0, 56.5, 0, 36.6]]
+[J3] # elbow, forearm, J4 can
+cylinders = [
+    [0, 34, 0, 0, 36, 0, 36.6],
+    [0, -34, 0, 0, 34, 0, 34],
+    [0, 0, 0, 100, 0, 0, 27.6],
+    [100, -43.3, 0, 100, 47.4, 0, 30.6],
+]
+boxes = [[87.7, -40.8, -35.3, 112.3, -10.5, -9.8]]
 
-[Forearm] # moves with J3 too, apart from its housing: only the forearm can swing into the shoulder
-cylinders = [[30, 0, 0, 70, 0, 0, 35], [65, 0, 0, 128.5, 0, 0, 39.5]]
-boxes = [[0, -20, -31, 42.5, 57, 31], [16, -6, 0, 56, 57, 38]] # housing corner; cable hood
+[J4] # J5 can beside the forearm
+cylinders = [[0, -72.3, 0, 0, -43.3, 0, 30.6], [0, -72.3, -56.6, 0, -72.3, 31.5, 27.6]]
+boxes = [[-32.5, -84.6, 3.1, -7, -60, 30.8]]
 
-[J4]
-cylinders = [[-95, 0, 0, -60, 0, 0, 34], [0, -43.5, 0, 0, 48.5, 0, 35]]
-boxes = [[-73, -43.5, -34.5, 0, 48.5, 34.5]]
-
-[J5]
-boxes = [[-23, -39, -29, 58, 39, 38]]
+[J5] # J6 can above the J4 can
+cylinders = [[0, 0, 31.5, 0, 0, 60.5, 27.6], [-35, 0, 60.5, 43.3, 0, 60.5, 27.6]]
+boxes = [[14.9, -34.3, 48.2, 42.6, -8.7, 72.8]]
 
 [J6]
-# Gripper, everything it sweeps from closed to open: tool flange, base, servo, jaws. One size for every opening is
+# Parallel gripper, everything it sweeps from closed to open: tool flange, base, servo, jaws. One size for every opening is
 # simpler and safe; a closed gripper is refused up to 41 mm too early at the sides of its jaws.
+cylinders = [[43.3, 0, 0, 47.8, 0, 0, 24.6]]
 boxes = [
-    [13, -19, -19, 58, 19, 19],
-    [56, -29, -29, 70, 29, 29],
-    [59, -48, -19.5, 86, 48, 23.5],
-    [60, -28, -19, 86, 28, 38.5],
-    [84, -68, -13.5, 111.5, 68, 8.5],
+    [42.5, -29, -29, 56.5, 29, 29],
+    [45.5, -48, -19.5, 72.5, 48, 23.5],
+    [46.5, -28, -19, 72.5, 28, 38.5],
+    [70.5, -68, -13.5, 98, 68, 8.5],
 ]
 
 # Fixed things around the arm, from the shoulder point too.
-[Box]
-boxes = [[-236, -143.5, -181, -84, 143.5, -51], [-86, -121, -181, 101, 121, -151], [-236, -159, -181, -84, 149, -54]] # box, J1 tile, plugs
+[Box] # 285 x 285 x 78 mm, J1 30 mm in front of its middle; plug of the mains inlet; HDMI and USB-C plugs (both plug sizes assumed)
+boxes = [
+    [-172.5, -142.5, -196, 112.5, 142.5, -118],
+    [-120.5, 142.5, -170, -90.5, 197.5, -142],
+    [-30, -182.5, -188, 55, -142.5, -168],
+]
 
 [Display]
-boxes = [[-316, -639, -181, -159, -379, -41]]
+boxes = [[-316, -639, -196, -159, -379, -56]]

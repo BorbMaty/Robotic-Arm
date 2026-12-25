@@ -21,11 +21,9 @@ from robotic_arm.config import DEFAULT_CONFIG, six
 from robotic_arm.kinematics import (
     Arm,
     joint_axes,
+    link_frames,
     link_points,
     load_arm,
-    rot_x,
-    rot_y,
-    rot_z,
 )
 from robotic_arm.motion import Drives, load_drives
 
@@ -110,21 +108,11 @@ def jacobians(arm: Arm, q, parts: list[Mass]) -> tuple[np.ndarray, np.ndarray]:
         jac: K x 3 x 6, m/rad: column i is the velocity per rad/s of joint i (zero for
             joints further out than the mass).
     """
-    q1, q2, q3, q4, q5, q6 = q
-    pts = link_points(arm, q)
-    # Rotation of the link after each joint (same chain as kinematics._chain).
-    r1 = rot_z(q1)
-    r2 = r1 @ rot_y(-q2)
-    r3 = r1 @ rot_y(-(q2 + q3))
-    r4 = r3 @ rot_x(q4)
-    r5 = r4 @ rot_y(-q5)
-    r6 = r5 @ rot_x(q6)
-    rots = (r1, r2, r3, r4, r5, r6)
-    starts = pts[[2, 2, 3, 4, 4, 4]]  # where each link begins
+    rots, origins = link_frames(arm, q)
     pivots, axes = joint_axes(arm, q)
 
     pos = np.array(
-        [starts[m.after_joint - 1] + rots[m.after_joint - 1] @ m.offset for m in parts]
+        [origins[m.after_joint - 1] + rots[m.after_joint - 1] @ m.offset for m in parts]
     )
     # A point turning about an axis moves by axis x (point - axis point).
     jac = np.cross(axes[None], pos[:, None] - pivots[None]).transpose(0, 2, 1)
@@ -134,7 +122,7 @@ def jacobians(arm: Arm, q, parts: list[Mass]) -> tuple[np.ndarray, np.ndarray]:
 
 
 def sample_poses(arm: Arm) -> np.ndarray:
-    """Joint angles covering the workspace: every 30 deg (J4 every 45), above the table.
+    """Joint angles covering the workspace: every 30 deg (J4 and J5 every 45), above the table.
 
     The grid holds 0 and 90 deg, where the gravity torques peak (link level, wrist bent
     square). J1 stays at 0: turning the base changes no joint torque.
@@ -143,16 +131,15 @@ def sample_poses(arm: Arm) -> np.ndarray:
         N x 6 joint angles, rad.
     """
     wide = np.radians(np.arange(-150, 151, 30))
-    grid = product(
-        [0.0], wide, wide, np.radians([0, 45, 90, 135]), wide, [0, np.pi / 2]
-    )
+    wrist = np.radians(np.arange(-135, 136, 45))
+    grid = product([0.0], wide, wide, wrist, wrist, [-np.pi / 2, 0, np.pi / 2])
     return np.array(
         [
             q
             for q in grid
             if np.all(np.asarray(q) >= arm.q_min)
             and np.all(np.asarray(q) <= arm.q_max)
-            and link_points(arm, q)[3:, 2].min() >= arm.min_height
+            and link_points(arm, q)[2:, 2].min() >= arm.min_height
         ]
     )
 
@@ -240,9 +227,10 @@ def tipping_at(
     normal = np.column_stack([-edges[:, 1], edges[:, 0]])
     normal /= np.linalg.norm(normal, axis=1)[:, None]
     kg = np.array([m.kg for m in parts])
-    force = G * np.append(kg, [base["turret_kg"], base["box_kg"]])
+    box = np.array(base["box"], float).reshape(-1, 3)  # x, y, kg
+    force = G * np.concatenate([kg, [base["foot_kg"]], box[:, 2]])
     force[len(parts) - 1] += push_n
-    xy = np.vstack([pos[:, :2], [0, 0], [base["box_x"], 0]])
+    xy = np.vstack([pos[:, :2], [0, 0], box[:, :2]])
     # Signed distance of every mass inside each edge (negative = past it, tips).
     inside = np.einsum("ec,mec->me", normal, xy[:, None] - corners[None])
     moment = force[:, None] * inside
@@ -258,37 +246,43 @@ def tipping_at(
 
 
 def tipping_factor(cfg: dict, arm: Arm, parts: list[Mass], push_n: float = 0.0):
-    """Lowest tipping safety factor with the arm level, over all base angles.
+    """Lowest tipping safety factor with the arm level, over all base angles and the wrist turned in 45 deg steps.
+
+    J4 and J5 are varied because the offset wrist puts the payload beside the arm. Poses the limits forbid are skipped.
 
     Args:
         cfg, parts, push_n: as in `tipping_at`.
         arm: geometry and J1 range.
     Returns:
-        (safety factor, J1 angle in deg where it happens).
+        (safety factor, J1, J4 and J5 in deg where it happens).
     """
-    worst = (np.inf, 0.0)
-    for deg in np.arange(np.degrees(arm.q_min[0]), np.degrees(arm.q_max[0]) + 1, 5):
-        pos, jac = jacobians(arm, [np.radians(deg), 0, 0, 0, 0, 0], parts)
-        worst = min(worst, (tipping_at(cfg, parts, pos, jac, push_n), float(deg)))
+    lo, hi = np.degrees([arm.q_min, arm.q_max])
+    bend = [[a for a in range(-135, 136, 45) if lo[j] <= a <= hi[j]] for j in (3, 4)]
+    worst = (np.inf, (0.0, 0.0, 0.0))
+    # J6 turns the payload, which sits beside its axis, to every side.
+    turns = np.arange(np.ceil(lo[0]), hi[0] + 1, 10), *bend, (-90, 0, 90)
+    for j1, j4, j5, j6 in product(*turns):
+        pos, jac = jacobians(arm, np.radians([j1, 0, 0, j4, j5, j6]), parts)
+        factor = tipping_at(cfg, parts, pos, jac, push_n)
+        worst = min(worst, (factor, (float(j1), float(j4), float(j5))))
     return worst
 
 
-def j2_bearing_load(cfg: dict, arm: Arm, poses, pos: np.ndarray, parts: list[Mass]):
+def j2_bearing_load(cfg: dict, pos: np.ndarray, parts: list[Mass]):
     """Static load the J2 output bearing carries besides the drive torque.
 
     Args:
-        cfg: `j2_bearing.overhang`, m.
-        arm: geometry.
-        poses: N x 6 joint angles with J1 = 0.
-        pos: N x K x 3 mass positions, m.
+        cfg: `j2_bearing.side`, m.
+        pos: N x K x 3 mass positions with J1 = 0, m.
         parts: K masses; those that don't move with J2 are left out.
     Returns:
         (radial force N, worst tilting moment N*m about the axes across the J2 axis).
     """
-    race = link_points(arm, poses[0])[2] - [0, cfg["j2_bearing"]["overhang"], 0]
     weight = G * np.array([m.kg if m.after_joint >= 2 else 0.0 for m in parts])
     # r x F with F = (0, 0, -w): only the part about X tilts the bearing (J2 is along Y).
-    tilt = np.abs(np.einsum("k,nk->n", weight, pos[:, :, 1] - race[1]))
+    tilt = np.abs(
+        np.einsum("k,nk->n", weight, pos[:, :, 1] - cfg["j2_bearing"]["side"])
+    )
     return float(weight.sum()), float(tilt.max())
 
 
@@ -328,12 +322,12 @@ def main() -> None:
                 )
             at = np.degrees(poses[cases["hold"][:, 1].argmax()]).round()
             print(f"  hold, J2 worst {cases['hold'][:, 1].max():.2f} N*m at {at} deg")
-            tip, deg = tipping_factor(cfg, arm, parts)
+            tip, at = tipping_factor(cfg, arm, parts)
             pushed, _ = tipping_factor(cfg, arm, parts, cfg["forces"]["push_n"])
             print(
-                f"  tipping factor {tip:.2f} at J1 = {deg:.0f} deg, pushed {pushed:.2f}"
+                f"  tipping factor {tip:.2f} at J1, J4, J5 = {at} deg, pushed {pushed:.2f}"
             )
-            force, tilt = j2_bearing_load(cfg, arm, poses, pos, parts)
+            force, tilt = j2_bearing_load(cfg, pos, parts)
             print(f"  J2 bearing {force:.0f} N, tilting moment {tilt:.2f} N*m")
 
         # Weight budget: how heavy one part may be if the others stay as in this scenario.

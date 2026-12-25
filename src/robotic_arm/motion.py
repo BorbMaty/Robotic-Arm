@@ -120,8 +120,8 @@ def _check_height(arm: Arm, q_from: np.ndarray, q_to: np.ndarray) -> None:
         ValueError: some point of the path is too low.
     """
     n = int(np.ceil(np.degrees(largest_step(q_from, q_to)[1]) / _PATH_CHECK_DEG)) + 1
-    # Rows 0-2 of link_points are the base and shoulder, which never change height.
-    z = [link_points(arm, q)[3:, 2].min() for q in np.linspace(q_from, q_to, max(n, 2))]
+    # The first two points are the base and shoulder, which never change height.
+    z = [link_points(arm, q)[2:, 2].min() for q in np.linspace(q_from, q_to, max(n, 2))]
     if min(z) < min(arm.min_height, z[0]):
         raise ValueError(
             f"move takes the arm down to z = {min(z):.3f} m (min_height {arm.min_height} m)"

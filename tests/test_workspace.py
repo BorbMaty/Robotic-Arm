@@ -21,7 +21,7 @@ def checker() -> Checker:
     [
         ((0.24, 0, 0.05), True),
         ((0, 0.24, 0.05), True),  # beside the arm
-        ((0.12, 0, 0.05), False),  # too close: the elbow can't fold that far
+        ((0.12, 0, 0.05), False),  # too close: over the edge of the box
         ((0.33, 0, 0.05), False),  # too far for a tool pointing down
         ((-0.24, 0, 0.05), False),  # inside the box
     ],
@@ -32,8 +32,9 @@ def test_tool_down_reach(checker, point, reached) -> None:
 
 
 def test_tilting_reaches_farther(checker) -> None:
-    """33 cm ahead works with a level tool."""
-    assert checker.reaches(np.array([0.33, 0, 0.15]), 0)
+    """30 cm ahead is too far for a tool pointing down, but works with a level one."""
+    point = np.array([0.30, 0, 0.21])
+    assert not checker.reaches(point, -90) and checker.reaches(point, 0)
 
 
 def test_stored_map_is_up_to_date(checker) -> None:
@@ -62,5 +63,5 @@ def test_hash_follows_the_geometry(checker) -> None:
         != before
     )
     other = Bodies(checker.arm)
-    other.groups["Forearm"].cylinders[0, 6] += 0.001
+    other.groups["J3"].cylinders[0, 6] += 0.001
     assert config_hash(checker.arm, other) != before

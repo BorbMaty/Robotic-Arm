@@ -11,27 +11,25 @@ from pathlib import Path
 import numpy as np
 
 from robotic_arm.config import DEFAULT_CONFIG
-from robotic_arm.kinematics import Arm, link_points, rot_x, rot_y, rot_z
+from robotic_arm.kinematics import Arm, link_frames
 
 BODIES = DEFAULT_CONFIG.with_name("collision.toml")
+MOVING = ("J1", "J2", "J3", "J4", "J5", "J6")  # the link after each joint
+# Which groups can meet. Neighbours share a joint; the joint limits in config/arm.toml keep them apart. The shoulder
+# (J1) turns above the box at a fixed height.
 FIXED = ("J0", "Box", "Display")
-MOVING = ("J1", "J2", "J3", "Forearm", "J4", "J5", "J6")  # J3 = the elbow housing
-# Which groups can meet. Neighbours share a joint, and J3-J5 and J4-J6 are close inside the wrist by design: their
-# range was checked with the real CAD shapes (hardware/arm/slim/README.md, "Collision and range check"). The same goes
-# for the elbow housing, which passes the shoulder at a fixed 12 mm, and for the shoulder (J1), which turns above the
-# box at a fixed height. J4-J6 were rechecked for the parallel gripper (hardware/arm/slim/gripper_parallel/README.md).
 PAIRS = {
-    "J2": ("J0", "Box", "Display"),
-    "J3": ("J0", "Box", "Display"),
-    "Forearm": ("J0", "J1", "Box", "Display"),
-    "J4": ("J0", "J1", "J2", "Box", "Display"),
-    "J5": ("J0", "J1", "J2", "Box", "Display"),
-    "J6": ("J0", "J1", "J2", "Forearm", "Box", "Display"),
+    "J2": FIXED,
+    "J3": (*FIXED, "J1"),
+    "J4": (*FIXED, "J1", "J2"),
+    "J5": (*FIXED, "J1", "J2", "J3"),
+    "J6": (*FIXED, "J1", "J2", "J3", "J4"),
 }
+WRIST = ("J5", "J3")  # these two pass each other closely by design (wrist_margin_mm)
 # Longest way any part may move between two checks of a path. The middle is at most half of it from a checked pose.
 PATH_STEP_M = 0.012
 # No part is farther than this from the axis of the joint, m: turns joint angles into the longest way moved.
-LEVER_M = np.array([0.425, 0.425, 0.34, 0.135, 0.135, 0.075])
+LEVER_M = np.array([0.40, 0.385, 0.275, 0.17, 0.125, 0.075])
 SPACING_M = 0.008  # between surface points; an edge can slip between two of them by less than half of this
 
 
@@ -66,7 +64,7 @@ class Group:
 class Clearance:
     """The tightest place of one pose."""
 
-    distance_m: float  # negative: the bodies overlap
+    distance_m: float  # negative: the bodies overlap; stretched for the WRIST pair
     a: str  # moving group, a key of PAIRS
     b: str  # what it is close to: a group or "Floor"
 
@@ -128,6 +126,8 @@ class Bodies:
             data = tomllib.load(f)
         self._arm = arm
         self.margin_m = data.pop("margin_mm") / 1000
+        # The distance of the WRIST pair is stretched by this, so that one margin fits every pair.
+        self._wrist_scale = self.margin_m * 1000 / data.pop("wrist_margin_mm")
         self.groups: dict[str, Group] = {}
         for name in (*FIXED, *MOVING):
             cylinders = (
@@ -145,16 +145,11 @@ class Bodies:
 
     def frames(self, q) -> dict[str, tuple[np.ndarray, np.ndarray]]:
         """Rotation and origin (m, base frame) of every group for joint angles `q` (rad)."""
-        q1, q2, q3, q4, q5, q6 = q
-        _, _, shoulder, elbow, wrist, _ = link_points(self._arm, q)
-        r1 = rot_z(q1)
-        r3 = r1 @ rot_y(-(q2 + q3))
-        r4 = r3 @ rot_x(q4)
-        r5 = r4 @ rot_y(-q5)
+        rots, origins = link_frames(self._arm, q)
         still = (np.eye(3), np.array([0, 0, self._arm.shoulder_height]))
-        moving = [(r1, shoulder), (r1 @ rot_y(-q2), shoulder), (r3, elbow), (r3, elbow)]
-        moving += [(r4, wrist), (r5, wrist), (r5 @ rot_x(q6), wrist)]
-        return dict.fromkeys(FIXED, still) | dict(zip(MOVING, moving, strict=True))
+        return dict.fromkeys(FIXED, still) | dict(
+            zip(MOVING, zip(rots, origins), strict=True)
+        )
 
     def clearance(self, q) -> Clearance:
         """The tightest place of the pose `q` (rad)."""
@@ -170,9 +165,12 @@ class Bodies:
         # Closest spheres first: soon the rest is farther than what was found and needs no measuring.
         gaps = [
             (
-                np.linalg.norm(middle[a] - middle[b])
-                - self.groups[a].radius
-                - self.groups[b].radius,
+                self._scale(a, b)
+                * (
+                    np.linalg.norm(middle[a] - middle[b])
+                    - self.groups[a].radius
+                    - self.groups[b].radius
+                ),
                 a,
                 b,
             )
@@ -183,8 +181,11 @@ class Bodies:
             if gap >= best.distance_m:
                 break
             # Both ways: a corner of either one can be what touches the other.
+            scale = self._scale(a, b)
             for one, other in ((a, b), (b, a)):
-                found = self._nearest(one, other, frames, best.distance_m)
+                found = scale * self._nearest(
+                    one, other, frames, best.distance_m / scale
+                )
                 if found < best.distance_m:
                     best = Clearance(found, a, b)
         return best
@@ -209,6 +210,10 @@ class Bodies:
     def blocks(self, before: Clearance, now: Clearance) -> bool:
         """True if a step from `before` to `now` goes deeper into the margin."""
         return now.distance_m < min(self.margin_m, before.distance_m)
+
+    def _scale(self, a: str, b: str) -> float:
+        """1, or for the WRIST pair how many times its margin is smaller."""
+        return self._wrist_scale if (a, b) == WRIST else 1.0
 
     def _nearest(self, one: str, other: str, frames: dict, limit: float) -> float:
         """Smallest distance from the points of `one` to the bodies of `other`, m, if below `limit`."""

@@ -41,7 +41,7 @@ STORE = DEFAULT_CONFIG.with_name("poses.json")
 HOST, PORT = "127.0.0.1", 8000
 TICK_S = 0.02
 MAX_BODY = 10_000  # bytes; the longest real command is a short list of pose names
-START_DEG = (0, 60, -90, 0, -60, 0)  # upper arm up, tool pointing down
+START_DEG = (0, 60, -90, -60, 0, 0)  # upper arm up, tool pointing down
 log = logging.getLogger(__name__)
 
 

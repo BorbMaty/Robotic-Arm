@@ -18,7 +18,7 @@ from robotic_arm.motion import load_drives
 
 ARM, DRIVES = load_arm(), load_drives()
 TOP = DRIVES.max_step_rate_hz / DRIVES.steps_per_rad  # rad/s
-START = np.radians([0, 60, -90, 0, -60, 0])
+START = np.radians([0, 60, -90, -60, 0, 0])
 DT = 0.02
 
 
@@ -243,6 +243,7 @@ def test_speed_change_during_a_move_is_ramped(ctl) -> None:
 
 def test_jog_brakes_before_the_box_and_can_leave_again(ctl) -> None:
     """The gripper swings towards the box: a ramped stop at the margin, a message, and a way out."""
+    ctl._q = np.radians([0, 20, -90, -20, 0, 0])  # gripper low in front of the box
     path = run(ctl, 8, ("j1", 1))
     state = ctl.state()
     assert_ramped(path)
@@ -258,7 +259,7 @@ def test_jog_brakes_before_the_box_and_can_leave_again(ctl) -> None:
 @pytest.mark.parametrize("sign", [1, -1])
 def test_no_jog_gets_into_the_margin(ctl, q1, axis, sign) -> None:
     """Held as long as you like, in any direction: always stops before contact."""
-    ctl._q = np.radians([q1, 60, -90, 0, -60, 0])
+    ctl._q = np.radians([q1, 60, -90, -60, 0, 0])
     run(ctl, 3, (axis, sign))
     assert ctl.state()["clearance_mm"] >= ctl.bodies.margin_m * 1000 - 0.1
 
@@ -266,13 +267,14 @@ def test_no_jog_gets_into_the_margin(ctl, q1, axis, sign) -> None:
 def test_play_refuses_a_way_through_the_box(tmp_path) -> None:
     """Refused before the first step, and the arm stays usable."""
     store = tmp_path / "poses.json"
-    pose = {"P1": [150, 60, -90, 0, -60, 0]}
+    pose = {"P1": [100, 20, -90, -20, 0, 0]}
     store.write_text(json.dumps({"poses": pose, "sequences": {}}))
-    ctl = Controller(ARM, DRIVES, store, START)
+    low = np.radians([0, 20, -90, -20, 0, 0])
+    ctl = Controller(ARM, DRIVES, store, low)
     with pytest.raises(ValueError, match="P1: too close: J. and Box"):
         ctl.play("P1")
     assert ctl.state()["playing"] is None
-    assert_allclose(run(ctl, 0.5)[-1], START)
+    assert_allclose(run(ctl, 0.5)[-1], low)
 
 
 def _stop_and_release(ctl: Controller) -> None:
@@ -294,7 +296,7 @@ def _stop_and_release(ctl: Controller) -> None:
 def test_nothing_starts_after_its_check_was_overtaken(tmp_path, meanwhile) -> None:
     """Checking the way takes seconds; what the user does meanwhile must cancel the program."""
     store = tmp_path / "poses.json"
-    poses = {"P1": [40, 60, -90, 0, -60, 0], "P2": [0, 70, -90, 0, -60, 0]}
+    poses = {"P1": [40, 60, -90, -60, 0, 0], "P2": [0, 70, -90, -60, 0, 0]}
     store.write_text(json.dumps({"poses": poses, "sequences": {}}))
     ctl = Controller(ARM, DRIVES, store, START)
     check = ctl.bodies.check_path
@@ -314,7 +316,7 @@ def test_nothing_starts_after_its_check_was_overtaken(tmp_path, meanwhile) -> No
 def test_an_overtaken_check_ends_at_once(tmp_path) -> None:
     """Not only after the last leg: until then the page would wait for an answer."""
     store = tmp_path / "poses.json"
-    poses = {"P1": [10, 60, -90, 0, -60, 0], "P2": [0, 70, -90, 0, -60, 0]}
+    poses = {"P1": [10, 60, -90, -60, 0, 0], "P2": [0, 70, -90, -60, 0, 0]}
     store.write_text(
         json.dumps({"poses": poses, "sequences": {"S1": ["P1", "P2", "P1"]}})
     )
@@ -352,7 +354,7 @@ def test_jog_timeout_counts_real_time(ctl) -> None:
 def test_six_number_poses_still_play(tmp_path) -> None:
     """Files from before the gripper load, and such a pose leaves the fingers alone."""
     store = tmp_path / "poses.json"
-    pose = {"P1": [10, 60, -90, 0, -60, 0]}
+    pose = {"P1": [10, 60, -90, -60, 0, 0]}
     store.write_text(json.dumps({"poses": pose, "sequences": {}}))
     ctl = Controller(ARM, DRIVES, store, START)
     ctl.grip(True)
@@ -434,7 +436,7 @@ def test_store_survives_a_restart_and_protects_used_poses(ctl, tmp_path) -> None
     "data",
     [
         {"poses": {"P1": [0, 0]}, "sequences": {}},
-        {"poses": {"P1": [0, 60, -90, 0, -60, 0, 1.1]}, "sequences": {}},
+        {"poses": {"P1": [0, 60, -90, -60, 0, 0, 1.1]}, "sequences": {}},
         {"poses": {"P1": [0] * 6}, "sequences": {"P1": ["P1"]}},
         {"poses": {}, "sequences": {"S1": ["P9"]}},
         {"poses": {}},
@@ -452,7 +454,7 @@ def test_broken_store_is_refused(tmp_path, data) -> None:
 def test_play_refuses_a_pose_outside_the_limits(tmp_path) -> None:
     """A hand-edited pose past a limit never starts."""
     store = tmp_path / "poses.json"
-    pose = {"P1": [170, 60, -90, 0, -60, 0]}
+    pose = {"P1": [170, 60, -90, -60, 0, 0]}
     store.write_text(json.dumps({"poses": pose, "sequences": {}}))
     ctl = Controller(ARM, DRIVES, store, START)
     with pytest.raises(ValueError, match="P1.*limits"):

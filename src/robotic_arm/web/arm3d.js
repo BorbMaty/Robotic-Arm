@@ -65,7 +65,7 @@ async function init() {
   // The bodies of the collision check, drawn over the arm on request.
   const shells = [], ghost = new THREE.MeshBasicMaterial({ color: 0x00a3a3, transparent: true, opacity: 0.22, depthWrite: false });
   const line = new THREE.LineBasicMaterial({ color: 0x007a7a });
-  const groupNode = { J0: "base", Display: "base", Forearm: "J3" };   // the others have the name of their node
+  const groupNode = { J0: "base", Display: "base" };   // the others have the name of their node
   const bodies = await fetch("/bodies").then(r => r.json());
   for (const [name, b] of Object.entries(bodies)) {
     const add = (g, position, turn) => {

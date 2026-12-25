@@ -38,8 +38,9 @@ def config_hash(arm: Arm, bodies: Bodies) -> str:
         arm.shoulder_height,
         arm.upper_arm,
         arm.forearm,
+        arm.wrist_side,
+        arm.wrist_rise,
         arm.tool,
-        arm.side_offset,
         arm.min_height,
     ]
     data = [
@@ -102,7 +103,7 @@ def _column(points: np.ndarray) -> list[list[bool]]:
 def compute(workers: int = 6) -> dict[str, np.ndarray]:
     """Reachable grid points (n, 3), m, per tilt set."""
     arm = load_arm()
-    points = grid(arm.upper_arm + arm.forearm + arm.tool)
+    points = grid(arm.reach)
     # Shuffled blocks take equally long.
     order = np.random.default_rng(0).permutation(len(points))
     blocks = np.array_split(points[order], workers * 4)

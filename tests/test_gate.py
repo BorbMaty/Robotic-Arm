@@ -7,9 +7,9 @@ from robotic_arm.gate import Gate, _search
 from robotic_arm.loads import LOADS_CONFIG, capacity, load_loads
 
 WORST_DEG = {  # found by `uv run python -m robotic_arm.gate`
-    "J2": [-100, 0, 0, -5, -10, 88],
-    "J3": [78, 68, -69, 83, -9, 85],
-    "tipping": [-2, -1, 3, -59, 11, -71],
+    "J2": [-69, 0, 0, -51, -1, 98],
+    "J3": [127, 110, -111, -51, 1, 86],
+    "tipping": [4, -2, -1, -41, 4, 102],
 }
 
 
@@ -23,11 +23,8 @@ def test_worst_poses_keep_their_margin(weight, torque_sf) -> None:
         assert gate.free(q), name
         found = gate.rate(q)
         assert np.all(found["hold"] * torque_sf <= can), name
-        # Limits of the base box (hardware/base_slim/checks.py), which are for the CAD masses. Arm parts 20 % heavier on
-        # the light box reach 1.49 when pushed: known, docs/simulation-report.md.
-        push_limit = 1.5 if weight == "expected" else 1.45
         assert 1 / found["tip still"][0] >= 2
-        assert 1 / found["tip push"][0] >= push_limit
+        assert 1 / found["tip push"][0] >= 1.5
         assert 1 / found["tip ramp"][0] >= 1.5
         assert 1 / found["tip sudden"][0] >= 1.4
 
@@ -45,11 +42,11 @@ def test_swap_replaces_one_mass(tmp_path) -> None:
     """The old gripper is lighter than the present one; a misspelt name is refused."""
     swap = LOADS_CONFIG.with_name("loads_old_gripper.toml")
     assert Gate("expected", swap).kg.sum() - Gate("expected").kg.sum() == pytest.approx(
-        -0.036
+        -0.037
     )
     bad = tmp_path / "bad.toml"
     bad.write_text(
-        swap.read_text(encoding="utf-8").replace("gripper and", "griper and"),
+        swap.read_text(encoding="utf-8").replace('"gripper"', '"griper"'),
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="no such mass"):

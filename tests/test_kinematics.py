@@ -1,11 +1,10 @@
-"""Tests for robotic_arm.kinematics: known poses from the CAD skeleton + FK/IK round trips."""
+"""Tests for robotic_arm.kinematics: known poses from the CAD + FK/IK round trips."""
 
 from dataclasses import replace
 
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
-from old_arm import OLD_ARM
 
 from robotic_arm.kinematics import (
     SEAM_MARGIN_DEG,
@@ -23,44 +22,39 @@ DEG = np.pi / 180
 ATOL = 1e-9  # m and rad; pure geometry, so only float rounding is allowed
 # Same geometry with +-180 deg limits, for tests of the maths at the wrap seam (the real
 # config keeps every joint SEAM_MARGIN_DEG away from it).
+# From hardware/arm/ur_study/study.py, see test_matches_a_pose_of_the_cad_layout.
+TIP = [0.201481, 0.109354, 0.239159]
+AHEAD = [-0.104687, 0.824111, -0.55667]
+UP = [0.870229, -0.195038, -0.452395]
 WIDE = replace(ARM, q_min=np.full(6, -np.pi), q_max=np.full(6, np.pi))
 
 
 def test_config_loads_si_values() -> None:
     """The config gives lengths in m and limits converted to rad."""
-    assert ARM.upper_arm == 0.09 and ARM.forearm == 0.2002
-    assert_allclose(ARM.q_max[0], 150 * DEG)
+    assert ARM.upper_arm == 0.110 and ARM.wrist_side == -0.0723
+    assert_allclose(ARM.q_max[0], 148 * DEG)
 
 
-def test_zero_pose_is_straight_out_along_x() -> None:
-    """All zeros: tool along +X, grip point at L2 + L3 + L_tool, shoulder height."""
+def test_zero_pose_points_along_x() -> None:
+    """All zeros: tool along +X, 110 + 100 + 86.5 mm out, 72.3 mm to the right, 196 + 60.5 mm high."""
     pose = forward(ARM, np.zeros(6))
     assert_allclose(pose[:3, :3], np.eye(3), atol=ATOL)
-    assert_allclose(pose[:3, 3], [0.3902, 0, 0.1804], atol=ATOL)
+    assert_allclose(pose[:3, 3], [0.2965, -0.0723, 0.2565], atol=ATOL)
 
 
-def test_matches_cad_skeleton_check_pose() -> None:
-    """hardware/arm/README.md: L1 = 100 mm, q2 = 45, q3 = -90, q5 = -45 -> tip (176.8, -42.9) mm.
-
-    The skeleton is a side view, so the side offset is set to 0 here. The link lengths are
-    the ones the check pose was measured with (2026-12-10), not today's config.
-    """
-    arm = replace(
-        ARM,
-        shoulder_height=0.10,
-        upper_arm=0.13,
-        forearm=0.12,
-        tool=0.15,
-        side_offset=0.0,
-    )
-    pose = forward(arm, np.array([0, 45, -90, 0, -45, 0]) * DEG)
-    assert_allclose(pose[[0, 2], 3], [0.1768, -0.0429], atol=1e-4)
+def test_matches_a_pose_of_the_cad_layout() -> None:
+    """Computed with hardware/arm/ur_study/study.py (chain), which was compared with the Inventor assembly: all six
+    joints turned, so a wrong axis, sign or order shows."""
+    pose = forward(ARM, np.radians([30, 60, -80, -40, 50, 70]))
+    assert_allclose(pose[:3, 3], TIP, atol=1e-6)
+    assert_allclose(pose[:3, 0], AHEAD, atol=1e-6)
+    assert_allclose(pose[:3, 2], UP, atol=1e-6)
 
 
 def test_base_yaw_turns_the_side_offset_too() -> None:
     """q1 = 90 deg rotates the whole arm, offset included, about +Z."""
-    pose = forward(OLD_ARM, np.array([90, 0, 0, 0, 0, 0]) * DEG)
-    assert_allclose(pose[:3, 3], [-0.071, 0.31, 0.16], atol=ATOL)
+    pose = forward(ARM, np.array([90, 0, 0, 0, 0, 0]) * DEG)
+    assert_allclose(pose[:3, 3], [0.0723, 0.2965, 0.2565], atol=ATOL)
 
 
 def test_link_points_end_at_forward_pose() -> None:
@@ -85,44 +79,41 @@ def test_round_trip_random_poses() -> None:
         assert_allclose(sols[0], q, atol=1e-6)
 
 
-def test_wrist_singularity_keeps_q4() -> None:
-    """q5 = 0 lines up J4 and J6: IK keeps the current q4 and still reaches the pose."""
-    q = np.array([10, 30, -40, 5, 0, 15]) * DEG
-    q_now = np.array([0, 0, 0, 20 * DEG, 0, 0])
-    sols = inverse(ARM, forward(ARM, q), q_current=q_now)
-    assert_allclose(sols[0][3], 20 * DEG, atol=ATOL)
-    assert_allclose(forward(ARM, sols[0]), forward(ARM, q), atol=ATOL)
+@pytest.mark.parametrize("q5", [90, -90])
+def test_wrist_singularity_does_not_move_a_standing_arm(q5) -> None:
+    """q5 = +-90 lines up J4 and J6, so many angles give the same pose: IK returns the present ones."""
+    q = np.array([10, 60, -80, -30, q5, 15]) * DEG
+    assert_allclose(inverse(ARM, forward(ARM, q), q_current=q)[0], q, atol=ATOL)
 
 
-def test_wrist_singularity_shares_the_roll_within_limits() -> None:
-    """Regression: q4 + q6 = 178 deg from q4 = 0 put q6 past 175 deg, so the pose was
-    dropped and J1 swung 141 deg. J4 must take the excess instead."""
-    q = np.radians([0, 40, -70, 10, 0, 168])
-    best = inverse(OLD_ARM, forward(OLD_ARM, q))[0]
-    assert_allclose(np.degrees(best), [0, 40, -70, 3, 0, 175], atol=1e-6)
-    assert_allclose(forward(OLD_ARM, best), forward(OLD_ARM, q), atol=ATOL)
+def test_wrist_singularity_stays_within_the_limits() -> None:
+    """Keeping the tilt would push J6 past its limit here: the tilt takes the excess instead of the pose being lost."""
+    q = np.radians([0, 60, -80, -10, 90, 100])  # J6 stops at 107
+    pose = forward(ARM, q)
+    q_now = np.radians([0, 60, -80, 20, 90, 100])
+    for s in inverse(ARM, pose, q_current=q_now):
+        assert_allclose(forward(ARM, s), pose, atol=ATOL)
 
 
-@pytest.mark.parametrize("q5", [0, np.pi])
-def test_wrist_singularity_always_finds_a_split(q5) -> None:
-    """Any reachable J4/J6 split is found from any current angles, for both singular
-    wrist poses (straight, and folded back with the limits opened)."""
-    q_min, q_max = ARM.q_min.copy(), ARM.q_max.copy()
-    q_min[4], q_max[4] = -np.pi, np.pi
-    arm = replace(ARM, q_min=q_min, q_max=q_max)
+@pytest.mark.parametrize("q5", [np.pi / 2, -np.pi / 2])
+def test_wrist_singularity_is_solved_from_anywhere(q5) -> None:
+    """The tilts tried reach nearly every singular pose from any present angles (one in 200 may fall between two)."""
     rng = np.random.default_rng(0)
+    lost = 0
     for _ in range(200):
-        q, q_now = rng.uniform(q_min, q_max, (2, 6))
+        q, q_now = rng.uniform(ARM.q_min, ARM.q_max, (2, 6))
         q[4] = q5
-        pose = forward(arm, q)
-        sols = inverse(arm, pose, q_current=q_now)
-        for s in sols:
-            assert_allclose(forward(arm, s), pose, atol=1e-7)
-        assert any(np.allclose(s[:3], q[:3], atol=1e-6) for s in sols)
+        pose = forward(ARM, q)
+        try:
+            for s in inverse(ARM, pose, q_current=q_now):
+                assert_allclose(forward(ARM, s), pose, atol=1e-7)
+        except UnreachableError:
+            lost += 1
+    assert lost <= 1
 
 
 def test_solution_exactly_at_a_limit_is_kept() -> None:
-    """Regression: rounding put J1 = 150 deg ~1e-16 past its limit, so a third of these
+    """Regression: rounding put J1 at its limit ~1e-16 past its limit, so a third of these
     poses came back unreachable or in another arm shape."""
     rng = np.random.default_rng(1)
     for _ in range(200):
@@ -134,7 +125,7 @@ def test_solution_exactly_at_a_limit_is_kept() -> None:
 
 
 def test_out_of_reach_raises() -> None:
-    """A target past L2 + L3 + L_tool has no solution."""
+    """A target past the full stretch has no solution."""
     pose = np.eye(4)
     pose[:3, 3] = [1.0, 0, 0.16]
     with pytest.raises(UnreachableError):
@@ -142,11 +133,11 @@ def test_out_of_reach_raises() -> None:
 
 
 def test_wrist_inside_offset_cylinder_raises() -> None:
-    """The wrist centre can't come closer to the base axis than the side offset."""
+    """The J5 axis can't come closer to the base axis than the side offset."""
     pose = np.eye(4)
-    pose[:3, 3] = [OLD_ARM.tool, 0, 0.30]  # wrist centre on the base axis
+    pose[:3, 3] = [ARM.tool, 0, 0.30]  # J5 on the base axis
     with pytest.raises(UnreachableError, match="side-offset"):
-        inverse(OLD_ARM, pose)
+        inverse(ARM, pose)
 
 
 def test_joint_limits_filter_solutions() -> None:
@@ -158,20 +149,15 @@ def test_joint_limits_filter_solutions() -> None:
 
 
 # Exact workspace boundaries, where float rounding used to make IK raise (maiev-review).
-_R0_Q3 = (
-    np.degrees(np.arccos(-ARM.upper_arm * 0.5 / ARM.forearm)) - 60
-)  # wrist centre right above shoulder
-
-
 @pytest.mark.parametrize(
     "q_deg",
     [
         [0, 0, 0, 0, 0, 0],  # home pose, full stretch (q3 = 0)
         [40, 30, 0, 10, 20, 30],  # full stretch, other directions
         [-120, -60, 0, 0, 0, 0],
-        [0, 90, 0, 0, 0, 0],  # straight up: full stretch and r = 0 at once
-        [30, 20, 180, 0, 30, 0],  # fully folded (q3 = 180)
-        [70, 60, _R0_Q3, 0, 0, 0],  # r = 0: wrist centre on the offset cylinder
+        [0, 90, 0, 0, 0, 0],  # J5 axis beside the base axis: on the offset cylinder
+        [30, 20, 170, 0, 30, 0],  # nearly folded
+        [10, 20, -30, 40, 90, 50],  # J6 parallel to J4
         [10, 20, -30, 40, 180, 50],  # wrist flipped right over (q5 = 180)
     ],
 )
@@ -182,21 +168,21 @@ def test_round_trip_at_boundaries(q_deg) -> None:
         assert_allclose(forward(WIDE, s), pose, atol=1e-7)
 
 
-def test_roll_is_right_handed() -> None:
-    """q4 = +90 deg rolls the forearm right-hand about +X: a tool pitched up 45 deg
-    (q5 = +45) then points towards -Y. Round trips can't catch a flipped roll sign."""
-    pose = forward(ARM, np.radians([0, 0, 0, 90, 45, 0]))
-    assert_allclose(pose[:3, 0], [np.sqrt(0.5), -np.sqrt(0.5), 0], atol=ATOL)
+def test_wrist_turns_are_right_handed() -> None:
+    """q5 = +90 deg points the tool to the left (+Y), and q6 = +90 deg then turns its left side up.
+    Round trips can't catch a flipped sign."""
+    pose = forward(ARM, np.radians([0, 0, 0, 0, 90, 90]))
+    assert_allclose(pose[:3, 0], [0, 1, 0], atol=ATOL)
+    assert_allclose(pose[:3, 1], [0, 0, 1], atol=ATOL)
 
 
-def test_closest_solution_does_not_cross_180() -> None:
-    """From J4 = 170 deg, a target at J4 = -179 deg is a 349 deg roll the joint can't
-    take through +-180; the wrist-flip solution (J4 = 1 deg) is the shorter real move."""
-    q_now = np.radians([0, 30, -40, 170, 5, 90])
-    pose = forward(ARM, np.radians([0, 30, -40, -179, 20, 0]))
-    assert_allclose(
-        np.degrees(inverse(WIDE, pose, q_current=q_now)[0][3]), 1, atol=1e-6
-    )
+def test_solutions_are_sorted_by_real_travel() -> None:
+    """No joint passes +-180 deg, so from J6 = 170 a target at -179 costs 349 deg, not 11."""
+    q_now = np.radians([0, 30, -60, 20, 95, 170])
+    pose = forward(ARM, np.radians([0, 30, -60, 20, 85, -179]))
+    travel = [np.abs(q - q_now).sum() for q in inverse(WIDE, pose, q_current=q_now)]
+    assert travel == sorted(travel)
+    assert_allclose(np.degrees(travel[0]), 359, atol=1e-6)
 
 
 @pytest.mark.parametrize(
@@ -215,25 +201,31 @@ def test_load_arm_rejects_bad_limits(tmp_path, limits) -> None:
     cfg = tmp_path / "arm.toml"
     geometry = "\n".join(
         f"{k} = 0.1"
-        for k in ["shoulder_height", "upper_arm", "forearm", "tool", "side_offset"]
+        for k in [
+            "shoulder_height",
+            "upper_arm",
+            "forearm",
+            "wrist_side",
+            "wrist_rise",
+            "tool",
+        ]
     )
     cfg.write_text(f"[geometry]\n{geometry}\n[limits]\n{limits}\n")
     with pytest.raises(ValueError):
         load_arm(cfg)
 
 
-@pytest.mark.parametrize("arm", [ARM, OLD_ARM])
-def test_jacobian_matches_numeric_derivative(arm) -> None:
+def test_jacobian_matches_numeric_derivative() -> None:
     """Every column equals the measured change of the pose per rad of that joint."""
     rng = np.random.default_rng(0)
     h = 1e-6
-    for q in rng.uniform(arm.q_min, arm.q_max, (30, 6)):
-        rot = forward(arm, q)[:3, :3]
+    for q in rng.uniform(ARM.q_min, ARM.q_max, (30, 6)):
+        rot = forward(ARM, q)[:3, :3]
         for i, d in enumerate(np.eye(6) * h):
-            slope = (forward(arm, q + d) - forward(arm, q - d)) / (2 * h)
+            slope = (forward(ARM, q + d) - forward(ARM, q - d)) / (2 * h)
             w = slope[:3, :3] @ rot.T  # skew matrix of the angular velocity
             expected = [*slope[:3, 3], w[2, 1], w[0, 2], w[1, 0]]
-            assert_allclose(jacobian(arm, q)[:, i], expected, atol=1e-8)
+            assert_allclose(jacobian(ARM, q)[:, i], expected, atol=1e-8)
 
 
 def test_largest_step_names_the_joint() -> None:

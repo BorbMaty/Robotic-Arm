@@ -152,7 +152,7 @@ function el(tag, props = {}, ...children) {
 function button(text, onclick, className = "") { return el("button", { textContent: text, onclick, className }); }
 
 // The controller answers in English; the common refusals in Hungarian, the rest as it is.
-const PARTS = { J0: "az oszlop", J1: "a váll", J2: "a felkar", J3: "a könyök", Forearm: "az alkar", J4: "a csukló", J5: "a csukló",
+const PARTS = { J0: "az oszlop", J1: "a váll", J2: "a felkar", J3: "az alkar", J4: "a csukló", J5: "a csukló",
   J6: "a megfogó", Box: "a doboz", Display: "a kijelző", Floor: "a padló" };
 const TEXTS = [
   [/STOP is active/, "a STOP be van nyomva"], [/sequence is running/, "éppen egy program fut"],
@@ -359,8 +359,8 @@ function showLoads() {
   $("formulas").innerHTML = `<h2>Jacobi-mátrix</h2><p>[v; ω] = J · q̇ &nbsp; i. oszlop: [aᵢ × (p − pᵢ); aᵢ]</p>
     <table><tr><th></th>${JOINTS.map((_, i) => `<th>J${i + 1}</th>`).join("")}</tr>${units.map((u, r) =>
       `<tr><td>${u}</td>${a.jacobian.slice(6 * r, 6 * r + 6).map(v => `<td>${hu(v, 3)}</td>`).join("")}</tr>`).join("")}</table>
-    <h2>Szingularitás</h2><p>|det J| = L₂ L₃ |sin q₃| |r_w| |sin q₅| = ${hu(Math.abs(a.det) * 1000, 3)} · 10⁻³
-      <b class="${a.singular ? "warn" : "ok"}">${a.singular ? "közel: " + a.singular.replace("elbow straight", "nyújtott könyök").replace("wrist above the base axis", "a csukló az alap tengelye fölött").replace("wrist straight", "egyenes csukló").replaceAll("near", "≈") : "rendben"}</b></p>
+    <h2>Szingularitás</h2><p>|det J| = L₂ L₃ |sin q₃| |r| |cos q₅| = ${hu(Math.abs(a.det) * 1000, 3)} · 10⁻³
+      <b class="${a.singular ? "warn" : "ok"}">${a.singular ? "közel: " + a.singular.replace("elbow straight", "nyújtott könyök").replace("wrist beside the base axis", "a csukló az alap tengelye mellett").replace("J6 parallel to J4", "J6 párhuzamos J4-gyel").replaceAll("near", "≈") : "rendben"}</b></p>
     <h2>Tartónyomaték [Nm]</h2><p>τ = Σ Jₖᵀ mₖ g &nbsp; (${hu(a.payload_kg, 1)} kg tárggyal)</p>
     <table><tr><th></th><th>kell</th><th>elérhető</th><th>terhelés</th></tr>${rows.join("")}</table>`;
 }

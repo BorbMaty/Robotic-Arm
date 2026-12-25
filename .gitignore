@@ -71,6 +71,8 @@ simulation/*.csproj
 simulation/*.sln*
 simulation/Assets/Models/
 simulation/Assets/Models.meta
+simulation/Assets/Models_UR/
+simulation/Assets/Models_UR.meta
 simulation/Assets/Generated/
 simulation/Assets/Generated.meta
 simulation/Assets/Scenes/

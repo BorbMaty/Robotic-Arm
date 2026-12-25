@@ -4,7 +4,8 @@ Run after a change to the bodies or the CAD: `uv run python simulation/tools/che
 minute. Needs the CAD export (simulation/README.md). Exits with an error if a CAD contact was missed.
 
 The gripper counts closed, half open and open at once, like its bodies. It looks at the pairs in `collision.PAIRS` and at the floor, and leaves out parts marked as internal. A contact is
-less than 4 mm between CAD surfaces (points about 3 mm apart), or 1 mm below the floor.
+less than 4 mm between CAD surfaces (points about 3 mm apart; 2 mm for J5-J3, which pass closely by design), or 1 mm
+below the floor.
 """
 
 import json
@@ -14,18 +15,22 @@ from collections import Counter, defaultdict
 import numpy as np
 from web_model import MODELS, gripper_places, read_obj
 
-from robotic_arm.collision import PAIRS, Bodies
-from robotic_arm.kinematics import load_arm
+from robotic_arm.collision import PAIRS, WRIST, Bodies
+from robotic_arm.kinematics import link_frames, load_arm
 
 CELL_MM = 3
 CONTACT_M = 0.004
+WRIST_CONTACT_M = 0.002  # this pair passes with 2 mm by design, so 4 mm would call every pose a contact
 FAR_M = 0.03  # distances above this are not needed exactly
 
 
 def cad_points(rng: np.random.Generator) -> dict[str, np.ndarray]:
     """Points on the CAD surfaces per collision group, m, in the frame of the group's joint."""
     arm = json.loads((MODELS / "Arm/arm.json").read_text(encoding="utf-8"))
-    pivots = [[0, 0, 0]] + [j["point_mm"] for j in arm["joints"]]
+    # Where the frame of each group starts at the zero pose, from the shoulder, like in Bodies.frames.
+    model = load_arm()
+    starts = link_frames(model, np.zeros(6))[1] - [0, 0, model.shoulder_height]
+    pivots = np.vstack([np.zeros(3), starts * 1000])
     found = defaultdict(list)
     for name in ("Arm", "Box", "Display"):
         data = json.loads(
@@ -37,8 +42,6 @@ def cad_points(rng: np.random.Generator) -> dict[str, np.ndarray]:
                 continue
             joint = part["after_joint"] if name == "Arm" else 0
             group = f"J{joint}" if name == "Arm" else name
-            if group == "J3" and part["path"].startswith("S4"):
-                group = "Forearm"
             m = np.array(part["matrix"]).reshape(4, 4)
             tri = (
                 read_obj(MODELS / name / part["obj"])[0]
@@ -95,11 +98,18 @@ def main() -> None:
         c = bodies.clearance(q)
         frames = bodies.frames(q)
         world = {n: p @ frames[n][0].T + frames[n][1] for n, p in clouds.items()}
-        near = min(
-            gap(world[a], world[b]) for a, others in PAIRS.items() for b in others
+        gaps = {
+            (a, b): gap(world[a], world[b])
+            for a, others in PAIRS.items()
+            for b in others
+        }
+        near = min(gaps.values())
+        touching = any(
+            d < (WRIST_CONTACT_M if pair == WRIST else CONTACT_M)
+            for pair, d in gaps.items()
         )
         floor = min(world[a][:, 2].min() for a in PAIRS)
-        touches = near < CONTACT_M or floor < -0.001
+        touches = touching or floor < -0.001
         contacts += touches
         if c.distance_m < bodies.margin_m:
             blocked[f"{c.a}-{c.b}"] += 1

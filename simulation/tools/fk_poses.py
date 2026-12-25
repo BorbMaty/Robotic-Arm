@@ -22,8 +22,8 @@ def main() -> None:
     poses = []
     for q in qs:
         tip = forward(arm, q)
-        # Shoulder, elbow, wrist centre, grip point, and a point 0.1 m to the tool's left (shows roll).
-        points = [*link_points(arm, q)[2:], tip[:3, 3] + 0.1 * tip[:3, 1]]
+        # Shoulder, elbow, J4, J5, J6, grip point, and a point 0.1 m to the tool's left (shows roll).
+        points = [*link_points(arm, q)[1:], tip[:3, 3] + 0.1 * tip[:3, 1]]
         poses.append(
             {
                 "q_deg": np.degrees(q).tolist(),
