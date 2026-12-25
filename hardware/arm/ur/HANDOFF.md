@@ -41,7 +41,7 @@ Upper arm 110, forearm 100, wrist sideways -72.3, J4 to J6 axis 60.5, J5 axis to
 - Tipping: 2.71 still, 1.90 pushed (1.89).
 
 ## Open points
-- **72:1 at J2 was the coordinator's recommendation, not yet confirmed by Mara.** With 66:1: 2.15, and 1.89 with masses +20 %, which misses the limit of 2.0.
+- **72:1 at J2 is confirmed by Mara (2026-12-25).** With 66:1: 2.15, and 1.89 with masses +20 %, which misses the limit of 2.0.
 - The multiplexer board size is assumed; J5 has only 0.8 mm to spare. Measure it before printing the J5 housing.
 - The two NEMA 14 motors are not bought, their sizes are shop data.
 - Shafts to cut: J4 motor to 18.3 mm, J5 motor to 16 mm.

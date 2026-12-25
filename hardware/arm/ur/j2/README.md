@@ -9,7 +9,7 @@
 |---|---|
 | Gearbox | planetary 15/15/45 module 1 (4:1), then cycloid with 18 lobes, 19 ring pins 5 x 20, eccentricity 1.4 mm, two discs of 7 mm |
 | SF holding 500 g, at efficiency 0.70 / 0.60 / 0.54 | **2.35 / 2.01 / 1.81** (masses +20 %: 2.06 / 1.77 / 1.59). With 66:1 (18/15/48): 2.15 / 1.85 / 1.66, and 1.89 with +20 % |
-| Range | hard stop -36 to 188 deg, software -31 to 183 (`config/arm.toml` stops at 175) |
+| Range | hard stop -36 to 188 deg, software -31 to 175 (`config/arm.toml`) |
 | Encoder | module 0.7, 53 : 34 teeth, 349 deg of the sensor; pocket sticks out 1.6 mm; magnet to chip 1.0 mm |
 | Bearings | 2x 6811 (55 x 72 x 9), eccentric 2x 6801 and 2x 6803, encoder 6800 |
 | Mass, printed parts solid | 1.16 kg with the lower half of the upper arm |
@@ -42,7 +42,7 @@ Each end is held by one 2.5 mm tie: two notches in the can, a groove round the c
 | Strength at full motor torque, MPa | **lobe contact 64.2 (limit 68), output pin seats 32.1 (limit 33)**, tooth root 13 (45), hard stop 19 MPa (33), bearing 842 N at 8 N*m |
 
 ## Open points
-- **The ratio 72:1 was the coordinator's recommendation, not yet confirmed by Mara.** 66:1 fails the +20 % mass case (1.89).
+- **The ratio 72:1 is confirmed by Mara (2026-12-25).** 66:1 fails the +20 % mass case (1.89).
 - Lobe contact and pin seats are close to their limits: look at discs and seats after the load test. Print and test this joint first.
 - Dowel, bearing and tooth fits are guesses until the test prints.
 - Wire diameter 1.3 mm and the smallest bend of 6.5 mm are assumed: try the ribbon before printing the housing.
