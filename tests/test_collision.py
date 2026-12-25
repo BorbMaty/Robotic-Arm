@@ -138,6 +138,7 @@ def test_no_cad_part_sticks_out_of_the_bodies() -> None:
             ]
     neighbours = {f"J{i}": [f"J{i - 1}", f"J{i}", f"J{i + 1}"] for i in range(7)}
     neighbours["J0"].append("Box")  # the screws and wires of the foot go down into it
+    neighbours["Box"] = ["Box", "J0"]  # and the arm cable goes up into the foot
     np.testing.assert_allclose(frames["J0"][1], origin)
     for link, parts in corners.items():
         names = [n for n in neighbours.get(link, [link]) if n in BODIES.groups]

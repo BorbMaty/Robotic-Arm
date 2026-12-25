@@ -12,7 +12,7 @@ Shop pages were read for the bearings and belts; the rest is from search results
 | NEMA 14, 35x35x26 mm | 2 | 84 | 210 | stepperonline 9.13 USD, Amazon.com.be 20.73 EUR |
 | MG996R servo, 180 deg | 1 | 30 | 30 | Sigmanortec 30.36 |
 | M3 heat-set inserts | 100 | 68 | 68 | 3dprintx.ro 68.02 |
-| M3 screws, 163 | - | 30 | 80 | **estimated**; sort C014 first |
+| M3 screws, 230 with the box | - | 30 | 80 | **estimated**; sort C014 first |
 | PCA9548 multiplexer | 1 | 7 | 10 | 7.44 last time |
 | 28 AWG silicone wire, about 45 m | - | 40 | 80 | **estimated** |
 | Fuse holders, fuses, 24 V wire, box screws | - | 40 | 70 | partly estimated; the encoder and stepper cables are dropped |

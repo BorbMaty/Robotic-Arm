@@ -18,13 +18,13 @@ been measured, so the J2 load test still decides.
 | J2 / J3 / J4 holding, 20 % heavier, 70 % | SF 2.06 / 2.59 / 2.42 | 1.5 | yes |
 | J2 / J3 / J4 holding, CAD masses, 60 % | SF 2.02 / 2.47 / 2.19 | 2 | yes, J2 barely |
 | J2 / J3 / J4 holding, 20 % heavier, 60 % | SF 1.77 / 2.22 / 2.08 | 1.5 | yes |
-| Tipping, worst pose, still | 2.73 (2.62 heavier) | 2 | yes |
+| Tipping, worst pose, still | 2.73 (2.63 heavier) | 2 | yes |
 | Tipping with the normal 0.3 s ramp | 2.56 (2.47) | 1.5, as for the push | yes |
 | Tipping with a 5 N push down | 1.91 (1.90) | 1.5 | yes |
 | Tipping in a 0.05 s stop | 1.82 (1.76) | above 1: never used, see finding 1 | yes |
 
-SF = torque the joint can give / torque it needs. Below 1 the motor slips. J5 and J6 have at least 2.7 when holding. The box weights in the
-tipping rows are partly estimated (1.2 kg of print), until the box is designed.
+SF = torque the joint can give / torque it needs. Below 1 the motor slips. J5 and J6 have at least 2.7 when holding. The box in the
+tipping rows is 1.19 kg of print (slicer), a PSU of 0.95 kg and 0.40 kg of other electronics (both estimated).
 
 Two programs agree: `hardware/arm/ur/loads.py` has its own code and every single CAD part, and gives J2 2.35 and tipping 2.71 / 1.90.
 

@@ -56,11 +56,13 @@ boxes = [
 ]
 
 # Fixed things around the arm, from the shoulder point too.
-[Box] # 285 x 285 x 78 mm, J1 30 mm in front of its middle; plug of the mains inlet; HDMI and USB-C plugs (both plug sizes assumed)
+[Box] # hardware/base_ur/: 285 x 285 x 78 mm, J1 30 mm in front of its middle, and what stands outside its walls
 boxes = [
     [-172.5, -142.5, -196, 112.5, 142.5, -118],
-    [-120.5, 142.5, -170, -90.5, 197.5, -142],
-    [-30, -182.5, -188, 55, -142.5, -168],
+    [-139.5, 142.5, -171, -71.5, 147.5, -141], # flange of the mains inlet
+    [-120.5, 142.5, -170, -90.5, 197.5, -142], # its plug, size assumed
+    [-30, -182.5, -196, 55, -142.5, -168], # HDMI and USB-C plugs (size assumed) and the rest their cables are tied to
+    [-175.5, -110, -178, -172.5, 47, -145], # heads of the PSU screws
 ]
 
 [Display]

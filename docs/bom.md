@@ -38,15 +38,16 @@ Still to buy. Ordered parts are in "Ordered" below; shops and prices in `parts_t
 | 1      | Waveshare 7HP-CAPQLED, 7" 1024x600, HDMI + USB touch | Operator UI (F5). From the maker's STEP file (`7HP-CAPQLED-3D-Drawing.zip`): with ears 165 x 124.4 mm, board body 107 mm wide, holes 156.8 x 115.2 mm dia 3.3, glass 165 x 99.1 mm (1.45 mm off centre), window 155 x 86.8 mm (2 and 3.6 mm off centre), 15.1 mm thick. Maker's sizes confirmed on the real one (Mara, 2026-12-24) | **On hand** (2026-12-22) |
 | 1      | MG996R servo, positional 180 deg, metal gears (not the 360 deg or the plastic gear version) | Gripper | Chosen by Mara 2026-12-23. Sigmanortec, 30.36 lei seen in a search result, https://sigmanortec.ro/en/servo-motor-mg996r-180-degrees-13kg . Measure body and holes before printing the gripper |
 | 0-12   | 10 kohm resistor | I2C pull-ups, 2 per encoder | **New**, only for boards without pull-ups. Not 4.7 kohm (wiring.md section 8) |
-| 1.9 kg arm, ~1.3 kg box | PETG filament | Arm and gripper from the slicer (1.73 kg white, 0.15 purple, 0.05 black, `hardware/arm/ur/PRINTING.md`); box estimated | Buy only what is missing |
+| 1.9 kg arm, 1.2 kg box | PETG filament | From the slicer. Arm and gripper: 1.73 kg white, 0.15 purple, 0.05 black (`hardware/arm/ur/PRINTING.md`). Box: 1.01 kg white, 0.19 purple (`hardware/base_ur/README.md`) | Buy only what is missing |
 | 2      | Inline blade fuse holder + 5 A fuses                                                           | 24 V branch protection                      | **New**                                                                                                      |
 | -      | Wire, 0.75 mm2 (18 AWG), red + black, ~2 m each                                                | 24 V power                                  | **New** (if none at home)                                                                                    |
 | 26     | Bearings: 6x 6800 (10x19x5), 4x 6801 (12x21x5), 4x 6803 (17x26x5), 2x 6804 (20x32x7), 2x 6806 (30x42x7), 2x 6808 (40x52x7), 2x 6809 (45x58x7), 2x 6810 (50x65x7), 2x 6811 (55x72x9) | All six joints | Counted from the CAD, 2026-12-25. Replaces the sets per joint |
 | 102 | Steel dowels, dia x length: 3x10 3, 3x12 3, 4x8 6, 4x10 15, 4x14 3, 4x20 3, 5x10 9, 5x16 9, 5x20 19, 5x22 12, 5x24 3, 5x26 6, 5x28 8, 5x30 3 | Gearboxes, joint to joint | Counted in the CAD. Where each goes: `hardware/arm/ur/README.md`. For the J2 load test: 5x20 19, 5x28 8, 4x10 3, plus 5x10 and 5x16 (9 of each for J1 to J3) |
-| 37 | M3 heat-set inserts, 4 mm hole, up to 5.5 mm long | Hubs 21, J2 web ring 8, foot 8 | Without the box |
+| 59 | M3 heat-set inserts, 4 mm hole, up to 5.5 mm long | Arm 37: hubs 21, J2 web ring 8, foot 8. Box 22 | |
 | 0-2    | 90 deg USB-B adapter (male-female) | Pi to Uno A/B inside the box | Only if the straight plugs (32 mm) don't fit the new box |
-| ~190 + 5 % | Screws of the arm. M3 countersunk: x6 43, x8 65, x10 20, x20 2, x30 3. M3 socket head: x8 4, x10 8, x25 3, x35 9, x45 6. M2x4 pan head 24. M4x40 countersunk + nut 1 | Arm | Gripper: `hardware/arm/slim/gripper_parallel/README.md`. Box: after its design. Check C014 first |
-| 4      | M4x12 screw (no washer) | PSU in the box | Max ~3 mm into the PSU case; the length depends on the new box |
+| ~190 + 5 % | Screws of the arm. M3 countersunk: x6 43, x8 65, x10 20, x20 2, x30 3. M3 socket head: x8 4, x10 8, x25 3, x35 9, x45 6. M2x4 pan head 24. M4x40 countersunk + nut 1 | Arm | Gripper: `hardware/arm/slim/gripper_parallel/README.md`. Check C014 first |
+| ~75 | Screws of the box. M3 countersunk: x8 19. M3 socket head: x8 20, x12 17 + 11 nuts. M3x6 6, M3x16 + nut 4, M3x10 2 | Box | `hardware/base_ur/README.md` |
+| 4      | M4x12 screw (no washer) | PSU in the box | **Never longer:** at most 3 mm may reach into the PSU case |
 | 4      | M2.5x6 self-tapping screw                                                                      | Pi 4 on its standoffs                       | **New**                                                                                                      |
 
 ## Ordered

@@ -78,6 +78,8 @@ simulation/Assets/Generated.meta
 simulation/Assets/Scenes/
 simulation/Assets/Scenes.meta
 
-# UR-type arm: STEP exports (the whole arm is over 50 MB) and sliced plates; attach to releases
+# UR-type arm and its box: STEP exports (the whole arm is over 50 MB) and sliced plates; attach to releases
 hardware/arm/ur/export/step/
 hardware/arm/ur/print/
+hardware/base_ur/export/step/
+hardware/base_ur/print/

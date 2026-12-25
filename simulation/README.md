@@ -15,7 +15,6 @@ If the controller isn't running, the screen says NOT CONNECTED and the arm keeps
 ## Rebuild after a CAD change
 The scene is generated: hand edits to it are lost.
 1. Run the mesh export of `hardware/arm/ur/cad/` in the Inventor MCP session (writes `Assets/Models_UR/`, not in git).
-   Until the box is designed, `uv run python simulation/tools/ur_box_block.py` writes a plain block of the same size for it.
    The display comes from the earlier export: `Models/Display` copied to `Models_UR/Display`.
 2. `uv run python simulation/tools/fk_poses.py` (reference poses from the Python kinematics).
 3. In Unity: menu **Potyi > Rebuild scene**. Or with the editor closed, from `simulation/`:

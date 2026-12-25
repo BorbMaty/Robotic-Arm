@@ -8,7 +8,7 @@ Why: the heavy J2 and J3 motors sit closer to the shoulder, so J2 has a safety f
 - [x] Layout study: lengths, ratios, box size, arm 30 mm in front of the box centre.
 - [x] Detail design of all six joints with encoders, cable channels and both multiplexers (CAD).
 - [x] Software: kinematics, loads, collisions, reach map, tests (`docs/kinematics.md`, `docs/simulation-report.md`).
-- [ ] Box in detail (`hardware/base_ur/`): mains barrier first, then mounts, cables and air.
+- [x] Box in detail (`hardware/base_ur/`): mains barrier, mounts, cables and air (CAD, calculated).
 - [ ] Mara checks the mains wiring of the box before it is energised.
 - [ ] Measure before ordering or printing: parts marked "assumed" in the READMEs, `docs/measurements.md`.
 - [ ] Order: `docs/bom.md`. Two NEMA 14 now (J5 and J6), no belt.

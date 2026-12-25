@@ -1,8 +1,9 @@
-"""Pack the printed parts of the arm onto plates and slice them with Bambu Studio. It never prints.
+"""Pack the printed parts of the arm (or the box) onto plates and slice them with Bambu Studio. It never prints.
 
 Reads export/print_list.json, writes one folder per plate to print/: the project for Bambu Studio, its report and plate.json.
 Run with the Python of the slicer tool, which has the bambu_studio_mcp package (Windows path; elsewhere `uv tool dir`):
-    <uv tool dir>/bambu-studio-mcp/Scripts/python hardware/arm/ur/print_plates.py [text in the plate name]
+    <uv tool dir>/bambu-studio-mcp/Scripts/python hardware/arm/ur/print_plates.py [folder, default this one]
+The box: the same with hardware/base_ur at the end.
 """
 
 import json
@@ -12,12 +13,13 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).parent
+HERE = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).parent
 EXPORT, OUT = HERE / "export", HERE / "print"
 BED_MM = {
     "A1": 236,
     "A1 mini": 168,
 }  # usable square; leaves room for the brim and the nozzle wipe
+LARGEST_MM = 250  # a single part this long still fits the A1, on a plate of its own
 GAP_MM = 7  # between parts: brim and tree supports of both neighbours
 COLOUR = {"white": "#F2F2F2", "purple": "#5F2D8C", "black": "#1A1A1A"}
 STL = np.dtype([("n", "<3f4"), ("v", "<(3,3)f4"), ("a", "<u2")])
@@ -44,11 +46,11 @@ def pack(parts: list[dict], bed: float) -> list[list[tuple[dict, float, float]]]
     plates, x, y, row = [[]], 0.0, 0.0, 0.0
     for p in sorted(parts, key=lambda p: -p["size_mm"][1]):
         w, d = p["size_mm"][:2]
-        if w > bed or d > bed:
+        if max(w, d) > LARGEST_MM:
             raise ValueError(f"{p['part']} does not fit on a {bed} mm bed")
-        if x + w > bed:
+        if x and x + w > bed:
             x, y, row = 0.0, y + row + GAP_MM, 0.0
-        if y + d > bed:
+        if y and y + d > bed:
             plates.append([])
             x, y, row = 0.0, 0.0, 0.0
         plates[-1].append((p, x, y))
@@ -114,13 +116,14 @@ def job_printer(placed: list[tuple]) -> str:
 
 
 def main() -> None:
-    """Slice every plate, or those whose name contains the argument."""
+    """Slice every plate."""
     groups: dict[str, list[dict]] = {}
     for p in json.loads((EXPORT / "print_list.json").read_text(encoding="utf-8")):
         groups.setdefault(plate_of(p), []).extend([p] * p["quantity"])
     jobs = []
     for name, parts in groups.items():
-        plates = pack(parts, BED_MM["A1 mini"])
+        small = all(max(p["size_mm"][:2]) <= BED_MM["A1 mini"] for p in parts)
+        plates = pack(parts, BED_MM["A1 mini" if small else "A1"])
         # One plate on the big printer is less work than two on the small one.
         if len(plates) > 1 and parts[0]["nozzle_mm"] != 0.2:
             plates = pack(parts, BED_MM["A1"])
@@ -128,7 +131,6 @@ def main() -> None:
             (name if len(plates) == 1 else f"{name}_{i + 1}", p)
             for i, p in enumerate(plates)
         ]
-    jobs = [j for j in jobs if len(sys.argv) < 2 or sys.argv[1] in j[0]]
     with ProcessPoolExecutor(4) as pool:
         for done in pool.map(slice_plate, jobs):
             (OUT / done["plate"] / "plate.json").write_text(

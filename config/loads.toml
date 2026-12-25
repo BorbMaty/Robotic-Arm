@@ -168,7 +168,7 @@ side = 0.0871
 [base]
 # Everything not listed above. x: forward of J1, which stands 30 mm in front of the middle of the box.
 foot_kg = 0.305 # J1 foot with the fixed half of the drive, on the J1 axis (CAD)
-# [x, y, kg]: PSU; the other electronics; printed box (estimate, light print).
-box = [[-0.10565, -0.03135, 0.95], [0.0455, 0.0, 0.40], [-0.03, 0.0, 1.20]]
+# [x, y, kg]: PSU and the other electronics (estimates); printed box (1.19 kg from the slicer, centre from the CAD).
+box = [[-0.10565, -0.03135, 0.95], [0.0455, 0.0, 0.40], [-0.032, 0.001, 1.19]]
 # Outline that stands on the desk, corners in order.
 footprint = [[0.1125, 0.1425], [-0.1725, 0.1425], [-0.1725, -0.1425], [0.1125, -0.1425]]

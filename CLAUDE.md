@@ -14,7 +14,7 @@ Design and build a 6-DOF robotic arm (UR3 layout) + gripper from a salvaged Magi
 ## Architecture notes
 - **Switched to the UR-type arm on 2026-12-25** (Mara): `hardware/arm/ur/`, layout study in `hardware/arm/ur_study/`, top of
   `docs/roadmap.md`. J2, J3, J4 are parallel, the wrist is offset (no wrist centre), J5 and J6 use a NEMA 14 each, no belt. Ratios 11 / 72 /
-  42 / 36 / 25 / 5, links 110 + 100 mm, one flat 285 x 285 x 78 mm box (`hardware/base_ur/`, in design). Two I2C multiplexers (J1, J5).
+  42 / 36 / 25 / 5, links 110 + 100 mm, one flat 285 x 285 x 78 mm box (`hardware/base_ur/`). Two I2C multiplexers (J1, J5).
   The slim arm (`hardware/arm/slim/`, `base_slim/`) and the drive, link, base and encoder notes below are older; where they differ, the UR arm wins.
 - 24 V S-360-24 PSU -> 5 A fuse -> both shields. No E-stop (Mara's decision): the inlet's
   mains switch is the power stop, plus a software stop in firmware. XL4015 5 V buck for the MG996R gripper

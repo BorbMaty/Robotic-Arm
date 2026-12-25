@@ -30,7 +30,7 @@ Order of work: `docs/roadmap.md`. Signed-off requirements: `docs/requirements.md
 - `config/` - `arm.toml`: hardware calibration (link lengths, drive ratios, joint limits, encoder offsets); `loads.toml`: masses and motor torques
 - `simulation/` - Unity scene of the arm, box and display from the original CAD (`simulation/README.md`)
 - `firmware/joint_controller/` - PlatformIO project: jog test and joint controller (`firmware/README.md`)
-- `hardware/` - Inventor models: `arm/ur/` (current arm, one folder per joint), `base_ur/` (flat electronics box, in design),
+- `hardware/` - Inventor models: `arm/ur/` (current arm, one folder per joint), `base_ur/` (flat electronics box),
   `display_case/`, `test_rig/` (M1 torque drum). Kept as reference: the other folders in `arm/`, `base/`, `base_slim/`, `archive/`.
 - `docs/` - wiring, PSU, BOM, mechanics, roadmap, the formulas behind the arm (`kinematics.md`); LaTeX guides in `assembly/base/`,
   `tests/m1_torque/` and `wiring_hu/` (Hungarian), build with `latexmk -pdf`
