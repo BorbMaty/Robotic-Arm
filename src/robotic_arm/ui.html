@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P.Ö.T.Y.I.</title>
+<script type="importmap">{ "imports": { "three": "/web/three.module.js", "three/addons/controls/": "/web/" } }</script>
+<style>
+  /* Laid out for the 7" 1024 x 600 display; buttons at least 48 px for fingers. */
+  * { box-sizing: border-box; }
+  :root { --purple: #5b2a9d; --soft: #ece4f8; --line: #d3c5ea; --text: #2b1d42; --dim: #6b5d84;
+    --ok: #2e8b57; --warn: #c77700; --bad: #c62828; }
+  body { margin: 0; height: 100vh; min-height: 560px; display: grid; gap: 10px; padding: 10px;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 410px; color: var(--text);
+    background: radial-gradient(circle, #d9caf0 5px, transparent 5.5px) 0 0 / 34px 34px,
+      radial-gradient(circle, #d9caf0 5px, transparent 5.5px) 17px 17px / 34px 34px, #f3eefb;
+    font: 16px system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  button, input { min-height: 48px; min-width: 48px; border: 1px solid var(--line); border-radius: 12px;
+    background: #fff; color: inherit; font: inherit; }
+  button { background: var(--soft); font-weight: 600; }
+  button:active, button.on { background: var(--purple); border-color: var(--purple); color: #fff; }
+  button:disabled { opacity: .4; }
+  :focus-visible { outline: 3px solid #a26bff; outline-offset: 1px; }
+  header { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; padding: 0 0 0 18px;
+    background: var(--purple); color: #fff; border-radius: 18px; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: 1px; }
+  #badge { padding: 5px 14px; border-radius: 99px; background: #fff; color: var(--purple); font-weight: 700; white-space: nowrap; }
+  #badge.bad { background: #ffd9d9; color: #8e1414; }
+  #status { flex: 1; font-size: 15px; }
+  #stop { width: 230px; min-height: 68px; background: var(--bad); border: 3px solid #fff; border-radius: 18px;
+    color: #fff; font-size: 28px; font-weight: 800; letter-spacing: 2px; }
+  #stop.release { background: linear-gradient(#d08700, #d08700) 0 0 / 0% 100% no-repeat #8a5a00; font-size: 18px; letter-spacing: 0; }
+  #stop.release.holding { background-size: 100% 100%; transition: background-size 1s linear; }
+  .panel { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 10px; min-height: 0; }
+  #view { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  #scene { position: relative; min-height: 0; border-radius: 12px; overflow: hidden; background: linear-gradient(#fbf9ff, #e9e0f7); }
+  #arm { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .lost #arm { opacity: .3; }
+  #tip { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; pointer-events: none; }
+  #tip span { padding: 4px 10px; border-radius: 99px; background: #ffffffd9; font-variant-numeric: tabular-nums; }
+  #viewReset, #showBodies, #showSpace { position: absolute; right: 8px; top: 8px; padding: 0 12px; }
+  #showBodies { top: 62px; } #showSpace { top: 116px; }
+  #hint { position: absolute; left: 12px; bottom: 6px; font-size: 13px; color: var(--dim); pointer-events: none; }
+  #tools { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
+  #tools svg { width: 26px; height: 26px; vertical-align: middle; margin-right: 6px; }
+  .segments { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .segments button { border-radius: 0; padding: 0 2px; font-size: 14px; }
+  .segments button:first-child { border-radius: 12px 0 0 12px; }
+  .segments button:last-child { border-radius: 0 12px 12px 0; }
+  #right { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  nav button { padding: 0; font-size: 15px; }
+  .tab { overflow: auto; min-height: 0; }
+  .jog { touch-action: none; font-size: 26px; }
+  #joints { display: grid; grid-template-rows: repeat(6, minmax(52px, 1fr)) auto; gap: 6px; }
+  .joint { display: grid; grid-template-columns: 58px 1fr 58px; gap: 10px; align-items: center; }
+  .joint .jog { height: 100%; }
+  .top { display: flex; justify-content: space-between; font-weight: 600; }
+  .top b { font-variant-numeric: tabular-nums; }
+  .track { position: relative; height: 10px; margin: 4px 0 2px; border-radius: 9px; background: var(--soft); }
+  .track i { position: absolute; top: -4px; width: 18px; height: 18px; margin-left: -9px; border: 3px solid #fff;
+    border-radius: 50%; background: var(--ok); box-shadow: 0 1px 4px #0006; }
+  .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); }
+  .note { font-size: 12px; color: var(--dim); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .track i.warn { background: var(--warn); } .track i.bad { background: var(--bad); }
+  #xyz { display: grid; grid-template-columns: 3fr 1fr; gap: 14px; align-content: center; }
+  #xyz h2 { font-size: 15px; margin: 0 0 6px; text-align: center; color: var(--dim); }
+  #cross { display: grid; grid-template: repeat(3, 88px) / repeat(3, 1fr); gap: 6px; }
+  #cross .jog:nth-of-type(1) { grid-area: 1 / 2; } #cross .jog:nth-of-type(2) { grid-area: 2 / 1; }
+  #cross .jog:nth-of-type(3) { grid-area: 2 / 3; } #cross .jog:nth-of-type(4) { grid-area: 3 / 2; }
+  #cross::after { content: ""; grid-area: 2 / 2; margin: 26px; border-radius: 50%; background: var(--purple); }
+  #lift { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; height: 276px; }
+  #xyz .jog small { display: block; font-size: 12px; font-weight: 500; }
+  .wide { width: 100%; }
+  #program h2 { font-size: 15px; margin: 12px 0 6px; color: var(--dim); }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 8px; }
+  .card.playing { border: 2px solid var(--purple); padding: 7px; }
+  .card strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .acts { display: grid; grid-template-columns: 1fr 1fr 48px; gap: 5px; margin-top: 6px; }
+  .card .acts button { padding: 0; font-size: 14px; }
+  .card.long { grid-column: 1 / 3; } .card.long .acts { grid-template-columns: 1fr 48px; }
+  table { border-collapse: collapse; width: 100%; font: 12.5px ui-monospace, Consolas, "DejaVu Sans Mono", monospace; }
+  th { color: var(--dim); font-weight: 600; } td, th { padding: 2px 3px; text-align: right; }
+  tr > :first-child { text-align: left; color: var(--purple); font-weight: 700; }
+  #formulas h2 { font-size: 15px; margin: 10px 0 2px; } #formulas h2:first-child { margin-top: 0; }
+  #formulas p { margin: 0 0 4px; font-size: 13px; }
+  /* Covers only this panel, never the STOP button. */
+  #sheet { position: absolute; inset: 0; padding: 16px; border-radius: 18px; background: #fff; display: grid; gap: 10px; align-content: start; }
+  #sheet h2 { margin: 0; font-size: 19px; } #sheet input { padding: 0 12px; font-size: 19px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips button { padding: 0 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .danger { background: #fdeaea; border-color: #eeb4b4; color: #a31515; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Ö.T.Y.I.</h1>
+  <div id="badge">…</div>
+  <div id="status" role="status"></div>
+  <button id="stop">STOP</button>
+</header>
+<section class="panel" id="view">
+  <div id="scene">
+    <canvas id="arm" aria-label="A kar 3D-s képe"></canvas>
+    <div id="tip"><span></span><span></span><span></span><span></span></div>
+    <button id="viewReset">Alapnézet</button>
+    <button id="showBodies" aria-pressed="false" hidden>Burkolótestek</button>
+    <button id="showSpace" hidden>Munkatér</button>
+    <div id="hint">3D-modell betöltése…</div>
+  </div>
+  <div id="tools">
+    <button id="gripOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 21v-5H4V4M15 21v-5h5V4"/></svg>Nyitás</button>
+    <button id="gripClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 21v-5l1-3V4M15 21v-5l-1-3V4"/></svg>Zárás</button>
+    <div class="segments" id="speed" role="group" aria-label="Sebesség">
+      <button data-v="0.25">Lassú</button><button data-v="0.5">Közepes</button><button data-v="1">Gyors</button>
+    </div>
+  </div>
+</section>
+<section class="panel" id="right">
+  <nav>
+    <button data-tab="joints" class="on">Ízületek</button>
+    <button data-tab="xyz">X / Y / Z</button>
+    <button data-tab="program">Program</button>
+    <button data-tab="formulas">Képletek</button>
+  </nav>
+  <div class="tab" id="joints"></div>
+  <div class="tab" id="xyz" hidden>
+    <div><h2>Vízszintesen</h2><div id="cross"></div></div>
+    <div><h2>Magasság</h2><div id="lift"></div></div>
+    <div class="note" style="grid-column: 1 / 3">A megfogó egyenes vonalban mozog, a dőlése nem változik. Tartsd nyomva a gombot; elengedésre megáll.</div>
+  </div>
+  <div class="tab" id="program" hidden>
+    <button class="wide" id="savePose">+ Mostani helyzet mentése</button>
+    <div id="lists"></div>
+  </div>
+  <div class="tab" id="formulas" hidden></div>
+  <div id="sheet" hidden></div>
+</section>
+<script>
+const $ = id => document.getElementById(id);
+const JOINTS = ["Alap", "Váll", "Könyök", "Csukló emelés", "Csukló fordítás", "Szerszám"];
+const NAMES = ["Alaphelyzet", "Fölötte", "Felvétel", "Lerakás", "Átadás"];   // typing on the 7" screen is slow
+const hu = (v, digits) => v.toFixed(digits).replace(/^-(?=[0.]*$)/, "").replace(".", ",").replace("-", "−");
+let state = null, analysis = null, draft = [], listed = "", notice = "", noticeUntil = 0;
+
+function el(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props); e.append(...children); return e;
+}
+function button(text, onclick, className = "") { return el("button", { textContent: text, onclick, className }); }
+
+// The controller answers in English; the common refusals in Hungarian, the rest as it is.
+const PARTS = { J0: "az oszlop", J1: "a váll", J2: "a felkar", J3: "az alkar", J4: "a csukló", J5: "a csukló",
+  J6: "a megfogó", Box: "a doboz", Display: "a kijelző", Floor: "a padló" };
+const TEXTS = [
+  [/STOP is active/, "a STOP be van nyomva"], [/sequence is running/, "éppen egy program fut"],
+  [/still moving/, "a kar még mozog"], [/^(.*) already exists/, "már van ilyen név: $1"],
+  [/used by (.*)/, "ez a program használja: $1"], [/turn too fast/, "itt egy ízületnek túl gyorsan kellene fordulnia; mozgasd ízületenként"],
+  [/too close: (\w+) and (\w+)/, (_, a, b) => `túl közel: ${PARTS[a]} és ${PARTS[b]}`],
+  [/^(.*): cancelled during/, "$1 nem indult el, mert közben mást kértél"], [/took too long/, "túl sokáig tartott az út ellenőrzése"],
+  [/arm down to z/, "túl közel lenne a padlóhoz"], [/joint limit/, "egy ízület a határán túl fordulna"],
+  [/out of reach|inside the side/, "a kar ide nem ér el"], [/name needs/, "a név 1–20 karakter legyen"],
+];
+function translate(text) {
+  for (const [pattern, words] of TEXTS) { const m = text.match(pattern); if (m) return typeof words === "string" ? words.replace("$1", m[1] ?? "") : words(...m); }
+  return text;
+}
+function say(text) { notice = text; noticeUntil = Date.now() + 5000; showStatus(); }
+
+async function send(path, body = {}, timeout = 1000) {
+  try {
+    const r = await fetch(path, { method: "POST", body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(timeout) });
+    const data = await r.json();
+    if (!r.ok) say("Nem lehet: " + translate(data.error));
+    return r.ok;
+  } catch { say("Nincs válasz a vezérlőtől"); return false; }
+}
+
+// Hold to move: the jog is renewed every 100 ms and the controller stops the arm by itself
+// when the renewals end: a crashed page or a lost connection can't leave it moving. While the page
+// lives, the end depends on the events below, so several of them stop it.
+function jogButton(axis, sign, label, face = sign > 0 ? "+" : "−") {
+  const b = document.createElement("button");
+  b.className = "jog"; b.innerHTML = face;
+  b.setAttribute("aria-label", `${label} ${sign > 0 ? "plusz" : "mínusz"}`);
+  let timer = null, pending = null;
+  const renew = async () => {
+    if (pending) return;
+    pending = send("/jog", { axis, sign });
+    const ok = await pending;
+    pending = null;
+    if (!ok) end();
+  };
+  const end = async () => {
+    if (!timer) return;
+    clearInterval(timer); timer = null; b.classList.remove("on");
+    await pending;   // a renewal still under way must not restart the jog after the end
+    if (!timer) send("/jog/end");
+  };
+  const start = () => { if (timer) return; b.classList.add("on"); timer = setInterval(renew, 100); renew(); };
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); start(); };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = b.onblur = end;
+  b.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); start(); } };
+  b.onkeyup = end;
+  b.oncontextmenu = e => e.preventDefault();
+  window.addEventListener("blur", end);
+  return b;
+}
+
+
+JOINTS.forEach((name, i) => {
+  const label = `J${i + 1} ${name}`, axis = "j" + (i + 1);
+  $("joints").append(el("div", { className: "joint" }, jogButton(axis, -1, label),
+    el("div", {}, el("div", { className: "top" }, el("span", { textContent: label }), el("b", { id: "v-" + axis })),
+      el("div", { className: "track" }, el("i", { id: "m-" + axis })),
+      el("div", { className: "ends" }, el("span", { id: "lo-" + axis }), el("span", { id: "t-" + axis }), el("span", { id: "hi-" + axis }))),
+    jogButton(axis, 1, label)));
+});
+$("joints").append(el("div", { className: "note", id: "loadNote" }));
+
+const arrow = (turn, text) => `<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" style="transform:rotate(${turn}deg)"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg><small>${text}</small>`;
+$("cross").append(jogButton("x", 1, "Előre", arrow(0, "Előre X+")), jogButton("y", 1, "Balra", arrow(-90, "Balra Y+")),
+  jogButton("y", -1, "Jobbra", arrow(90, "Jobbra Y−")), jogButton("x", -1, "Hátra", arrow(180, "Hátra X−")));
+$("lift").append(jogButton("z", 1, "Fel", arrow(0, "Fel Z+")), jogButton("z", -1, "Le", arrow(180, "Le Z−")));
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  $("sheet").hidden = true;
+  document.querySelectorAll("nav button").forEach(o => {
+    o.classList.toggle("on", o === b); $(o.dataset.tab).hidden = o !== b;
+  });
+});
+
+// STOP acts on touch-down, not on release like a normal click.
+// It repeats until the controller confirms: a lost request must not leave a program running.
+let stopping = false, holdTimer = null;
+async function stopNow() {
+  if (stopping) return;
+  stopping = true;
+  while (!await send("/stop")) await new Promise(r => setTimeout(r, 100));
+  stopping = false;
+}
+// Releasing takes a new press held for 1 s, so a second panicked tap can't release it.
+function stopDown() {
+  if (!state?.stopped) { stopNow(); return; }
+  if (holdTimer) return;
+  $("stop").classList.add("holding");
+  holdTimer = setTimeout(() => { stopUp(); send("/release"); }, 1000);
+}
+function stopUp() { clearTimeout(holdTimer); holdTimer = null; $("stop").classList.remove("holding"); }
+$("stop").onpointerdown = stopDown;
+$("stop").onpointerup = $("stop").onpointercancel = $("stop").onpointerleave = $("stop").onblur = stopUp;
+$("stop").onkeydown = e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); stopDown(); } };
+$("stop").onkeyup = stopUp;
+$("stop").oncontextmenu = e => e.preventDefault();   // a long touch opens the menu
+
+$("gripOpen").onclick = () => send("/grip", { open: true });
+$("gripClose").onclick = () => send("/grip", { open: false });
+document.querySelectorAll("#speed button").forEach(b => b.onclick = () => send("/speed", { fraction: Number(b.dataset.v) }));
+
+// Name sheet, for a new pose (old = null) and for renaming or deleting. The browser's own prompt() would
+// freeze the page and with it the STOP button.
+function openSheet(old, save) {
+  const input = el("input", { value: old ?? "", maxLength: 20, placeholder: "Név (üresen: P1, P2, …)" });
+  const close = () => { $("sheet").hidden = true; };
+  const done = async () => { if (await save(input.value.trim())) close(); };
+  input.onkeydown = e => { if (e.key === "Enter") done(); if (e.key === "Escape") close(); };
+  let sure = false;
+  const erase = button("Törlés", async () => {
+    if (!sure) { sure = true; erase.textContent = "Biztosan törlöd?"; return; }
+    if (await send("/delete", { name: old })) { draft = draft.filter(n => n !== old); close(); }
+  }, "danger");
+  $("sheet").replaceChildren(el("h2", { textContent: old === null ? "Új helyzet" : old }), input,
+    el("div", { className: "chips" }, ...NAMES.map(n => button(n, () => { input.value = n; }))),
+    el("div", { className: "pair" }, button("Mégse", close), button("Mentés", done, "on")), ...(old === null ? [] : [erase]));
+  $("sheet").hidden = false;
+}
+const edit = old => openSheet(old, async name => {
+  if (name === old) return true;
+  const before = draft;   // a poll during the request would drop the old name from the draft
+  if (!await send("/rename", { old, new: name })) return false;
+  draft = before.map(n => n === old ? name : n);
+  return true;
+});
+$("savePose").onclick = () => openSheet(null, name => send("/pose", name ? { name } : {}));
+
+// Checking the whole way for collisions can take seconds on the Pi.
+let checking = null;   // name of the program; a second tap on it would only start the same check again, another program replaces it
+async function play(name) {
+  if (checking === name) return;
+  checking = name; showStatus();
+  await send("/play", { name }, 20000);
+  if (checking === name) checking = null;
+  showStatus();
+}
+
+function showLists() {
+  const now = JSON.stringify([state.poses, state.sequences, state.pose_grip, state.playing, draft]);
+  if (now === listed) return;   // rebuilding on every poll would swallow taps
+  listed = now;
+  draft = draft.filter(n => state.poses.includes(n));
+  const card = (name, detail, long, ...acts) => el("div", { className: `card${long ? " long" : ""}${state.playing === name ? " playing" : ""}` },
+    el("strong", { textContent: name }), el("div", { className: "note", textContent: detail }), el("div", { className: "acts" }, ...acts));
+  const more = n => { const b = button("⋯", () => edit(n)); b.setAttribute("aria-label", n + " szerkesztése"); return b; };
+  const grip = n => { const g = state.pose_grip[n]; return g === null ? "megfogó: marad" : g > 0 ? "megfogó: nyitva" : "megfogó: zárva"; };
+  const saveDraft = button("Mentés programként", async () => { if (await send("/sequence", { names: draft })) { draft = []; showLists(); } }, "on");
+  const parts = [el("h2", { textContent: "Helyzetek" })];
+  if (!state.poses.length) parts.push(el("div", { className: "note", textContent: "Még nincs. Állítsd be a kart és a megfogót, majd mentsd el." }));
+  parts.push(el("div", { className: "cards" }, ...state.poses.map(n => card(n, grip(n), false,
+    button("Oda", () => play(n)), button("+ Sor", () => { draft.push(n); showLists(); }), more(n)))));
+  if (draft.length) parts.push(el("h2", { textContent: "Új program" }), el("div", { textContent: draft.join(" → ") }),
+    el("div", { className: "pair", style: "margin-top:6px" }, button("Utolsó törlése", () => { draft.pop(); showLists(); }), saveDraft));
+  const programs = Object.entries(state.sequences);
+  if (programs.length) parts.push(el("h2", { textContent: "Programok" }), el("div", { className: "cards" }, ...programs.map(([n, names]) =>
+    card(n, names.join(" → "), true, button("▶ Indítás", () => play(n)), more(n)))));
+  $("lists").replaceChildren(...parts);
+}
+
+function showStatus() {
+  $("badge").textContent = !state ? "Nincs kapcsolat" : state.stopped ? "LEÁLLÍTVA"
+    : state.playing ? `Fut: ${state.playing}` : checking ? `Ellenőrzöm: ${checking}` : state.moving ? "Mozog" : "Kész";
+  $("badge").classList.toggle("bad", !state || state.stopped);
+  $("status").textContent = Date.now() < noticeUntil ? notice : state?.message ? translate(state.message) : "Szimulált kar";
+  $("stop").textContent = state?.stopped ? "Feloldás: tartsd nyomva" : "STOP";
+  $("stop").classList.toggle("release", !!state?.stopped);
+  document.body.classList.toggle("lost", !state);
+}
+
+function show() {
+  state.angles_deg.forEach((v, i) => {
+    const j = "j" + (i + 1), lo = state.min_deg[i], hi = state.max_deg[i];
+    $("v-" + j).textContent = hu(v, 1) + "°";
+    $("m-" + j).style.left = Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo))) + "%";
+    $("lo-" + j).textContent = hu(lo, 0) + "°"; $("hi-" + j).textContent = hu(hi, 0) + "°";
+  });
+  const chips = $("tip").children;
+  ["X", "Y", "Z"].forEach((a, i) => { chips[i].textContent = `${a} ${hu(state.tip_m[i] * 1000, 0)} mm`; });
+  chips[3].textContent = state.grip_mm === 0 ? "Megfogó zárva" : `Megfogó ${state.grip_mm.toFixed(0)} mm`;
+  document.querySelectorAll("#speed button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === state.speed));
+  showLists();
+  window.arm3d?.show(state);
+}
+
+// Share of the available torque each joint needs to hold the arm; yellow above 1/2 (safety factor
+// under 2, the project's target), red above 1 (it slips). Same limits as the Unity panel.
+function showLoads() {
+  const a = analysis, rows = [];
+  a.torque_nm.forEach((t, i) => {
+    const share = Math.abs(t) / a.available_nm[i], level = share > 1 ? "bad" : share > 0.5 ? "warn" : "ok", j = "j" + (i + 1);
+    $("m-" + j).className = $("t-" + j).className = level;
+    $("t-" + j).textContent = `terhelés ${hu(100 * share, 0)} %`;
+    rows.push(`<tr><td>J${i + 1}</td><td>${hu(Math.abs(t), 2)}</td><td>${hu(a.available_nm[i], 2)}</td><td class="${level}">${hu(100 * share, 0)} %</td></tr>`);
+  });
+  $("loadNote").textContent = `Terhelés: tartás ${hu(a.payload_kg, 1)} kg tárggyal, feltételezett motoradatokkal`;
+  if ($("formulas").hidden) return;
+  const units = ["vx", "vy", "vz", "ωx", "ωy", "ωz"];
+  $("formulas").innerHTML = `<h2>Jacobi-mátrix</h2><p>[v; ω] = J · q̇ &nbsp; i. oszlop: [aᵢ × (p − pᵢ); aᵢ]</p>
+    <table><tr><th></th>${JOINTS.map((_, i) => `<th>J${i + 1}</th>`).join("")}</tr>${units.map((u, r) =>
+      `<tr><td>${u}</td>${a.jacobian.slice(6 * r, 6 * r + 6).map(v => `<td>${hu(v, 3)}</td>`).join("")}</tr>`).join("")}</table>
+    <h2>Szingularitás</h2><p>|det J| = L₂ L₃ |sin q₃| |r| |cos q₅| = ${hu(Math.abs(a.det) * 1000, 3)} · 10⁻³
+      <b class="${a.singular ? "warn" : "ok"}">${a.singular ? "közel: " + a.singular.replace("elbow straight", "nyújtott könyök").replace("wrist beside the base axis", "a csukló az alap tengelye mellett").replace("J6 parallel to J4", "J6 párhuzamos J4-gyel").replaceAll("near", "≈") : "rendben"}</b></p>
+    <h2>Tartónyomaték [Nm]</h2><p>τ = Σ Jₖᵀ mₖ g &nbsp; (${hu(a.payload_kg, 1)} kg tárggyal)</p>
+    <table><tr><th></th><th>kell</th><th>elérhető</th><th>terhelés</th></tr>${rows.join("")}</table>`;
+}
+
+async function get(path) { return (await fetch(path, { signal: AbortSignal.timeout(1000) })).json(); }
+async function poll() {
+  try { const next = await get("/state"); state = next; show(); } catch (e) { state = null; console.error(e); }
+  showStatus();
+  setTimeout(poll, 100);
+}
+async function pollAnalysis() {
+  try { analysis = await get("/analysis"); showLoads(); } catch (e) { console.error(e); }
+  setTimeout(pollAnalysis, 300);
+}
+poll(); pollAnalysis();
+</script>
+<script type="module" src="/web/arm3d.js"></script>
+</body>
+</html>

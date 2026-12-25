@@ -60,7 +60,7 @@ def _joints(ui) -> np.ndarray:
 def test_roll_drag_at_gimbal_lock_does_not_accumulate(ui) -> None:
     """Regression (maiev-review): at pitch -90 deg, dragging roll 1..10 deg used to spin
     the tool by 1 + 2 + ... + 10 = 55 deg, because each event re-read roll into yaw."""
-    for s, v in zip(ui.joint_sliders, [0, 30, -60, 0, 30, 0], strict=True):
+    for s, v in zip(ui.joint_sliders, [0, 60, -90, 30, 0, 0], strict=True):
         s.set_val(v)  # tool horizontal along +X: pitch -90 (gimbal lock)
     _, pitch, yaw = (s.val for s in ui.pose_sliders[3:])
     assert_allclose(pitch, -90, atol=1e-6)

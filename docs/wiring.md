@@ -40,8 +40,11 @@ the mains part of `docs/psu.md`). **Update it in the same change** whenever this
 Why this layout:
 - **No separate E-stop (decided 2026-11-30): the inlet's mains switch is the power stop.**
   Switching it off cuts the 24 V, and the motors go limp after a short delay while the
-  PSU's capacitors discharge. Keep the switch within reach at the front of the desk. A raised arm
+  PSU's capacitors discharge. A raised arm
   drops when power is cut, so park it low while testing. The firmware has a software stop.
+- **Plug the box into a switched power strip that lies in front of you, outside the reach of the arm.** On the flat box the
+  inlet sits on the left wall towards the rear, so its own switch may be behind a moving arm. The strip's switch is the one to
+  hit in an emergency. It doesn't replace unplugging before you touch the mains side.
 - **The Pi doesn't share the servo's supply.** An MG996R stall pulls about 2.5 A in short
   bursts. On a shared 5 V rail those dips reset the Pi.
 - **Fuses on the 24 V branches** (5 A, automotive blade type): the PSU can deliver 15 A, which
@@ -65,8 +68,8 @@ Do this with the cord **unplugged**.
 2. Inlet (C021) to PSU: brown/live to `L`, blue/neutral to `N`, green-yellow to the `PE`
    (earth symbol). Reuse the donor leads (C029 fork terminals, C033 spade jumper) where they
    came from; take photos of the original wiring before you change anything.
-3. Check the fuse inside the inlet's drawer: for a 360 W PSU on 230 V, **3.15 A to 5 A slow-blow**
-   is typical. Note the rating you find in the inventory (C021).
+3. Check the fuse inside the inlet's drawer: for a 360 W PSU on 230 V, **4-5 A slow-blow (T)**,
+   as in `docs/psu.md`. Note the rating you find in the inventory (C021).
 4. Close the PSU's terminal cover if it has one.
 
 Check (cord still unplugged): continuity from the inlet's earth pin to the PSU `PE` terminal
@@ -81,10 +84,11 @@ that range. Switch off and unplug.
 Wires: at least **0.75 mm2 (18 AWG)** from the PSU to the fuses and shields. Thin
 breadboard jumpers are not for 24 V power.
 
-Everything here sits inside the printed base (`hardware/base/README.md`). The PSU's `V+`/`V-`
-terminals are on the mains side of the internal wall. Run the 24 V leads through the notch
-at the top of that wall, and **unplug the cord before taking the lid off**: the lid is what
-covers the mains terminals.
+Everything here sits inside the flat box (`hardware/base_ur/README.md`). The PSU's `V+`/`V-`
+terminals are on the mains side of the internal wall. Run the 24 V leads through the opening in
+that wall and close it round the wires with `LeadGate`. `TermCover` goes over the PSU terminals and
+`LidMains` over the whole mains bay. **Unplug the cord before taking off any lid**, and never switch
+on without all three in place.
 
 1. PSU `V+` to two inline fuse holders (5 A each). `V+` and `V-` below are the PSU terminals.
 2. Fuse 1 to the `+` screw terminal of both shields. Polarity is marked on the shield: **reversed polarity destroys the drivers.**
@@ -118,8 +122,8 @@ multimeter (DC V): 24 V +- 0.5 V across each shield's terminals and at the XL401
 
 | Axis slot | STEP | DIR | Endstop | Used on Uno A | Used on Uno B |
 |-----------|------|-----|---------|---------------|---------------|
-| X         | D2   | D5  | D9      | J1 base       | J4 forearm roll |
-| Y         | D3   | D6  | D10     | J2 shoulder   | J5 wrist pitch  |
+| X         | D2   | D5  | D9      | J1 base       | J4 wrist lift   |
+| Y         | D3   | D6  | D10     | J2 shoulder   | J5 wrist turn   |
 | Z         | D4   | D7  | D11     | J3 elbow      | J6 tool roll    |
 | -         | -    | -   | -       | -             | gripper servo signal on A3 (`CoolEn` header) |
 | all       | EN = D8, active LOW (shared by all drivers) | | | | |
@@ -127,10 +131,17 @@ multimeter (DC V): 24 V +- 0.5 V across each shield's terminals and at the XL401
 Bench test 2026-12-14, Uno A: with the same command, Y (J2, C003) turns opposite to X and Z.
 Set the direction per joint in the phase-2 config.
 
-**Microstepping jumpers:** three jumpers under each driver (MS1, MS2, MS3). Put **all three
-on** for 1/16 step. That gives 200 x 16 = 3200 microsteps per motor revolution: smoother and
-quieter, and fine for the phase-1 test. 6 drivers x 3 = 18 jumper caps. The high-ratio joints
-may later need 1/8 step to reach a usable speed (`docs/mechanics.md`, "Speed").
+**Microstepping jumpers:** three jumpers under each driver (MS1, MS2, MS3). They depend on the firmware:
+
+| Firmware | MS1 | MS2 | MS3 | Step | Microsteps per motor turn |
+|---|---|---|---|---|---|
+| `jog` (phase-1 test) | on | on | on | 1/16 | 3200 |
+| `uno_a`, `uno_b` (the arm) | on | on | **off** | 1/8 | 1600 |
+
+**Take the MS3 jumper off all six drivers before the arm runs** (power off). `microstep = 8` in `config/arm.toml` must match:
+with 1/16 left in, every joint turns only half as far as commanded, and the collision check works with the wrong pose. 1/8 is
+needed because the high-ratio joints would be too slow at 1/16 (`docs/mechanics.md`, "Speed"). Settings: Allegro A4988
+datasheet, microstep resolution table.
 
 **Driver insertion:** jumpers first, then the A4988, with the `EN` pin matching the `EN`
 silk mark. Stick the heatsink on the driver IC (the square black chip), not on the pins.
@@ -192,38 +203,52 @@ Pass criteria:
 
 One AS5600 magnetic encoder per joint, at the joint **output**, read by the Pi. They are
 absolute within one turn, so the Pi knows every joint angle at power-on: **no limit switches
-and no homing run** (decided 2026-12-10). The joint ranges are all < 360 deg, so one turn
-is enough.
+and no homing run** (decided 2026-12-10). The chips are geared and
+turn faster than the joints, but every chip stays under one turn between the hard stops (J2 is the closest, 349 deg), so no
+turn is lost.
 
 ```
 Pi 3.3 V (pin 1), GND (pin 6), SDA GPIO2 (pin 3), SCL GPIO3 (pin 5)
-  -> TCA9548A I2C multiplexer (address 0x70, in the base)
-       channel 0..5 -> AS5600 on J1..J6 (each 3.3 V, GND, SDA, SCL)
+  -> multiplexer 1 (PCA9548, address 0x70, in J1 in front of the motor)
+       channel 0: J1    channel 1: J2    channel 2: J3    channel 3: J4
+       channel 7 -> multiplexer 2 (PCA9548, address 0x71, in J5 on the motor)
+                      channel 4: J5    channel 5: J6
+     every encoder is an AS5600 (3.3 V, GND, SDA, SCL)
 ```
 - Why a multiplexer: every AS5600 has the same fixed address (0x36), so six on one bus
   would collide. The TCA9548A switches one channel through at a time. Each channel is also a
   separate wire run, so the long arm cables don't all load one bus.
+- **Where they sit (2026-12-25):** multiplexer 1 in the J1 can beside the motor, multiplexer 2 in the J5 can. The second one saves
+  wires in the wrist: one pair of bus wires passes J4 instead of a run per encoder. No encoder may be wired straight to the Pi: it
+  would answer at 0x36 together with whichever channel is switched on. 
+- **Multiplexer 2 hangs on channel 7 of multiplexer 1**, so it answers only while that channel is on. J1 to J4: write `1 << (joint - 1)`
+  to 0x70. J5 and J6: write `0x80` to 0x70, then `0x10` or `0x20` to 0x71.
+- **Set multiplexer 2 to 0x71 before it goes into the arm:** connect its pin A0 to 3.3 V, A1 and A2 stay on GND. Both answer at
+  0x70 as bought.
 - Power them from **3.3 V**, not 5 V: the Pi's I2C pins are 3.3 V only, and 5 V pull-ups on
   a breakout board would push 5 V into the Pi. Check the breakout's pull-ups before connecting.
 - Bought part: a **PCA9548** module. It is the same chip function as the TCA9548A (same
   0x70 address, same channel-select byte), so everything here applies.
-- Cable: 6-core shielded alarm cable (6x 0.22 mm2) per encoder, through the J1 service loop,
-  as three twisted pairs: SDA + GND, SCL + GND, 3.3 V + GND. Why: a signal twisted with its
-  return picks up less noise from the motor wires running alongside. Shield to GND at the
-  base end only. Run the bus at 100 kHz or slower: I2C is meant for short traces, and the
-  wrist cable is ~1 m.
+- Cable through the arm: 28 AWG silicone wires, glued side by side into flat ribbons that roll up in the cable chamber of each joint
+  (`hardware/arm/ur/`). The alarm cable planned earlier is too stiff and too thick for the chambers.
+- In the ribbon put a GND wire beside SDA and one beside SCL, and keep the motor wires at the other edge: the motor current
+  switches fast and would disturb the bus. Run the bus at 100 kHz or slower: I2C is meant for short traces, and the way to the
+  wrist is ~1 m.
 - **Pull-ups per channel:** the multiplexer isolates each channel, so the Pi's own pull-ups
   don't reach the encoders. Every channel needs pull-up resistors from SDA and SCL to 3.3 V,
   either on the AS5600 board or added. Measure each board unpowered (SDA to VCC, SCL to VCC):
-  if there is no resistor or it is above ~10 kohm, add **4.7 kohm** at the encoder end.
-  With the ~1 m wrist cable, weak pull-ups make the edges too slow and reads fail.
-- **DIR pin:** tie it to GND (or to 3.3 V to reverse the count direction). Left floating on
-  many cheap boards, it makes the angle jump.
+  if there is no resistor, add **10 kohm** at the encoder end. Not 4.7 kohm: on the way to the wrist the pull-ups of the Pi, both
+  multiplexers, the trunk and the channel work in parallel, and the chips would have to sink more than the 3 mA they are rated for
+  (estimate in `hardware/arm/ur/README.md`).
+- **DIR pin:** tie it to GND on all six boards. Left floating on many cheap boards, it makes the angle jump. If a joint counts
+  the wrong way, change its sign in `config/arm.toml` (`[encoders]`, `direction`), not the wire: the signs there assume GND.
+- **Calibrate before the first move of the arm (M7):** the software gives no joint angles until `reading_at_middle_deg` is
+  measured and `calibrated = true` is set in `config/arm.toml`.
 - Magnet: diametrically magnetised disc on the joint axis, sensor 0.5-3 mm from it
   (check the breakout's datasheet). Some shops call it "axial"; check it with the first
   board: turning the magnet one full turn must sweep the angle once through 0-360 deg.
 
-Check: `i2cdetect -y 1` shows 0x70; after selecting each channel, 0x36 appears.
+Check: `i2cdetect -y 1` shows 0x70; after writing `0x80` to it, 0x71 appears too; after selecting each encoder channel, 0x36 appears.
 
 ## Still to do (later phases)
 - Repeat section 6 and section 7 for every driver and motor.

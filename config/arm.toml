@@ -1,46 +1,56 @@
 # Arm geometry, joint limits, drives and encoders (one file: the arm's calibration).
-# Frame: origin at the base's bottom centre, Z up, arm along +X at the zero pose
-# (same as hardware/arm/Arm_Skeleton.ipt). Lengths in metres.
+# Frame: origin on the J1 axis at table height, Z up, arm along +X at the zero pose
+# (same as hardware/arm/ur/). Lengths in metres.
 
 [geometry]
-# Base bottom to shoulder axis. 0.16 from the concept model (the 144 mm J2 can needs it);
-# docs/mechanics.md still has the 0.10 guess. Update once the J1/J2 modules exist.
-shoulder_height = 0.16
-upper_arm = 0.13 # shoulder axis to elbow axis (L2)
-forearm = 0.12 # elbow axis to wrist centre (L3)
-tool = 0.15 # wrist centre to grip point (L_tool, signed-off maximum)
-# Sideways shift of the arm plane from the base axis, along the shoulder axis (+Y at
-# q1 = 0). The drives mount on the side of each link (hardware/arm/README.md, "Side offset").
-side_offset = 0.071
+# UR-type arm, CAD values (hardware/arm/ur_study/shapes.py, 2026-12-25).
+shoulder_height = 0.196 # table to J2 axis: 78 mm box + 118 mm
+upper_arm = 0.110 # J2 to J3 axis
+forearm = 0.100 # J3 to J4 axis
+wrist_side = -0.0723 # J5 axis beside the middle plane of the arm, + = left
+wrist_rise = 0.0605 # J4 axis to J6 axis, along J5
+tool = 0.0865 # J5 axis to grip point
 
 [limits]
-# Soft limits per joint J1..J6, degrees. Only J1 is signed off (docs/requirements.md);
-# J2-J6 are placeholders until the CAD gives the collision-free ranges. Every limit must
-# stay within +-175 deg (kinematics.SEAM_MARGIN_DEG: keeps the encoder's +-180 seam unreachable).
-min_deg = [-150, -175, -175, -175, -175, -175]
-max_deg = [150, 175, 175, 175, 175, 175]
+# Soft limits per joint J1..J6, degrees: 5 deg inside the hard stops of the CAD (hardware/arm/ur/loads.py, LIMIT:
+# +-153, -36/188, +-117, -152/78, +-110, +-112). Every limit must stay within +-175 deg (kinematics.SEAM_MARGIN_DEG:
+# keeps the encoder's +-180 seam unreachable), so J2 stops at 175, not at 183.
+min_deg = [-148, -31, -112, -147, -105, -107]
+max_deg = [148, 175, 112, 73, 105, 107]
+# Lowest height (m) the elbow, wrist and grip point may pass through; the table is
+# z = 0. 1 mm below it, so a target on the table isn't refused for step rounding.
+min_height = -0.001
 
 [drives]
 # Read by robotic_arm.motion.load_drives(). One entry per joint J1..J6.
-# Cycloid ratios (motor turns per output turn) from docs/mechanics.md (first pass, to re-run after the M2 test).
-gear_ratio = [10, 45, 20, 20, 20, 20]
+# Total ratios (motor turns per output turn), hardware/arm/ur/README.md. J2 = 4 (planetary 15/15/45) x 18 (cycloid).
+gear_ratio = [11, 72, 42, 36, 25, 5]
 motor_steps_per_rev = 200 # 1.8 deg full step, every NEMA 17 / 14 on hand
-# 1/8 step: what docs/mechanics.md ("Speed") plans for the high-ratio joints. The phase-1
-# jumpers are set to 1/16 (docs/wiring.md); this value must match the jumpers.
+# 1/8 step: what docs/mechanics.md ("Speed") plans for the high-ratio joints. Must match the
+# jumpers (MS1 and MS2 on, MS3 off; docs/wiring.md section 5), or every joint moves a wrong distance.
 microstep = 8
-# Highest step rate per axis, Hz. 4 kHz = the AccelStepper-class figure in
-# docs/mechanics.md; raise it to what M4 measures for the timer-based step generator.
-max_step_rate_hz = 4000
+# Highest step rate per axis, Hz. 2400 = 1.5 motor rev/s at 1/8 step, the highest speed the
+# jog firmware starts from standstill (jog_test.cpp, MAX_SPEED_SPS). The joint controller ramps its
+# moves, so more should be possible: raise it to what M4 measures.
+max_step_rate_hz = 2400
 # +1 or -1: flips a joint whose motor turns the wrong way for a positive angle. Set each
-# while wiring (jog +, check the joint moves in the +q direction of hardware/arm/README.md).
+# while wiring (jog +, check the joint moves in the +q direction of hardware/arm/ur/README.md).
 direction = [1, 1, 1, 1, 1, 1]
 
 [encoders]
-# Read by robotic_arm.encoders.load_encoders(). One AS5600 per joint output.
-# Reading (deg, after `direction`) when the joint is at q = 0. Placeholders: set at M7.
-zero_offset_deg = [0, 0, 0, 0, 0, 0]
-# +1 or -1: matches the count direction to the joint's +q direction (or use the DIR pin).
-direction = [1, 1, 1, 1, 1, 1]
+# Read by robotic_arm.encoders.load_encoders(). One AS5600 per joint, on a pinion that a gear on the joint output drives,
+# so the chip turns faster than the joint: [teeth of the joint gear, teeth of the pinion], hardware/arm/ur/README.md.
+gear_teeth = [[50, 44], [53, 34], [45, 33], [34, 28], [30, 24], [33, 26]]
+# Hard stops of the CAD, deg (hardware/arm/ur/loads.py, LIMIT). A reading past them is refused. The chip stays within
+# +-180 deg of its reading in the middle between them, so no turn is lost.
+hard_stop_min_deg = [-153, -36, -117, -152, -110, -112]
+hard_stop_max_deg = [153, 188, 117, 78, 110, 112]
+# Raw chip angle (deg) with the joint in the middle between its stops: 0, 76, 0, -37, 0, 0 deg. Placeholders: set at M7.
+reading_at_middle_deg = [0, 0, 0, 0, 0, 0]
+# Set to true only after all six values above are measured. Until then no joint angle is given out.
+calibrated = false
+# +1 or -1: matches the count direction to the joint's +q direction. From the CAD with the DIR pin on GND; check each one.
+direction = [-1, 1, -1, -1, -1, -1]
 # A joint further than this from its commanded angle after a move has missed steps.
 # AS5600 resolves 0.09 deg; printed-drive backlash is unknown until M2, so start loose.
 arrival_tolerance_deg = 1.0

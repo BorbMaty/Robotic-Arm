@@ -1,0 +1,196 @@
+design checks below 0: none
+box parts that overlap: none
+MDH table against the model, 200 poses: largest difference 5.7e-14
+masses, kg:
+  link 0  0.308  J1 output side and foot
+  link 1  0.954  J1 drive, head shell est
+  link 1  0.197  J2 output, saddle est
+  link 2  0.954  J2 drive
+  link 2  0.126  upper arm tube est, wires 40 g est
+  link 2  0.542  J3 drive
+  link 3  0.106  J3 output
+  link 3  0.146  bend and forearm tube est, wires 30 g est
+  link 3  0.257  J4 drive, layout
+  link 4  0.164  J4 output, layout, saddle est
+  link 4  0.263  J5 drive, layout
+  link 5  0.123  J5 output, layout, saddle est
+  link 5  0.247  J6 drive, layout
+  link 6  0.076  J6 output and tool flange, layout
+  link 6  0.118  parallel gripper
+  link 6  0.500  payload
+  arm without box and payload 4.58, moving with J2 3.12
+holding torque, masses x1.0: J2 5.42, J3 2.61, J4 0.83, J5 0.53 N*m
+  J2 66:1 SF 2.13 / 1.83 / 1.64   smallest ratio for SF 2 at 0.70: 62
+  J3 42:1 SF 2.82 / 2.41 / 2.17   smallest ratio for SF 2 at 0.70: 30
+  J4 36:1 SF 2.42 / 2.08 / 1.87   smallest ratio for SF 2 at 0.70: 30
+  J5 25:1 SF 2.63 / 2.26 / 2.03   smallest ratio for SF 2 at 0.70: 19
+holding torque, masses x1.2: J2 6.18, J3 2.92, J4 0.88, J5 0.55 N*m
+  J2 66:1 SF 1.87 / 1.60 / 1.44   smallest ratio for SF 2 at 0.70: 71
+  J3 42:1 SF 2.52 / 2.16 / 1.94   smallest ratio for SF 2 at 0.70: 33
+  J4 36:1 SF 2.28 / 1.96 / 1.76   smallest ratio for SF 2 at 0.70: 32
+  J5 25:1 SF 2.54 / 2.18 / 1.96   smallest ratio for SF 2 at 0.70: 20
+  grid check (30 deg steps, never higher): 5.41 2.60 0.82 0.52
+options, arm lengths and payload (NOT applied): J2 / J3 SF at 0.70, x1.0 and x1.2; reach = J2 axis to grip point, stretched
+  110+100, 0.5 kg: J2 2.13 1.87  J3 2.82 2.52  reach 296  tipping 2.62 / 1.85
+  100+100, 0.5 kg: J2 2.24 1.96  J3 2.82 2.52  reach 286  tipping 2.85 / 1.99
+  100+90, 0.5 kg: J2 2.32 2.04  J3 3.02 2.71  reach 276  tipping 3.07 / 2.13
+  120+110, 0.5 kg: J2 1.97 1.72  J3 2.63 2.35  reach 316  tipping 2.25 / 1.62
+  130+120, 0.5 kg: J2 1.83 1.60  J3 2.47 2.20  reach 336  tipping 1.97 / 1.43
+  140+130, 0.5 kg: J2 1.71 1.49  J3 2.33 2.08  reach 356  tipping 1.74 / 1.28
+  110+100, 0.25 kg: J2 2.50 2.14  J3 3.53 3.07  reach 296  tipping 3.30 / 2.16
+  140+130, 0.25 kg: J2 1.99 1.70  J3 2.88 2.50  reach 356  tipping 2.11 / 1.48
+other ways to J2 SF 2: payload 0.61 kg; 73:1 instead of 66:1 gives 2.37
+arm in front of the box centre (box 285 x 285; front edge from the J1 axis):
+  0 mm, front edge 142.5: still 3.39, 5 N push 2.32, worst at J1/J4/J5 (185, -45, 0)
+  20 mm, front edge 122.5: still 2.95, 5 N push 2.06, worst at J1/J4/J5 (5, -45, 0)
+  30 mm, front edge 112.5: still 2.62, 5 N push 1.85, worst at J1/J4/J5 (5, -45, 0)
+  40 mm, front edge 102.5: still 2.31, 5 N push 1.65, worst at J1/J4/J5 (0, -45, 0)
+  50 mm, front edge 92.5: still 2.04, 5 N push 1.47, worst at J1/J4/J5 (0, -45, 0)
+  one pose summed by hand, arm level to the front: 2.98 (never below the worst case)
+tipping, box 240 x 240: still 1.80, 5 N push 1.30, worst at J1/J4/J5 (355, -45, 0)
+tipping, box 256 x 256: still 2.06, 5 N push 1.48, worst at J1/J4/J5 (0, -45, 0)
+tipping, box 270 x 270: still 2.32, 5 N push 1.65, worst at J1/J4/J5 (0, -45, 0)
+tipping, box 285 x 285: still 2.62, 5 N push 1.85, worst at J1/J4/J5 (5, -45, 0)
+tipping, box 300 x 300: still 2.94, 5 N push 2.06, worst at J1/J4/J5 (5, -45, 0)
+PSU 40 W, room 25 C: case 39, bridge underside 33, electronics air 32 C
+PSU 100 W, room 25 C: case 52, bridge underside 41, electronics air 32 C
+PSU 100 W, room 30 C: case 57, bridge underside 46, electronics air 37 C
+PSU 150 W, room 30 C: case 67, bridge underside 53, electronics air 37 C
+7 N*m on the foot: grip point moves 0.14 mm from the columns, 0.39 from the ribs (84 mm if the 3 mm floor had to carry it alone); 61 N per column screw
+collision check:
+  control elbow folded 170 deg: (1, 3) overlaps by 44 mm
+  control arm straight down: (3, 'table') overlaps by 16 mm
+  control open gripper turned into the J4 can: (3, 6) overlaps by 22 mm
+  control gripper pushed into the box: (6, 'box') overlaps by 23 mm
+  level: smallest gap 0.0 mm at (1, 2)
+  upright, as the reference picture: smallest gap 0.0 mm at (1, 2)
+  upright, gripper to the other side: smallest gap 0.0 mm at (1, 2)
+  bent, gripper down: smallest gap 0.0 mm at (1, 2)
+  J2, arm stretched, gripper in line: -37 to 189 deg
+  J2, arm stretched, J1 turned 45 deg: -25 to 195 deg
+  J3, upper arm up: -126 to 124 deg
+  J3, upper arm up, wrist straight on: -126 to 126 deg
+  J4, arm level at 45 deg: -180 to 105 deg
+  J4, gripper sideways: -142 to 6 deg
+  J5, arm at 45 deg: -180 to 180 deg (whole sweep)
+  J5, arm at 45 deg, J6 at 90: -180 to 31 deg
+  J6, arm at 45 deg: -180 to 180 deg (whole sweep)
+  gripper down, leaning back 0 deg, grip point 15 mm high: J1 0: 240 to 256 mm, up to 133 past the box; J1 45: not possible; J1 180: not possible
+  gripper down, leaning back 0 deg, grip point 20 mm high: J1 0: 199 to 259 mm, up to 136 past the box; J1 45: not possible; J1 180: not possible
+  gripper down, leaning back 0 deg, grip point 30 mm high: J1 0: 167 to 265 mm, up to 142 past the box; J1 45: 184 to 265 mm, up to 119 past the box; J1 180: 213 to 265 mm, up to 82 past the box
+  gripper down, leaning back 0 deg, grip point 50 mm high: J1 0: 171 to 272 mm, up to 149 past the box; J1 45: 183 to 272 mm, up to 124 past the box; J1 180: 213 to 272 mm, up to 89 past the box
+  gripper down, leaning back 0 deg, grip point 80 mm high: J1 0: 183 to 278 mm, up to 156 past the box; J1 45: 184 to 278 mm, up to 128 past the box; J1 180: 199 to 278 mm, up to 96 past the box
+  gripper down, leaning back 20 deg, grip point 15 mm high: J1 0: 153 to 233 mm, up to 109 past the box; J1 45: 186 to 233 mm, up to 95 past the box; J1 180: 207 to 233 mm, up to 49 past the box
+  gripper down, leaning back 20 deg, grip point 20 mm high: J1 0: 153 to 235 mm, up to 111 past the box; J1 45: 186 to 235 mm, up to 97 past the box; J1 180: 207 to 235 mm, up to 51 past the box
+  gripper down, leaning back 20 deg, grip point 30 mm high: J1 0: 153 to 238 mm, up to 115 past the box; J1 45: 186 to 238 mm, up to 99 past the box; J1 180: 207 to 238 mm, up to 55 past the box
+  gripper down, leaning back 20 deg, grip point 50 mm high: J1 0: 153 to 243 mm, up to 120 past the box; J1 45: 186 to 243 mm, up to 103 past the box; J1 180: 207 to 243 mm, up to 60 past the box
+  gripper down, leaning back 20 deg, grip point 80 mm high: J1 0: 156 to 248 mm, up to 124 past the box; J1 45: 186 to 248 mm, up to 106 past the box; J1 180: 202 to 248 mm, up to 64 past the box
+  gripper down, leaning back 40 deg, grip point 15 mm high: J1 0: 149 to 200 mm, up to 74 past the box; J1 45: 187 to 200 mm, up to 70 past the box; J1 180: not possible
+  gripper down, leaning back 40 deg, grip point 20 mm high: J1 0: 149 to 202 mm, up to 76 past the box; J1 45: 187 to 202 mm, up to 72 past the box; J1 180: not possible
+  gripper down, leaning back 40 deg, grip point 30 mm high: J1 0: 148 to 205 mm, up to 79 past the box; J1 45: 187 to 205 mm, up to 74 past the box; J1 180: 202 to 205 mm, up to 19 past the box
+  gripper down, leaning back 40 deg, grip point 50 mm high: J1 0: 148 to 209 mm, up to 84 past the box; J1 45: 187 to 209 mm, up to 78 past the box; J1 180: 202 to 209 mm, up to 24 past the box
+  gripper down, leaning back 40 deg, grip point 80 mm high: J1 0: 147 to 212 mm, up to 87 past the box; J1 45: 182 to 212 mm, up to 79 past the box; J1 180: 202 to 212 mm, up to 27 past the box
+  314496 poses: 47% free; table 5%, box 18%, arm with itself 47%
+    links (3, 6): 31.0%
+    links (1, 3): 17.3%
+    links (1, 6): 10.1%
+    links (1, 5): 7.4%
+    links (1, 4): 7.1%
+    links (0, 4): 6.9%
+    links (0, 3): 6.4%
+    links (3, 5): 4.8%
+  J2 deg:free %  -20:29 0:38 20:49 40:56 60:56 80:57 100:56 120:56 140:53 160:47 180:38 200:29
+  J3 deg:free %  -138:0 -115:48 -92:55 -69:57 -46:61 -23:63 0:65 23:62 46:60 69:55 92:50 115:36 138:3
+  J4 deg:free %  -120:54 -90:55 -60:55 -30:53 0:51 30:42 60:39 90:40 120:35
+  J5 deg:free %  -120:70 -80:70 -40:69 0:62 40:22 80:18 120:17
+J2v2 check: F 44 N, contact 67 MPa, lobe 4.8 mm, seat 30.6 MPa
+layouts: parts that overlap: {4: 'none', 5: 'none', 6: 'none'}
+J4: fixed side 257 g, turning side 144 g, sum 401 g
+J5: fixed side 263 g, turning side 103 g, sum 366 g
+J6: fixed side 247 g, turning side 76 g, sum 323 g
+options (usable torque of bought motors = 57 % of holding torque, assumed):
+  J4 C005 in 36:1, chosen             dia 60.0 x  90.7  volume -27%   401 g  SF 2.42
+  J4 NEMA 14 26 mm, 36:1              dia 54.0 x  94.5  volume -38%     -    SF 2.42
+  J4 C005, 25:1 as in the slim arm    dia 60.0 x  90.7  volume -27%   401 g  SF 1.68  FAILS
+  J5 NEMA 14 26 mm, 25:1, chosen      dia 54.0 x  88.1  volume -42%   366 g  SF 2.63
+  J5 round LDO 36STH20, 25:1          dia 55.9 x  82.1  volume -42%     -    SF 1.65  FAILS
+  J5 flat NEMA 14 20 mm, 25:1         dia 54.0 x  82.1  volume -46%   326 g  SF 0.94  FAILS
+  J5 NEMA 11, 36:1                    dia 54.0 x  93.6  volume -39%   336 g  SF 1.62  FAILS
+  J5 NEMA 14 26 mm, one stage 7:1     dia 65.0 x  78.3  volume -26%     -    SF 0.74  FAILS
+  J6 NEMA 14 26 mm, 5:1, chosen       dia 54.0 x  78.3  volume -17%   323 g  SF 2.80
+  J6 round LDO 36STH20, 5:1           dia 55.9 x  72.3  volume -18%     -    SF 1.76  FAILS
+  J6 flat NEMA 14 20 mm, 5:1          dia 54.0 x  72.3  volume -24%   283 g  SF 1.00  FAILS
+  J6 NEMA 11, 5:1                     dia 54.0 x  83.8  volume -11%   293 g  SF 1.20  FAILS
+largest moment across the axis: J4 1.47, J5 0.81 N*m; with 5 N push 2.29, 1.38
+J4, 0.08 N*m, 12/24/60 twice = 36:1
+  stage 1: 12/24/60 m0.75 b6, tooth force 9 N
+    tooth root, sun / worst                         8.9 MPa  limit 45
+    tooth contact                                  21.6 MPa  limit 68
+    planet pin seat                                13.3 MPa  limit 33
+    steel pin bending                              12.3 MPa  limit 600
+  stage 2: 12/24/60 m0.75 b10, tooth force 47 N
+    tooth root, sun / worst                        28.3 MPa  limit 45
+    tooth contact                                  38.5 MPa  limit 68
+    planet pin seat                                 7.4 MPa  limit 33
+    steel pin bending                              71.7 MPa  limit 600
+    column screws, pull each                      218.4 N    limit 500
+    6808 force, one bearing                       305.8 N    limit 1500
+J5, 0.08 N*m, 12/18/48 twice = 25:1
+  stage 1: 12/18/48 m0.75 b6, tooth force 9 N
+    tooth root, sun / worst                        10.0 MPa  limit 45
+    tooth contact                                  22.8 MPa  limit 68
+    planet pin seat                                13.3 MPa  limit 33
+    steel pin bending                              12.3 MPa  limit 600
+  stage 2: 12/18/48 m0.75 b8, tooth force 39 N
+    tooth root, sun / worst                        32.9 MPa  limit 45
+    tooth contact                                  41.4 MPa  limit 68
+    planet pin seat                                 7.6 MPa  limit 33
+    steel pin bending                             102.7 MPa  limit 600
+    column screws, pull each                      230.3 N    limit 500
+    6806 force, one bearing                       184.2 N    limit 1200
+J6, 0.08 N*m, 12/18/48 = 5:1, unchanged
+  planetary: 12/18/48 m0.75 b6, tooth force 9 N
+    tooth root, sun / worst                        10.0 MPa  limit 45
+    tooth contact                                  22.8 MPa  limit 68
+    planet pin seat                                12.7 MPa  limit 33
+    steel pin bending                              12.4 MPa  limit 600
+over the limits in the wrist: none
+J2 gate:
+  needed 5.42, masses x1.2 6.18 N*m; limits contact 68, seat 33, root 45 MPa
+  now 18/15/48 x 18, discs 6    66.0:1  SF 2.13, masses x1.2 1.87  contact 66, lobe radius 3.5, seat 28, root 11  can +0 mm  ok
+  15/15/45 x 18, discs 6        72.0:1  SF 2.32, masses x1.2 2.04  contact 69, lobe radius 3.5, seat 30, root 13  can +0 mm  FAILS
+  15/15/45 x 18, discs 7        72.0:1  SF 2.32, masses x1.2 2.04  contact 64, lobe radius 3.5, seat 32, root 13  can +2 mm  ok
+  18/15/48 x 20, discs 6        73.3:1  SF 2.37, masses x1.2 2.07  contact 71, lobe radius 2.7, seat 31, root 11  can +0 mm  FAILS
+  18/15/48 x 20, discs 7        73.3:1  SF 2.37, masses x1.2 2.07  contact 66, lobe radius 2.7, seat 33, root 11  can +2 mm  FAILS
+J1 and J3:
+  J1, 11:1, smaller ring:
+    ring radius 38: contact 32 of 68, lobe radius 8.7, can at least dia 89
+    ring radius 36: contact 33 of 68, lobe radius 7.7, can at least dia 85
+    ring radius 34: contact 34 of 68, lobe radius 7.2, can at least dia 85
+  J3, two stages 12/24/60, 36:1, both rings the same:
+    module 0.85: can at least dia 64, SF 2.41, masses x1.2 2.16
+  stage 2: 12/24/60 m0.85 b15, tooth force 129 N
+    tooth root, sun / worst                        45.2 MPa  limit 45   FAILS
+    tooth contact                                  49.0 MPa  limit 68
+    planet pin seat                                24.8 MPa  limit 33
+    steel pin bending                             247.8 MPa  limit 600
+    module 0.9: can at least dia 65, SF 2.41, masses x1.2 2.16
+  stage 2: 12/24/60 m0.9 b15, tooth force 122 N
+    tooth root, sun / worst                        40.1 MPa  limit 45
+    tooth contact                                  46.3 MPa  limit 68
+    planet pin seat                                23.5 MPa  limit 33
+    steel pin bending                             234.0 MPa  limit 600
+    module 1.0: can at least dia 71, SF 2.41, masses x1.2 2.16
+  stage 2: 12/24/60 m1.0 b15, tooth force 110 N
+    tooth root, sun / worst                        32.1 MPa  limit 45
+    tooth contact                                  41.7 MPa  limit 68
+    planet pin seat                                21.1 MPa  limit 33
+    steel pin bending                             210.6 MPa  limit 600
+cables:
+  J1, 33 wires as today     44 mm2 of wire in a 22 x 4.8 duct (41% full); ribbon 14.3 wide, room 14.8; bend radius 8.6 (needs 6.5)
+  J1, 37 wires, 3 layers    49 mm2 of wire in a 22 x 4.8 duct (47% full); ribbon 16.9 wide, room 14.8; bend radius 8.6 (needs 6.5)   FAILS
+  J1, 37 wires, 4 layers    49 mm2 of wire in a 14.3 x 6.1 duct (56% full); ribbon 13.0 wide, room 14.8; bend radius 7.3 (needs 6.5)
+  J4, 19 wires              25 mm2 of wire in a 14.3 x 3 duct (59% full); ribbon 13.0 wide, room 14.8; bend radius 6.8 (needs 6.5)
+  J5, 13 wires              17 mm2 of wire in a 10 x 3 duct (58% full); ribbon 9.1 wide, room 10.9; bend radius 6.8 (needs 6.5)
+  J6, 6 wires                8 mm2 of wire in a 8.8 x 2 duct (45% full); ribbon 7.8 wide, room 10.9; bend radius 7.0 (needs 6.5)
+DONE 0

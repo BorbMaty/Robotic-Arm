@@ -2,7 +2,7 @@
 
 The arm's base is a printed box that holds all the electronics (PSU, Pi 4, both Uno + CNC
 shield stacks, XL4015, driver fan) and the mains inlet, plus a tile in front
-that carries the J1 drive. It replaces the PSU end cap (`hardware/psu_cap/`). Status and
+that carries the J1 drive. It replaces the PSU end cap (`hardware/archive/psu_cap/`). Status and
 handoff notes, as of 2026-12-11.
 
 ## Decisions (made by Mara, 2026-12-10)
@@ -93,7 +93,7 @@ Every sketch is fully constrained and every dimension is a parameter expression.
 Key ones: `box_x0/box_x1/box_hw/box_h`, `wall_t`, `floor_t`, `lid_t`, `psu_*` (measured PSU,
 fit-tested M4 holes), `mw_*`, `seam_*`, `inlet_*` (fit-tested window and ears), `pi_x0/pi_y0`,
 `uno_x0/unoA_y0/unoB_y0` (standard Uno R3 and Pi 4 hole patterns), `fan_psu_*` (follow the
-measured `psu_fan_d/dx/dy`), `fan_drv_*`, `tile_*`, `j1_pcd/j1_n`. PSU mounting (2026-12-11):
+measured `psu_fan_d/dx/dy`), `fan_drv_*`, `tile_*`, `j1_pcd/j1_n`, `j1_mot_w/j1_mot_y/j1_cs`. PSU mounting (2026-12-11):
 `psu_air`, `psu_z0`, `psu_vent0/1`, `psu_clr`, `m4_len`, `exb_*` (back-wall exhaust), `lead_*`.
 Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with CHECK):
 `chk_head` (baffle >= 6 mm over the PSU), `chk_m4_eng`, `chk_m4_max`, `chk_seal_rib`,
@@ -111,7 +111,7 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
 - [x] Meter dropped (2026-12-11): lid cutout removed from `sk_lid_cuts`, `meter_*` parameters
   deleted, meter box removed from the dummy. Lid_R +10 191 mm³ (= 79 x 43 x 3, as calculated),
   other bodies unchanged; interference none; `Base_Lid_R.stl` re-exported; drawings refreshed
-  (they were also stale from the meter move). Local backups (git-ignored) in `backup_pre_meter_drop/`.
+  (they were also stale from the meter move). Local backups (git-ignored) in `../archive/backups/backup_pre_meter_drop/`.
 - [x] PSU mounting reworked from Mara's measurements (2026-12-11): M4 moved from the mains
   wall to the back wall (4 holes into the switch face), PSU raised 8 mm on rails with a
   plenum to new back-wall exhaust slots, lid grille on the measured fan, baffle raised 8 mm,
@@ -120,7 +120,7 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
   (grille -1 515.6, baffle -3 064.8), Tile 0; all as calculated. Flexed `psu_air` 6/10 mm:
   no sick features. Halves still split cleanly (all changes on the L halves, Y < 75.8),
   interference none, STLs re-exported, drawings refreshed. Local backups in
-  `backup_pre_psu_rails/`.
+  `../archive/backups/backup_pre_psu_rails/`.
 - [x] Seam floor-flange nut slots (2026-12-11): the nuts at X -310/-260 could not be fitted
   behind the PSU rail. 3 top-loading M3 nut slots in Tray_L (`SeamNutSlots`, all 3 bolts for
   one assembly method), floor bolts M3x16 -> M3x12, bolt X positions made parameters.
@@ -129,7 +129,7 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
   features; interference none; `Base_Tray_L.stl` re-exported. Drawing: DETAIL D + note 8 added
   on the Tray_L sheet, hole callouts and parts list updated in the `.idw`. The derived-body rebuild left the
   Tray_L views bound to the old body (empty views); re-bound by hiding and showing the body
-  in each view, PDF re-exported. Local backups in `backup_pre_seam_slots/`.
+  in each view, PDF re-exported. Local backups in `../archive/backups/backup_pre_seam_slots/`.
 - [ ] Before printing, check (all guessed, all parameters):
   - Uno stack height (45 mm assumed, with A4988 heatsinks) vs the driver fan at 65-75 mm.
   - PSU 115/230 V switch faces the back wall once mounted: set it to **230 V before
@@ -138,19 +138,26 @@ Design-rule checks, all must stay > 0 (Manage -> Parameters, comment starts with
 - [ ] Print `Base_Tray_R` first (the small one): checks the inlet window in the real wall and
   the seam flange holes. Then `Base_Tray_L`: standoffs take the boards, PSU sits on the
   rails and its 4 holes line up with the back-wall holes.
-- [ ] J1 tile: the bolt circle is a placeholder until the J1 drive exists.
+- [x] J1 tile fitted to the real J1 drive (2026-12-22): 44.5 x 44.5 mm opening at X = 0, Y = -46 for the J1 motor
+  (`J1MotorOpening`), six M4 holes on PCD 130 countersunk from below, Ø9 at 90 deg (`J1Countersinks`, M4x12).
+  Tile -12 167.8 mm³ (opening -11 881.5, countersinks -286.3), as calculated; Tray and Lid unchanged; interference
+  none; `Base_J1_Tile.stl` re-exported. `j1_mot_y` must equal `a_gear` in `../arm/j1/J1_Params.ipt` (typed by hand, no link).
+  Strength: with 10 N*m carried by the tile alone, 11 MPa across the opening (8 before), PETG yields at about 45. In use the
+  tile lies on the table and J1's stand stiffens it. Local backups in `../archive/backups/backup_pre_j1_tile/`.
+- [ ] `Base_Drawings.idw` and its PDF still show the old tile: refresh the tile sheet (opening, countersinks), then
+  check for empty views.
+- [ ] The first time `Base.iam` is opened, Inventor may offer to update and save the tray and lid parts, because the master is newer.
+  Their shape doesn't change; saving is fine.
 
 ## Open questions
-- Cables from J2-J6 must cross the rotating J1 joint (+-150 deg). With the J1 motor on its
-  axis there is no hollow bore, so it needs a service loop from the front-wall notch. Decide
-  when designing the J1 drive.
+- Cables from J2-J6 go up through the middle of the J1 drive (`../arm/j1/README.md`, "Cables").
 - No Ethernet/USB access to the Pi from outside (Wi-Fi assumed). Add a cutout if needed.
 - XL4015 and fuse holders have no mounts yet (sizes not measured): cable ties or tape for now.
 - Printed mass is ~1.35 kg if solid (1 061 cm³ of PETG after the PSU rails, 2026-12-11); the tipping check assumed 0.56 kg.
   More base mass only adds stability. Redo the check with weighed parts.
 
 ## Tooling notes (Inventor MCP, 2027.1)
-See `hardware/psu_cap/README.md` for the base notes. Learned here:
+See `hardware/archive/psu_cap/README.md` for the base notes. Learned here:
 - `SplitFeatures.TrimSolid` ignored its remove-side argument (both directions kept the same
   side). The derived halves use an extrude cut through all from `wp_seam` instead
   (positive = removes Y > seam).
