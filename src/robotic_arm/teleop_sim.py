@@ -104,10 +104,8 @@ def make_ui(arm: Arm) -> Ui:
     """
     q = Q_START.copy()
 
-    # Ranges cover everything FK can produce: the side offset adds to the horizontal
-    # reach, and the tool can point below the table.
-    reach = arm.upper_arm + arm.forearm + arm.tool
-    xy = np.hypot(reach, arm.side_offset)
+    # Ranges cover everything FK can produce: the tool can point below the table.
+    reach = xy = arm.reach
     z_lo, z_hi = arm.shoulder_height - reach, arm.shoulder_height + reach
 
     # 3D view on top, two slider columns below.

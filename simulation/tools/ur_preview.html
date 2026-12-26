@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pötyi mozgás-előnézet</title>
+<style>
+  :root { --ink: #2b2140; --soft: #6c6180; --line: #ddd4ec; --accent: #6a35b5; --panel: #ffffffee; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; color: var(--ink); background: #f1edf7; font: 15px/1.4 "Segoe UI", system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  aside { position: fixed; top: 16px; left: 16px; width: 300px; max-height: calc(100vh - 32px); overflow: auto; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  h1 { font-size: 19px; margin: 0 0 12px; }
+  h2 { font-size: 14px; margin: 18px 0 6px; }
+  button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  :focus-visible { outline: 3px solid #b48bea; outline-offset: 1px; }
+  .stack { display: grid; gap: 6px; } .stack button { text-align: left; }
+  .row { display: flex; gap: 6px; } .row button { flex: 1; padding: 6px; }
+  label { display: grid; grid-template-columns: 92px 1fr 46px; align-items: center; gap: 8px; min-height: 30px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  output { text-align: right; font-variant-numeric: tabular-nums; }
+  p { margin: 8px 0 0; color: var(--soft); font-size: 13px; }
+  @media (max-width: 700px) { aside { top: auto; bottom: 0; left: 0; width: 100%; max-height: 45vh; border-radius: 12px 12px 0 0; } }
+</style>
+<script type="importmap">__IMPORTS__</script>
+</head>
+<body>
+<canvas id="view" aria-label="A robotkar 3D modellje, húzással forgatható"></canvas>
+<aside>
+  <h1>Pötyi mozgás-előnézet</h1>
+  <div class="stack" id="demos"></div>
+  <h2>Tempó</h2>
+  <div class="row" id="speed"></div>
+  <p id="pace"></p>
+  <h2>Ízületek</h2>
+  <div id="sliders"></div>
+  <p id="grip"></p>
+  <h2>Nézet</h2>
+  <div class="row" id="views"></div>
+  <p>Egyszerűsített testek, nem a kész CAD. A bemutatók pózai ütközésre ellenőrzöttek (a tárgy nem). A HDMI-kábel útja csak vázlat. Kézi mozgatásnál nincs ellenőrzés, a részek egymásba érhetnek.</p>
+</aside>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "orbit";
+const D = __DATA__;
+const MM = 0.001, RAD = Math.PI / 180, $ = id => document.getElementById(id);
+const COLOURS = { white: 0xf4f2f7, purple: 0x7a45c4, black: 0x26222e, grey: 0x9a98a6, blue: 0x4657c9, orange: 0xd9822b };
+
+const renderer = new THREE.WebGLRenderer({ canvas: $("view"), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf1edf7);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 10);
+camera.up.set(0, 0, 1);   // robot frame: X forward, Y left, Z up
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+orbit.maxPolarAngle = Math.PI / 2 - 0.02;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb9aecb, 1.9));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(0.7, -0.6, 1.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -0.9, right: 0.9, top: 0.9, bottom: -0.9, near: 0.2, far: 3 });
+sun.shadow.normalBias = 0.002;
+scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 64), new THREE.MeshStandardMaterial({ color: 0xe6dff0, roughness: 1 }));
+floor.receiveShadow = true;
+scene.add(floor);
+const grid = new THREE.GridHelper(1.2, 12, 0xb9a6d6, 0xd3c8e4);
+grid.rotation.x = Math.PI / 2;
+grid.position.z = 0.0004;
+scene.add(grid);
+
+const mats = Object.fromEntries(Object.entries(COLOURS).map(([k, color]) => [k, new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.02 })]));
+const mesh = (geometry, colour) => {
+  const m = new THREE.Mesh(geometry, mats[colour]);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+};
+// One row of the shape table; a lathe turns about Y, so it is laid onto the wanted axis.
+function shape(s) {
+  if (s[0] === "box") {
+    const [, col, x0, x1, y0, y1, z0, z1] = s;
+    const m = mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), col);
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    return m;
+  }
+  let profile, ax = 3, a = 0, b = 0, col = s[1], end = null;
+  if (s[0] === "cone") { const [, , ra, rb, z0, z1] = s; profile = [[0, z0], [ra, z0], [ra, z0], [rb, z1], [rb, z1], [0, z1]]; }
+  else {
+    let r, s0, s1, f;
+    [, col, ax, a, b, r, s0, s1, end, f] = s;
+    const arc = (sign, at) => Array.from({ length: 13 }, (_, i) => { const w = i / 12 * Math.PI / 2; return [r - f + f * Math.cos(w), at - sign * f + sign * f * Math.sin(w)]; });
+    const low = end === "s0" ? arc(-1, s0).reverse() : [[r, s0], [r, s0]], high = end === "s1" ? arc(1, s1) : [[r, s1], [r, s1]];
+    profile = [[0, s0], ...low, ...high, [0, s1]];
+  }
+  const m = mesh(new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(Math.max(p[0], 0), p[1])), 72), col);
+  if (ax === 1) { m.rotation.z = -Math.PI / 2; m.position.set(0, a, b); }
+  if (ax === 2) m.position.set(a, 0, b);
+  if (ax === 3) { m.rotation.x = Math.PI / 2; m.position.set(a, b, 0); }
+  return m;
+}
+
+const robot = new THREE.Group();
+robot.scale.setScalar(MM);
+scene.add(robot);
+const boxGroup = new THREE.Group();
+boxGroup.position.x = -D.arm_fwd;
+D.box.forEach(s => boxGroup.add(shape(s)));
+robot.add(boxGroup);
+const joints = [], jaws = [];
+let parent = robot;
+D.links.forEach((l, i) => {
+  const g = new THREE.Group();
+  g.position.set(...l.origin);
+  l.shapes.forEach(s => {
+    const m = shape(s);
+    if (i === 6 && s[0] === "box" && s[1] === "purple") jaws.push({ m, y: m.position.y });
+    g.add(m);
+  });
+  parent.add(g);
+  parent = g;
+  if (i) joints.push({ g, l });
+});
+const tip = new THREE.Group();
+tip.position.x = D.tool;
+parent.add(tip);
+
+// Display case: sizes, 60 deg lean and place from hardware/display_case/cad/case.py. Its frame: X right, Y up the screen, Z out of it.
+const LEAN = 60 * RAD, HEIGHT = 71.4;   // origin of the case above the table (h_t)
+const desk = new THREE.Group();
+desk.matrixAutoUpdate = false;
+desk.matrix.makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-Math.cos(LEAN), 0, Math.sin(LEAN)), new THREE.Vector3(Math.sin(LEAN), 0, Math.cos(LEAN))).setPosition(-200, -540, HEIGHT);
+robot.add(desk);
+function plate(x0, x1, y0, y1, z0, z1, radius, colour) {
+  const o = new THREE.Shape(), k = radius;
+  o.moveTo(x0 + k, y0).lineTo(x1 - k, y0).absarc(x1 - k, y0 + k, k, -Math.PI / 2, 0).lineTo(x1, y1 - k).absarc(x1 - k, y1 - k, k, 0, Math.PI / 2);
+  o.lineTo(x0 + k, y1).absarc(x0 + k, y1 - k, k, Math.PI / 2, Math.PI).lineTo(x0, y0 + k).absarc(x0 + k, y0 + k, k, Math.PI, 1.5 * Math.PI);
+  const m = mesh(new THREE.ExtrudeGeometry(o, { depth: z1 - z0, bevelEnabled: false, curveSegments: 10 }), colour);
+  m.position.z = z0;
+  desk.add(m);
+}
+plate(-97, 93, -66, 73.2, -14, 8, 10, "purple");
+plate(-97, 93, -66, 73.2, -16.4, -14, 10, "white");
+plate(80, 160, -18, 64, -40, 3, 8, "purple");
+for (let i = -2; i < 3; i++) desk.add(shape(["cyl", "white", 1, -0.1 + 13 * i, -5.35, 2.5, -100, -96, null, 0]));
+const face = Object.assign(document.createElement("canvas"), { width: 1000, height: 560 }), ink = face.getContext("2d");
+ink.fillStyle = "#241a38"; ink.fillRect(0, 0, 1000, 560);
+ink.fillStyle = "#fff"; ink.textAlign = "center"; ink.font = "600 170px 'Segoe UI', sans-serif"; ink.fillText("Pötyi", 500, 340);
+const picture = new THREE.CanvasTexture(face);
+picture.colorSpace = THREE.SRGBColorSpace;
+picture.anisotropy = 8;
+const screen3d = new THREE.Mesh(new THREE.PlaneGeometry(155, 86.8), new THREE.MeshBasicMaterial({ map: picture }));
+screen3d.position.set(-2, 3.6, 8.3);
+desk.add(screen3d);
+// Side view of a leg: distance in front of the case origin, height above the table.
+const leg = new THREE.Shape([[36, 0], [-115, 0], [-115, 12], [-33, 96], [19, 6], [36, 3]].map(a => new THREE.Vector2(...a)));
+leg.holes.push(new THREE.Path([[-2, 14], [-37, 74], [-95, 14]].map(a => new THREE.Vector2(...a))));
+for (const y of [-72, 68]) {
+  const m = mesh(new THREE.ExtrudeGeometry(leg, { depth: 10, bevelEnabled: false }), "white");
+  m.rotation.x = Math.PI / 2;
+  m.position.set(-200, -540 + y + 5, 0);
+  robot.add(m);
+}
+// HDMI: from the hood's open rear to the Pi's opening in the right wall of the box. Only the two ends come from the CAD.
+const wire = new THREE.CatmullRomCurve3([[-222, -410, 100], [-262, -408, 70], [-262, -385, 8], [-190, -300, 3], [-40, -215, 3], [-4, -178, 11], [-4, -142, 11]].map(a => new THREE.Vector3(...a)));
+robot.add(mesh(new THREE.TubeGeometry(wire, 80, 2.25, 10), "black"));
+
+const cargo = new THREE.Mesh(new THREE.CylinderGeometry(D.held / 2, D.held / 2, 60, 48), new THREE.MeshStandardMaterial({ color: 0xe8a33d, roughness: 0.6 }));
+cargo.castShadow = true;
+cargo.visible = false;
+robot.add(cargo);
+
+const TRACE = 4000, trail = new THREE.BufferGeometry(), dots = new Float32Array(TRACE * 3);
+trail.setAttribute("position", new THREE.BufferAttribute(dots, 3));
+let count = 0;
+const trace = new THREE.Line(trail, new THREE.LineBasicMaterial({ color: 0x6a35b5 }));
+trace.frustumCulled = false;
+scene.add(trace);
+
+const LIMITS = [[-150, 150], [-20, 190], [-115, 115], [-120, 100], [-150, 150], [-95, 95]];   // proposals
+const NAMES = ["J1 talp", "J2 váll", "J3 könyök", "J4 csukló", "J5 csukló", "J6 megfogó"];
+const sliders = NAMES.map((name, i) => {
+  const l = document.createElement("label"), r = document.createElement("input"), o = document.createElement("output"), t = document.createElement("span");
+  t.textContent = name;
+  Object.assign(r, { type: "range", min: LIMITS[i][0], max: LIMITS[i][1], step: 0.5 });
+  r.oninput = () => { stop(); q[i] = +r.value; pose(); };
+  l.append(t, r, o);
+  $("sliders").append(l);
+  return { r, o };
+});
+
+let q = [...D.home], jaw = D.open, held = 0, playing = null, clock = 0, speed = 1;
+const p = new THREE.Vector3(), dir = new THREE.Vector3(), turn = new THREE.Quaternion();
+function pose() {
+  joints.forEach(({ g, l }, i) => { g.rotation["xyz"[l.axis - 1]] = l.sense * q[i] * RAD; });
+  jaws.forEach(j => { j.m.position.y = j.y - Math.sign(j.y) * (D.open - jaw) / 2; });
+  sliders.forEach((s, i) => { s.r.value = q[i]; s.o.textContent = Math.round(q[i]) + "°"; });
+  scene.updateMatrixWorld(true);
+  tip.getWorldPosition(p);
+  dir.set(1, 0, 0).applyQuaternion(tip.getWorldQuaternion(turn));
+  $("grip").textContent = `Fogási pont: ${Math.round(p.z * 1000)} mm magasan, ${Math.round(Math.hypot(p.x, p.y) * 1000)} mm-re a tengelytől, dőlés ${Math.round(Math.asin(Math.max(-1, Math.min(1, dir.z))) / RAD)}°`;
+  if (held) {   // stays upright: the demos never tip it
+    cargo.position.set(p.x / MM, p.y / MM, p.z / MM);
+  }
+}
+cargo.rotation.x = Math.PI / 2;
+
+function stop() {
+  playing = null;
+  held = 0;
+  cargo.visible = false;
+  jaw = D.open;
+  document.querySelectorAll("#demos button").forEach(b => b.setAttribute("aria-pressed", "false"));
+}
+function play(key) {
+  const again = playing === key;
+  stop();
+  if (again) return pose();
+  playing = key;
+  clock = count = 0;
+  $("demo-" + key).setAttribute("aria-pressed", "true");
+}
+function step(dt) {
+  const m = D.demos[playing], f = m.frames, last = f.length - 1;
+  clock += dt * speed;
+  if (clock * m.rate >= last + m.rate) { clock = 0; count = 0; }   // one second of rest, then again
+  const at = Math.min(clock * m.rate, last), i = Math.min(Math.floor(at), last - 1), k = at - i;
+  q = f[i].slice(0, 6).map((a, j) => a + (f[i + 1][j] - a) * k);
+  jaw = f[i][6] + (f[i + 1][6] - f[i][6]) * k;
+  const was = held;
+  held = f[i][7];
+  if (m.object) {
+    cargo.visible = true;
+    if (!held) cargo.position.set(...(f.slice(0, i + 1).some(x => x[7]) ? m.drop : m.object));
+  } else cargo.visible = !!held;
+  pose();
+  if (count < TRACE && at < last) {
+    dots.set([p.x, p.y, p.z], count++ * 3);
+    trail.attributes.position.needsUpdate = true;
+  }
+}
+
+for (const [key, m] of Object.entries(D.demos)) {
+  const b = document.createElement("button");
+  b.id = "demo-" + key;
+  b.textContent = m.name;
+  b.setAttribute("aria-pressed", "false");
+  b.onclick = () => play(key);
+  $("demos").append(b);
+}
+function setSpeed(x) {
+  speed = x;
+  [...$("speed").children].forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.x === x)));
+  $("pace").textContent = x === 1 ? `Becsült valódi tempó: a váll legfeljebb ${String(D.max_deg_s[1]).replace(".", ",")}°/s.` : `A becsült valódi tempó ${x}-szerese.`;
+}
+for (const x of [1, 2, 4]) {
+  const b = document.createElement("button");
+  b.dataset.x = x;
+  b.textContent = x + "x";
+  b.onclick = () => setSpeed(x);
+  $("speed").append(b);
+}
+const VIEWS = { "Ferde": [1.55, -0.75, 0.85], "Oldal": [0.05, 1.7, 0.35], "Szemből": [1.9, -0.18, 0.45], "Felül": [0, -0.21, 2.1] };
+function look(name) {
+  camera.position.set(...VIEWS[name]);
+  orbit.target.set(0, name === "Oldal" ? 0 : -0.2, 0.18);
+}
+for (const name in VIEWS) {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.onclick = () => look(name);
+  $("views").append(b);
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  // the panel covers a part of the picture: move the arm into the free part
+  if (w > 700) camera.setViewOffset(w, h, -158, 0, w, h); else camera.setViewOffset(w, h, 0, h * 0.2, w, h);
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+resize();
+look("Ferde");
+const ask = new URLSearchParams(location.search);   // ?demo=carry&t=12&view=Oldal shows one moment, for screenshots
+setSpeed(+(ask.get("speed") ?? 1));
+if (ask.get("view")) look(ask.get("view"));
+pose();
+const frozen = ask.has("t");
+if (D.demos[ask.get("demo")]) play(ask.get("demo"));
+else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) play("hello");
+if (frozen && playing) for (let t = 0; t < +ask.get("t"); t += 0.05) step(0.05 / speed);
+let before = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min((now - before) / 1000, 0.1);
+  before = now;
+  if (playing && !frozen) step(dt);
+  trail.setDrawRange(0, playing ? count : 0);
+  orbit.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# The first gripper, which opened in a V, to compare: `uv run python -m robotic_arm.gate config/loads_old_gripper.toml`.
+# Each [[mass]] replaces the one with the same name in loads.toml. CAD of 2026-12-23, without the flange, moved
+# 13.5 mm back like the present gripper (the UR-type wrist is that much longer).
+
+[[mass]]
+name = "gripper"
+after_joint = 6
+x = 0.0613
+y = 0.0009
+z = -0.0035
+light_kg = 0.065
+expected_kg = 0.081
+heavy_kg = 0.098
+source = "cad"

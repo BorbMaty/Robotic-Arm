@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
+    "pyserial>=3.5",
 ]
 
 [project.scripts]
@@ -24,3 +25,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+# The CAD build scripts under hardware/ can match *_test.py but only run inside Inventor.
+testpaths = ["tests"]
